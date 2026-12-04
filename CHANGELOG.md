@@ -116,6 +116,12 @@ Use only the categories needed by a release.
 - The demo's Run Benchmark action reports the coefficient of variation as
   undefined, instead of failing, when every workload sample is zero, as a
   coarse clock such as `Now()` can produce (#213).
+- Every input cell of the demo's DEMO_cPM and DATA_cPM sheets shows a title
+  and help text when selected, and every restricted cell shows its own error
+  title and message on an invalid entry instead of Excel's generic alert. The
+  target-address and formula cells accept any entry and show help only.
+  `tools/Build-DemoWorkbook.ps1` fails a built workbook whose input cells lack
+  that text (#216).
 
 ## [1.4.1] — 2026-11-30
 
