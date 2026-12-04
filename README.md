@@ -1307,6 +1307,8 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ gate_checks.py          # the gate's ordered check list
 │  ├─ readme_facts.py         # renders this README's facts blocks
 │  ├─ release_provenance.py   # release package and manifest verifier
+│  ├─ source_inventory.py     # API, error, test and source-role inventory
+│  ├─ source-roles.json       # core/optional roles, module-procedure exposure
 │  ├─ Invoke-Excel*.ps1       # local real-Excel runner and batch runner
 │  ├─ *.cmd                   # double-click Excel certify/sync/export launchers
 │  ├─ labels.json             # issue labels: names, colours, descriptions
