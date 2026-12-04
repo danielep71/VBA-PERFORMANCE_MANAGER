@@ -45,9 +45,10 @@ Usage:
     python3 tools/source_inventory.py --output FILE  # JSON to FILE
     python3 tools/source_inventory.py --check        # problems only
 
-Writing the JSON needs the inventory's inputs to match the commit, so the
-document describes exactly the commit it names; ``--check`` reads the
-working tree and needs no commit.
+Writing the JSON needs every input to match the commit: the components, the
+manifest, VERSION, README.md, this generator and the tools/ modules it
+imports. The document then describes exactly the commit it names.
+``--check`` reads the working tree and needs no commit.
 """
 from __future__ import annotations
 
@@ -69,6 +70,11 @@ from vba_source_rules import BLOCK, BLOCK_END, statements
 
 ROOT = Path(__file__).resolve().parent.parent
 ROLES_FILE = "tools/source-roles.json"
+# The generator and every tools/ module it imports, directly or not: a change to
+# any of them changes the JSON, so the commit binding covers them too.
+TOOL_INPUTS = ("tools/source_inventory.py", "tools/gate_checks.py", "tools/readme_facts.py",
+               "tools/release_provenance.py", "tools/vba_compile_safety.py",
+               "tools/vba_inventory.py", "tools/vba_source_rules.py")
 SCHEMA_VERSION = 1
 ROLES = ("core", "optional")
 EXPOSURES = ("supported", "internal", "test")
@@ -97,15 +103,22 @@ class Procedure:
     kind: str                           # Sub, Function or Property
     accessor: str | None                # Get, Let or Set for a Property
     name: str
-    line: int
+    line: int = field(compare=False)    # Diagnostics only: profiles compare by surface
+
+
+@dataclass(frozen=True)
+class Member:
+    name: str
+    expression: str | None
+    line: int = field(compare=False)
 
 
 @dataclass(frozen=True)
 class Enum:
     public: bool
     name: str
-    line: int
-    members: tuple[tuple[str, str | None, int], ...]     # (name, expression, line)
+    members: tuple[Member, ...]
+    line: int = field(compare=False)
 
 
 @dataclass(frozen=True)
@@ -120,7 +133,7 @@ class _Open:
     public: bool
     name: str
     line: int
-    members: list[tuple[str, str | None, int]] = field(default_factory=list)
+    members: list[Member] = field(default_factory=list)
 
 
 def parse(text: str, vba7: bool, win64: bool) -> Parsed:
@@ -137,13 +150,13 @@ def parse(text: str, vba7: bool, win64: bool) -> Parsed:
             continue
         if block is not None:
             if BLOCK_END.match(statement):
-                enums.append(Enum(block.public, block.name, block.line, tuple(block.members)))
+                enums.append(Enum(block.public, block.name, tuple(block.members), block.line))
                 block = None
             else:
                 member = ENUM_MEMBER.match(statement)
                 if not member:
                     raise ValueError(f"line {number}: unreadable enum member {statement!r}")
-                block.members.append((member.group(1), member.group(2), number))
+                block.members.append(Member(member.group(1), member.group(2), number))
             continue
         if in_type:
             in_type = not BLOCK_END.match(statement)
@@ -189,7 +202,8 @@ def enum_values(enum: Enum) -> tuple[list[dict[str, Any]], list[str]]:
     values: list[dict[str, Any]] = []
     problems: list[str] = []
     previous: tuple[int, int | None] | None = None        # (value, error offset)
-    for name, expression, line in enum.members:
+    for member in enum.members:
+        name, expression, line = member.name, member.expression, member.line
         if expression is None:
             if previous is None:
                 value, offset = 0, None
@@ -467,9 +481,9 @@ def _git(root: Path, *args: str) -> str:
 
 
 def inputs(tracked: list[str]) -> list[str]:
-    """Every file the inventory reads, so the commit binding can be checked."""
-    return sorted(set(under(tracked, *ROOTS)) | {
-        "VERSION", "README.md", ROLES_FILE, "tools/gate_checks.py"})
+    """Every file that shapes the JSON, so the commit binding can be checked."""
+    return sorted(set(under(tracked, *ROOTS)) | {"VERSION", "README.md", ROLES_FILE}
+                  | set(TOOL_INPUTS))
 
 
 def load_manifest(root: Path) -> Any:

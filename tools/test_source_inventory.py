@@ -1,6 +1,7 @@
 """Fixtures for the machine-readable source inventory (#42)."""
 from __future__ import annotations
 
+import ast
 import contextlib
 import copy
 import io
@@ -14,6 +15,7 @@ from typing import Any
 from release_provenance import OPTIONAL, REQUIRED
 from source_inventory import (
     ROLES_FILE,
+    TOOL_INPUTS,
     VB_OBJECT_ERROR,
     build,
     inputs,
@@ -294,6 +296,14 @@ class ProfileTests(FixtureCase):
         self.assertIn(f"{MODULE}: public surface differs between compilation profiles",
                       self.problems())
 
+    def test_identical_declarations_in_both_branches_pass(self) -> None:
+        self.fx.write(MODULE, MODULE_TEXT + "#If VBA7 Then\nPublic Sub PM_TW_Both()\nEnd Sub\n"
+                      "Public Enum cPM_Branch\n    cPM_BranchA = 1\nEnd Enum\n#Else\n"
+                      "Public Sub PM_TW_Both()\nEnd Sub\nPublic Enum cPM_Branch\n"
+                      "    cPM_BranchA = 1\nEnd Enum\n#End If\n")
+        self.fx.manifest["module_procedures"][MODULE]["PM_TW_Both"] = "internal"
+        self.assertEqual(self.problems(), [])
+
     def test_unterminated_block_fails(self) -> None:
         self.fx.write(CLASS, CLASS_TEXT + "Public Enum Open_Enum\n    OpenA = 1\n")
         self.assertTrue(any(p.startswith(f"{CLASS}: [pre-VBA7] unsupported source")
@@ -306,7 +316,8 @@ class CommandLineTests(FixtureCase):
         root = self.fx.root
         (root / ROLES_FILE).parent.mkdir(parents=True, exist_ok=True)
         (root / ROLES_FILE).write_text(json.dumps(MANIFEST), encoding="utf-8")
-        (root / "tools/gate_checks.py").write_text("# fixture\n", encoding="utf-8")
+        for tool in TOOL_INPUTS:
+            (root / tool).write_text("# fixture\n", encoding="utf-8")
         git(root, "init", "-q")
         git(root, "add", ".")
         git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
@@ -335,6 +346,15 @@ class CommandLineTests(FixtureCase):
         self.assertEqual((code, out), (2, ""))
         self.assertIn("inputs differ from HEAD", err)
 
+    def test_changed_tool_refuses_to_write(self) -> None:
+        for tool in ("tools/readme_facts.py", "tools/source_inventory.py"):
+            with self.subTest(tool=tool):
+                (self.fx.root / tool).write_text("# changed\n", encoding="utf-8")
+                code, out, err = self.run_main()
+                self.assertEqual((code, out), (2, ""))
+                self.assertIn(f" M {tool}", err)
+                git(self.fx.root, "checkout", "-q", "--", tool)
+
     def test_untracked_input_refuses_to_write(self) -> None:
         git(self.fx.root, "rm", "-q", "--cached", ROLES_FILE)
         git(self.fx.root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
@@ -351,7 +371,22 @@ class CommandLineTests(FixtureCase):
 
     def test_inputs_cover_the_manifest_and_every_component(self) -> None:
         self.assertEqual(inputs(self.fx.tracked), sorted(
-            [*self.fx.tracked, "VERSION", "README.md", ROLES_FILE, "tools/gate_checks.py"]))
+            [*self.fx.tracked, "VERSION", "README.md", ROLES_FILE, *TOOL_INPUTS]))
+
+    def test_tool_inputs_are_the_generator_and_its_local_imports(self) -> None:
+        tools = ROOT / "tools"
+        found, pending = set(), ["source_inventory"]
+        while pending:
+            name = pending.pop()
+            if name in found:
+                continue
+            found.add(name)
+            tree = ast.parse((tools / f"{name}.py").read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                modules = [node.module] if isinstance(node, ast.ImportFrom) and node.module \
+                    else [a.name for a in node.names] if isinstance(node, ast.Import) else []
+                pending.extend(m for m in modules if (tools / f"{m}.py").is_file())
+        self.assertEqual(sorted(TOOL_INPUTS), sorted(f"tools/{name}.py" for name in found))
 
 
 if __name__ == "__main__":
