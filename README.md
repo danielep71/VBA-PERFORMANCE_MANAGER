@@ -20,6 +20,7 @@
 <br>
 
 [![Static checks](https://img.shields.io/github/actions/workflow/status/danielep71/VBA-PERFORMANCE_MANAGER/static-checks.yml?branch=main&style=flat-square&label=static%20checks)](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/actions/workflows/static-checks.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16603/badge)](https://www.bestpractices.dev/projects/16603)
 [![Last commit](https://img.shields.io/github/last-commit/danielep71/VBA-PERFORMANCE_MANAGER/main?style=flat-square&label=last%20commit&color=217346)](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/commits/main)
 [![Clones](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdanielep71%2FVBA-PERFORMANCE_MANAGER%2Ftraffic-history%2Fdata%2Fbadges%2Fclones.json&style=flat-square&label=clones)](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER)
 [![Visitors](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdanielep71%2FVBA-PERFORMANCE_MANAGER%2Ftraffic-history%2Fdata%2Fbadges%2Fvisitors.json&style=flat-square&label=visitors%20%2814d%29)](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER)
