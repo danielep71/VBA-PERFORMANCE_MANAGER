@@ -11,7 +11,8 @@
       1. imports the six managed components into a new workbook, in the
          documented order, and compiles the project;
       2. runs cPM_CreateDemoSheets, which builds Home, DEMO_cPM, DATA_cPM and
-         HELP_cPM, and deletes every other sheet;
+         HELP_cPM, deletes every other sheet, and checks that every named
+         input cell shows help text, and error text where it restricts entry;
       3. runs every demo action unattended (no message boxes) and checks that
          each adds a results-log row and that none fails;
       4. clears the results log and saves PERFORMANCE MANAGER.xlsm;
@@ -49,6 +50,10 @@ $BuildEntry = 'cPM_CreateDemoSheets'
 $Sheets = @('Home', 'DEMO_cPM', 'DATA_cPM', 'HELP_cPM')
 $LogSheet = 'DEMO_cPM'
 $LogTable = 'Tbl_cPM_Log'
+# The workbook names bound to the demo input cells (#216).
+$InputNames = @('cPM_MethodID', 'cPM_AlignToNextTick', 'cPM_StrictMode', 'cPM_PauseSeconds',
+                'cPM_PauseMethod', 'cPM_Iterations', 'cPM_RangeRows', 'cPM_TWMode', 'cPM_ValueFill',
+                'cPM_ValueFillValue', 'cPM_FormulaFill', 'cPM_FormulaFillExpr')
 $SmokeActions = @('cPM_RunBasicTiming', 'cPM_RunAllMethods', 'cPM_RunAlignedDemo',
                   'cPM_RunDiagnostics', 'cPM_RunOverheadDemo', 'cPM_RunPauseDemo',
                   'cPM_RunTWComparison', 'cPM_RunMeasuredBenchmark')
@@ -207,6 +212,31 @@ function Get-SheetNames($Book) {
     return $names
 }
 
+function Get-InputHelpProblems($Book) {
+    # Every named input cell needs a validation rule with an input message, and
+    # a rule that restricts entry (any type but xlValidateInputOnly, 0) also
+    # needs an error message. Reading Validation.Type throws when a cell has no
+    # rule.
+    $problems = @()
+    $names = $Book.Names
+    try {
+        foreach ($inputName in $InputNames) {
+            $name = $null; $cell = $null; $rule = $null
+            try {
+                $name = $names.Item($inputName); $cell = $name.RefersToRange; $rule = $cell.Validation
+                $type = $null
+                try { $type = [int]$rule.Type } catch { $type = $null }
+                if ($null -eq $type) { $problems += "$inputName has no validation rule"; continue }
+                if (-not [string]$rule.InputMessage) { $problems += "$inputName has no input message" }
+                if ($type -ne 0 -and -not [string]$rule.ErrorMessage) { $problems += "$inputName has no error message" }
+            } catch {
+                $problems += "$inputName could not be read: $($_.Exception.Message)"
+            } finally { Release-Com $rule; Release-Com $cell; Release-Com $name }
+        }
+    } finally { Release-Com $names }
+    return $problems
+}
+
 function Get-Sha256([string] $Path) { return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLower() }
 
 # -- Preconditions ------------------------------------------------------------
@@ -228,7 +258,7 @@ Write-Host "Output:  $runDir"
 $record = [ordered]@{
     tool = 'Build-DemoWorkbook.ps1'; commit_sha = $sha; version = $version
     started_utc = $stamp.ToString('o'); state = 'not started'; excel = $null
-    imported = @(); compiled = $false; sheets = @(); actions = @(); failure_count = $null
+    imported = @(); compiled = $false; sheets = @(); input_help_problems = @(); actions = @(); failure_count = $null
     metadata_removed = @(); metadata_problems = @(); reopened_sheets = @()
     workbook = $null; package = $null; cleanup = $null; error = $null; reasons = @(); passed = $false
 }
@@ -278,6 +308,7 @@ try {
     if (($record.sheets -join ',') -ne ($Sheets -join ',')) {
         throw "Unexpected sheets after the build: $($record.sheets -join ', ')"
     }
+    $record.input_help_problems = @(Get-InputHelpProblems $workbook)
 
     # -- Smoke test --------------------------------------------------------
     $record.state = 'smoke test'
@@ -369,6 +400,7 @@ if ($record.actions.Count -ne $SmokeActions.Count) { $reasons += "$($record.acti
 foreach ($action in @($record.actions | Where-Object { $_.failed -or $_.rows_added -lt 1 })) {
     $reasons += "demo action $($action.action) failed or added no log row"
 }
+foreach ($problem in $record.input_help_problems) { $reasons += "input help: $problem" }
 if ($record.failure_count -ne 0) { $reasons += "the demo reported $($record.failure_count) failure(s)" }
 foreach ($problem in $record.metadata_problems) { $reasons += "metadata left: $problem" }
 if (($record.reopened_sheets -join ',') -ne ($Sheets -join ',')) {

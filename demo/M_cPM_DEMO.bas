@@ -383,7 +383,14 @@ Private Sub cPM_BuildDemoSheet( _
                 "Timing Method ID", 5, _
                 cPM_NAME_METHOD, _
                 DemoInputValidationList, _
-                "1,2,3,4,5,6"
+                "1,2,3,4,5,6", _
+                InputTitle:="Timing method", _
+                InputMessage:="Timing backend for the runs:" & vbLf & _
+                    "1 Timer" & vbLf & "2 GetTickCount / GetTickCount64" & vbLf & _
+                    "3 timeGetTime" & vbLf & "4 timeGetSystemTime" & vbLf & _
+                    "5 QPC (default)" & vbLf & "6 Now()", _
+                ErrorTitle:="Invalid timing method", _
+                ErrorMessage:="Pick a timing method from 1 to 6 in the list."
 
         'Write the align-to-next-tick input row
             DEMO_Write_NamedInputRow _
@@ -391,7 +398,12 @@ Private Sub cPM_BuildDemoSheet( _
                 WS.Range("C6"), WS.Range("D6"), _
                 "AlignToNextTick", "FALSE", _
                 cPM_NAME_ALIGN, _
-                DemoInputValidationBoolean
+                DemoInputValidationBoolean, _
+                InputTitle:="Align to next tick", _
+                InputMessage:="TRUE waits for the next clock tick before the timer starts, " & _
+                    "so each run begins on a tick boundary. FALSE (default) starts at once.", _
+                ErrorTitle:="Invalid value", _
+                ErrorMessage:="Pick TRUE or FALSE in the list."
 
         'Write the strict-mode input row
             DEMO_Write_NamedInputRow _
@@ -399,7 +411,12 @@ Private Sub cPM_BuildDemoSheet( _
                 WS.Range("C7"), WS.Range("D7"), _
                 "StrictMode", "TRUE", _
                 cPM_NAME_STRICT, _
-                DemoInputValidationBoolean
+                DemoInputValidationBoolean, _
+                InputTitle:="Strict mode", _
+                InputMessage:="TRUE (default) raises an error when a measurement is invalid. " & _
+                    "FALSE falls back and reports the reason in LastReadStatus.", _
+                ErrorTitle:="Invalid value", _
+                ErrorMessage:="Pick TRUE or FALSE in the list."
 
         'Write the pause-seconds input row
             DEMO_Write_NamedInputRow _
@@ -411,7 +428,12 @@ Private Sub cPM_BuildDemoSheet( _
                 "", _
                 0, 100, _
                 True, _
-                "0.00"
+                "0.00", _
+                InputTitle:="Pause seconds", _
+                InputMessage:="Length of the pause in Run Pause Demo, in seconds: " & _
+                    "a number from 0 to 100, decimals allowed. 0 returns at once.", _
+                ErrorTitle:="Invalid pause length", _
+                ErrorMessage:="Enter a number of seconds from 0 to 100. Decimals are allowed."
 
         'Write the pause-method input row
             DEMO_Write_NamedInputRow _
@@ -420,7 +442,14 @@ Private Sub cPM_BuildDemoSheet( _
                 "Pause Method", 1, _
                 cPM_NAME_PAUSEMETH, _
                 DemoInputValidationList, _
-                "1,2,3,4"
+                "1,2,3,4", _
+                InputTitle:="Pause method", _
+                InputMessage:="Pause mechanism for Run Pause Demo:" & vbLf & _
+                    "1 Sleep API (default)" & vbLf & "2 Timer + DoEvents loop" & vbLf & _
+                    "3 Application.Wait, Timer-bounded" & vbLf & _
+                    "4 Now + DoEvents loop, Timer-bounded", _
+                ErrorTitle:="Invalid pause method", _
+                ErrorMessage:="Pick a pause method from 1 to 4 in the list."
 
         'Write the iterations input row
             DEMO_Write_NamedInputRow _
@@ -432,7 +461,13 @@ Private Sub cPM_BuildDemoSheet( _
                 "", _
                 0, 100000, _
                 False, _
-                "#,##0"
+                "#,##0", _
+                InputTitle:="Iterations", _
+                InputMessage:="How many times each demo repeats its workload: a whole number " & _
+                    "from 0 to 100,000; 0 counts as 1. Run Benchmark uses it as its " & _
+                    "run count, clamped to 5 to 1,000.", _
+                ErrorTitle:="Invalid iteration count", _
+                ErrorMessage:="Enter a whole number from 0 to 100,000."
 
         'Write the range-rows input row
             DEMO_Write_NamedInputRow _
@@ -444,7 +479,13 @@ Private Sub cPM_BuildDemoSheet( _
                 "", _
                 0, 1000000, _
                 False, _
-                "#,##0"
+                "#,##0", _
+                InputTitle:="Range rows", _
+                InputMessage:="Rows in each workload range on DATA_cPM, counted down from " & _
+                    "its Target Range cell: a whole number from 0 to 1,000,000; " & _
+                    "0 counts as 1. The range must fit on the sheet.", _
+                ErrorTitle:="Invalid row count", _
+                ErrorMessage:="Enter a whole number from 0 to 1,000,000."
 
         'Write the time-waster mode input row
             DEMO_Write_NamedInputRow _
@@ -454,7 +495,14 @@ Private Sub cPM_BuildDemoSheet( _
                 cPM_NAME_TWMODE, _
                 DemoInputValidationList, _
                 "None,All Off,Keep ScreenUpdating,Keep EnableEvents," & _
-                "Keep ScreenUpdating+EnableEvents"
+                "Keep ScreenUpdating+EnableEvents", _
+                InputTitle:="Time-waster mode", _
+                InputMessage:="Excel settings turned off during the timed runs:" & vbLf & _
+                    "None: change nothing" & vbLf & _
+                    "All Off (default): turn all of them off" & vbLf & _
+                    "Keep ...: turn them off but keep the named ones on", _
+                ErrorTitle:="Invalid TW mode", _
+                ErrorMessage:="Pick a TW mode in the list."
 
     '--------------------------------------------------------------------------
     ' APPLY VISUAL FRAME
@@ -640,7 +688,11 @@ Private Sub cPM_BuildDataSheet( _
                 WB, WS, _
                 WS.Range("C5"), WS.Range("D5"), _
                 "Target Range", "I6", _
-                cPM_NAME_VALUEFILL
+                cPM_NAME_VALUEFILL, _
+                InputTitle:="Value-fill target", _
+                InputMessage:="Address of the first cell of the value-fill range on " & _
+                    "this sheet, such as I6. The range runs down for Range Rows rows " & _
+                    "(set on DEMO_cPM)."
 
         'Write the fill-value input row for the value-fill scenario
             DEMO_Write_NamedInputRow _
@@ -652,7 +704,12 @@ Private Sub cPM_BuildDataSheet( _
                 "", _
                 -1000000000, 1000000000, _
                 True, _
-                "0.00"
+                "0.00", _
+                InputTitle:="Fill value", _
+                InputMessage:="Number written into every cell of the value-fill range: " & _
+                    "from -1,000,000,000 to 1,000,000,000, decimals allowed.", _
+                ErrorTitle:="Invalid fill value", _
+                ErrorMessage:="Enter a number from -1,000,000,000 to 1,000,000,000."
 
     '--------------------------------------------------------------------------
     ' APPLY VISUAL FRAME
@@ -682,7 +739,11 @@ Private Sub cPM_BuildDataSheet( _
                 WB, WS, _
                 WS.Range("F5"), WS.Range("G5"), _
                 "Target Range", "J6", _
-                cPM_NAME_FORMULAFILL
+                cPM_NAME_FORMULAFILL, _
+                InputTitle:="Formula-fill target", _
+                InputMessage:="Address of the first cell of the formula-fill range on " & _
+                    "this sheet, such as J6. The range runs down for Range Rows rows " & _
+                    "(set on DEMO_cPM)."
 
         'Force the formula-expression cell to text before writing the default
             WS.Range("G6").NumberFormat = "@"
@@ -692,7 +753,10 @@ Private Sub cPM_BuildDataSheet( _
                 WB, WS, _
                 WS.Range("F6"), WS.Range("G6"), _
                 "Formula", "=RAND()", _
-                cPM_NAME_FORMULAFILLEXPR
+                cPM_NAME_FORMULAFILLEXPR, _
+                InputTitle:="Fill formula", _
+                InputMessage:="Formula that Run TW Comparison writes into every cell of " & _
+                    "the formula-fill range, such as =RAND(). The cell holds it as text."
 
     '--------------------------------------------------------------------------
     ' APPLY VISUAL FRAME

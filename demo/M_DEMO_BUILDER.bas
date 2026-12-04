@@ -1846,6 +1846,160 @@ Public Sub DEMO_Apply_NumericValidation( _
         Target.Validation.ShowError = True
 End Sub
 
+Public Sub DEMO_Apply_InputOnlyValidation( _
+    ByVal Target As Range)
+'
+'==============================================================================
+'                       APPLY INPUT-ONLY VALIDATION
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Applies a Data Validation rule that accepts any entry, so the cell can
+'   show an input message without restricting what the user types.
+'
+' WHY THIS EXISTS
+'   Some demo inputs, such as a target address or a formula, have no fixed
+'   range of valid values, but still need help text when they are selected.
+'   Excel shows an input message only on a cell that carries a validation
+'   rule, and xlValidateInputOnly is the rule that blocks nothing.
+'
+' INPUTS
+'   Target
+'     The target cell or range.
+'
+' RETURNS
+'   None.
+'
+' BEHAVIOR
+'   - Exits quietly if Target Is Nothing
+'   - Removes any existing validation from the target
+'   - Applies an xlValidateInputOnly rule
+'   - Enables the input message; there is no error alert to show
+'
+' ERROR POLICY
+'   Raises errors normally.
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+
+'------------------------------------------------------------------------------
+' VALIDATE
+'------------------------------------------------------------------------------
+    'Exit quietly when no target range was supplied
+        If Target Is Nothing Then Exit Sub
+
+'------------------------------------------------------------------------------
+' RESET VALIDATION
+'------------------------------------------------------------------------------
+    'Remove any existing validation rule from the target
+        Target.Validation.Delete
+
+'------------------------------------------------------------------------------
+' APPLY VALIDATION
+'------------------------------------------------------------------------------
+    'Apply a rule that accepts any value
+        Target.Validation.Add Type:=xlValidateInputOnly, _
+                              AlertStyle:=xlValidAlertStop, _
+                              Operator:=xlBetween
+
+'------------------------------------------------------------------------------
+' CONFIGURE VALIDATION
+'------------------------------------------------------------------------------
+    'Allow blanks
+        Target.Validation.IgnoreBlank = True
+
+    'Enable the input message
+        Target.Validation.ShowInput = True
+End Sub
+
+Public Sub DEMO_Set_ValidationMessages( _
+    ByVal Target As Range, _
+    ByVal InputTitle As String, _
+    ByVal InputMessage As String, _
+    Optional ByVal ErrorTitle As String = "", _
+    Optional ByVal ErrorMessage As String = "")
+'
+'==============================================================================
+'                        SET VALIDATION MESSAGES
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Sets the input title and message, and the error title and message, of the
+'   Data Validation rule already applied to a target cell or range.
+'
+' WHY THIS EXISTS
+'   A validation rule with ShowInput and ShowError enabled but no text shows
+'   no help when the cell is selected, and an invalid entry gets Excel's
+'   generic alert. Each demo input needs its own text, which this helper
+'   writes after the rule is applied.
+'
+' INPUTS
+'   Target
+'     The target cell or range. It must already carry a validation rule.
+'
+'   InputTitle
+'     Title of the message shown when the cell is selected.
+'
+'   InputMessage
+'     Message shown when the cell is selected.
+'
+'   ErrorTitle (optional)
+'     Title of the alert shown on an invalid entry.
+'
+'   ErrorMessage (optional)
+'     Message of the alert shown on an invalid entry.
+'
+' RETURNS
+'   None.
+'
+' BEHAVIOR
+'   - Exits quietly if Target Is Nothing
+'   - Rejects a title longer than 32 characters and a message longer than
+'     255 characters, the limits Excel enforces
+'   - Writes only the texts that are not blank
+'
+' ERROR POLICY
+'   Raises errors normally.
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const cMaxTitle     As Long = 32    'Excel limit for validation titles
+    Const cMaxMessage   As Long = 255   'Excel limit for validation messages
+
+'------------------------------------------------------------------------------
+' VALIDATE
+'------------------------------------------------------------------------------
+    'Exit quietly when no target range was supplied
+        If Target Is Nothing Then Exit Sub
+
+    'Reject texts that Excel would refuse
+        If Len(InputTitle) > cMaxTitle Or Len(ErrorTitle) > cMaxTitle Then
+            Err.Raise vbObjectError + 2026, _
+                      "M_DEMO_BUILDER.DEMO_Set_ValidationMessages", _
+                      "A validation title is longer than 32 characters."
+        End If
+        If Len(InputMessage) > cMaxMessage Or Len(ErrorMessage) > cMaxMessage Then
+            Err.Raise vbObjectError + 2027, _
+                      "M_DEMO_BUILDER.DEMO_Set_ValidationMessages", _
+                      "A validation message is longer than 255 characters."
+        End If
+
+'------------------------------------------------------------------------------
+' WRITE MESSAGES
+'------------------------------------------------------------------------------
+    'Write the input title and message
+        If Len(InputTitle) > 0 Then Target.Validation.InputTitle = InputTitle
+        If Len(InputMessage) > 0 Then Target.Validation.InputMessage = InputMessage
+
+    'Write the error title and message
+        If Len(ErrorTitle) > 0 Then Target.Validation.ErrorTitle = ErrorTitle
+        If Len(ErrorMessage) > 0 Then Target.Validation.ErrorMessage = ErrorMessage
+End Sub
+
 Public Sub DEMO_Create_BoolList( _
     Optional ByVal WS_Name As String = DEFAULT_BOOL_WS)
 '
@@ -2679,7 +2833,11 @@ Public Sub DEMO_Write_NamedInputRow( _
     Optional ByVal ValidationMin As Double = 0, _
     Optional ByVal ValidationMax As Double = 0, _
     Optional ByVal AllowDecimal As Boolean = True, _
-    Optional ByVal NumberFormatText As String = "")
+    Optional ByVal NumberFormatText As String = "", _
+    Optional ByVal InputTitle As String = "", _
+    Optional ByVal InputMessage As String = "", _
+    Optional ByVal ErrorTitle As String = "", _
+    Optional ByVal ErrorMessage As String = "")
 '
 '==============================================================================
 '                         WRITE NAMED INPUT ROW
@@ -2737,12 +2895,23 @@ Public Sub DEMO_Write_NamedInputRow( _
 '   NumberFormatText
 '     Optional number format to apply to ValueCell
 '
+'   InputTitle, InputMessage
+'     Help shown when ValueCell is selected (title up to 32 characters,
+'     message up to 255)
+'
+'   ErrorTitle, ErrorMessage
+'     Alert shown on an invalid entry (same limits); used only when
+'     ValidationKind restricts the entry
+'
 ' RETURNS
 '   None
 '
 ' BEHAVIOR
 '   - Writes the label and default value
 '   - Applies validation according to ValidationKind
+'   - With demoInputValidationNone and an input message, applies an
+'     input-only rule so the help shows without restricting the entry
+'   - Writes the input and error texts on the rule
 '   - Applies an optional number format
 '   - Creates or refreshes an optional workbook-level name
 '
@@ -2753,10 +2922,12 @@ Public Sub DEMO_Write_NamedInputRow( _
 '   - DEMO_Create_BoolList
 '   - DEMO_Apply_ValidationList
 '   - DEMO_Apply_NumericValidation
+'   - DEMO_Apply_InputOnlyValidation
+'   - DEMO_Set_ValidationMessages
 '   - DEMO_Set_WorkbookName
 '
 ' UPDATED
-'   2026-04-12
+'   2026-12-04
 '==============================================================================
 
 '------------------------------------------------------------------------------
@@ -2772,7 +2943,8 @@ Public Sub DEMO_Write_NamedInputRow( _
 '------------------------------------------------------------------------------
     Select Case ValidationKind
         Case demoInputValidationNone
-            'Leave the cell without validation
+            'Show help without restricting the entry, or leave the cell bare
+                If Len(InputMessage) > 0 Then DEMO_Apply_InputOnlyValidation ValueCell
         Case DemoInputValidationList
             'Apply a standard list validation
                 DEMO_Apply_ValidationList ValueCell, ValidationSource
@@ -2785,6 +2957,16 @@ Public Sub DEMO_Write_NamedInputRow( _
             'Apply the shared boolean dropdown
                 DEMO_Apply_ValidationList ValueCell, "=BoolList"
     End Select
+
+'------------------------------------------------------------------------------
+' APPLY VALIDATION MESSAGES
+'------------------------------------------------------------------------------
+    'Write the help and error texts on the rule just applied
+        If ValidationKind <> demoInputValidationNone Then
+            DEMO_Set_ValidationMessages ValueCell, InputTitle, InputMessage, ErrorTitle, ErrorMessage
+        ElseIf Len(InputMessage) > 0 Then
+            DEMO_Set_ValidationMessages ValueCell, InputTitle, InputMessage
+        End If
 
 '------------------------------------------------------------------------------
 ' APPLY OPTIONAL NUMBER FORMAT
