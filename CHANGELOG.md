@@ -101,6 +101,16 @@ Use only the categories needed by a release.
 - The README shows the OpenSSF Best Practices badge. The project meets every
   criterion of the passing level (project 16603), which also answers the
   OpenSSF Scorecard CII-Best-Practices check.
+- `tools/source_inventory.py` writes a machine-readable inventory of the
+  component's source, without Excel, as deterministic JSON bound to the commit
+  it describes: components with their core or optional role, the class's
+  Public and Friend members, the standard modules' Public procedures with
+  their exposure (supported, internal or test), Public enums with their
+  numeric values, the regression cases, the static checks and the version
+  stamps. `tools/source-roles.json` records the roles and exposures, which the
+  source cannot state. A tracked component without a role, a Public module
+  procedure without an exposure, roles that disagree with release provenance,
+  and duplicate error numbers or enum member names fail its tests (#42).
 
 ### Fixed
 
