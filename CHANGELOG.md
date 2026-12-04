@@ -96,6 +96,12 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+### Added
+
+- The README shows the OpenSSF Best Practices badge. The project meets every
+  criterion of the passing level (project 16603), which also answers the
+  OpenSSF Scorecard CII-Best-Practices check.
+
 ### Fixed
 
 - `tools/release_provenance.py` 3.2.0 parses the workbook's XML parts instead
