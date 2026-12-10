@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "components": {
+    "src/classes/cPerformanceManager.cls": "core",
+    "src/modules/M_cPM_TIMEWASTERS.bas": "core",
+    "test/M_cPM_Test.bas": "optional",
+    "demo/M_cPM_DEMO.bas": "optional",
+    "demo/M_cPM_USAGE_EXAMPLES.bas": "optional",
+    "demo/M_DEMO_BUILDER.bas": "optional"
+  },
+  "module_procedures": {
+    "src/modules/M_cPM_TIMEWASTERS.bas": {
+      "cPM_Report_WriteToRange": "supported",
+      "PM_TW_ActiveCount": "internal",
+      "PM_TW_BeginSession": "internal",
+      "PM_TW_CalculationExempted": "internal",
+      "PM_TW_EndAllSessions": "internal",
+      "PM_TW_EndSession": "internal",
+      "PM_TW_IsInstanceActive": "internal",
+      "PM_TW_NewInstanceKey": "internal",
+      "PM_TW_Test_FailNextApply": "test",
+      "PM_TW_Test_SetKeySeed": "test",
+      "PM_TW_Test_SimulateNoWorkbook": "test"
+    }
+  }
+}
