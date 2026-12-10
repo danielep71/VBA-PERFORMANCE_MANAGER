@@ -23,7 +23,9 @@ CHECKS: tuple[tuple[str, str], ...] = (
     ("released changelog sections frozen",
      "released CHANGELOG sections remain frozen against their tags"),
     ("release provenance strict fixtures", "strict release-provenance fixtures"),
-    ("tracked VBA components are inventoried", "tracked VBA components are inventoried"),
+    ("tracked VBA components are inventoried",
+     "tracked VBA components are inventoried, and the installation documents name the "
+     "core sources in import order"),
     ("error-handler labels resolve within their procedure",
      "error-handler labels resolve within their procedure"),
     ("assigned identifiers are declared", "assigned identifiers are declared"),

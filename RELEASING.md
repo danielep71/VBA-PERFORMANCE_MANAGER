@@ -83,6 +83,8 @@ The Git tag adds the lower-case prefix: version `1.2.3` becomes annotated tag `v
 
 `tools/release_provenance.py` is the repository-specific provenance gate. It runs after tagging, in step 9, and fails before producing anything when its inputs are incomplete or inconsistent.
 
+It hashes the required and optional sources that `tools/source-roles.json` names, and checks that manifest against the tag too. The source inventory is not a separate asset: `python tools/source_inventory.py --output source-inventory.json` at the tag regenerates it, and the provenance manifest records the generator and the role manifest's digest.
+
 ## 1. Freeze and identify the candidate
 
 1. Update refs. Release work already lives on `release/vX.Y.Z`, which is

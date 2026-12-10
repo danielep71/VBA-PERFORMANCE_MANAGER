@@ -9,9 +9,14 @@ still name a file, and that role assignment is explicit here and checked:
 - every role file is tracked and has the extension its role needs;
 - release provenance hashes exactly the tracked components, so a new
   component cannot drop out of the release manifest either.
+
+The core and optional components themselves are policy, kept in
+tools/source-roles.json (#42): ``source_roles`` reads them, core first in
+import order, for release provenance and the source inventory.
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from pathlib import Path, PurePosixPath
@@ -26,8 +31,12 @@ ROLES = {
     "test": "test/M_cPM_Test.bas",
 }
 ROLE_SUFFIX = {"class": ".cls", "module": ".bas", "test": ".bas"}
+TEST_MODULE = ROLES["test"]
+ROLES_FILE = "tools/source-roles.json"
 
 VB_NAME = re.compile(r'^Attribute\s+VB_Name\s*=\s*"([^"]+)"', re.M)
+# A regression case the test module invokes: an indented bare call to Test_*.
+INVOKED_CASE = re.compile(r"^\s+(Test_[A-Za-z_0-9]+)\s*$", re.M)
 
 
 def is_vba(path: str) -> bool:
@@ -60,6 +69,27 @@ def module_name(text: str) -> str | None:
     return match.group(1) if match else None
 
 
+def source_roles(root: Path) -> tuple[list[str], list[str], list[str]]:
+    """(core, optional, problems) from tools/source-roles.json, in file order.
+
+    The core components are listed in the order they must be imported. An
+    unreadable file, or one without a components object of core and optional
+    roles, gives two empty lists and a problem.
+    """
+    try:
+        data = json.loads((root / ROLES_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [], [], [f"{ROLES_FILE}: unreadable: {exc}"]
+    components = data.get("components") if isinstance(data, dict) else None
+    if not isinstance(components, dict) or not all(
+            isinstance(path, str) and role in ("core", "optional")
+            for path, role in components.items()):
+        return [], [], [f"{ROLES_FILE}: components must map each path to core or optional"]
+    core = [path for path, role in components.items() if role == "core"]
+    optional = [path for path, role in components.items() if role == "optional"]
+    return core, optional, []
+
+
 def inventory_problems(tracked: list[str], provenance: list[str],
                        roles: dict[str, str] = ROLES) -> list[str]:
     """Check the derived inventory; an empty list means every component is covered."""
@@ -79,7 +109,7 @@ def inventory_problems(tracked: list[str], provenance: list[str],
     hashed = set(provenance)
     for path in sorted(covered - hashed):
         problems.append(f"{path}: tracked component missing from release provenance "
-                        "(REQUIRED or OPTIONAL in tools/release_provenance.py)")
+                        f"(a core or optional component in {ROLES_FILE})")
     for path in sorted(hashed - covered):
         problems.append(f"{path}: listed by release provenance but not a tracked component")
     return problems

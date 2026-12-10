@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,8 +18,9 @@ import readme_facts as rf
 import vba_compile_safety
 import vba_lint
 import workflow_pins
+from vba_inventory import ROLES_FILE, TEST_MODULE, tracked_vba
 
-SOURCES = ("README.md", "VERSION", rf.TEST_MODULE, rf.EVIDENCE)
+SOURCES = ("README.md", "VERSION", TEST_MODULE, rf.EVIDENCE)
 
 
 def recorded(tag: str) -> str | None:
@@ -33,9 +35,12 @@ class Copy:
     def __init__(self) -> None:
         self.dir = tempfile.TemporaryDirectory()
         self.root = Path(self.dir.name)
-        for rel in SOURCES:
+        # The inventory blocks read the tracked components and their roles (#42).
+        for rel in (*SOURCES, ROLES_FILE, *tracked_vba(rf.ROOT)):
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(rf.ROOT / rel, self.root / rel)
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=self.root, check=True)
 
     def text(self, rel: str) -> str:
         with open(self.root / rel, encoding="utf-8", newline="") as handle:
@@ -93,7 +98,7 @@ class RepositoryTests(unittest.TestCase):
     def test_derived_facts_follow_the_source(self) -> None:
         cases = rf.load_facts(rf.ROOT)[0].cases   # type: ignore[union-attr]
         self.copy.edit("VERSION", current_version(), "9.9.9")
-        self.copy.edit(rf.TEST_MODULE, "        Test_DefaultState\r\n", "")
+        self.copy.edit(TEST_MODULE, "        Test_DefaultState\r\n", "")
         stale = [p.split("facts:")[1].split()[0] for p in self.copy.problems()]
         self.assertEqual(stale, ["badges", "source-cases"])
         rf.write(self.copy.root)

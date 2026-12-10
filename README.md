@@ -73,7 +73,7 @@
 > **The primary deployment model is source-first.** Import the exported VBA
 > source into the workbook or add-in that needs the component. For the current
 > `v1.4.1` release, the production package is
-> exactly two files, imported in the documented order.
+> the core files listed in [Quick start](#quick-start), imported in that order.
 >
 > The macro-enabled workbook published with GitHub Releases, inside the
 > release package with `LICENSE` and `NOTICE`, is a convenience artifact for
@@ -642,8 +642,12 @@ session in the VBA project, not merely one instance.
 
 The supported consumer facade is `cPerformanceManager`.
 
-The class exposes **44 unique public members**: 25 Subs/Functions and 19
-properties. The `StrictMode` Get/Let pair is one property, not two members.
+<!-- facts:api-surface -->
+The `cPerformanceManager` class exposes **44 unique public members**: 25
+Subs/Functions and 19 properties.
+<!-- /facts:api-surface -->
+
+The `StrictMode` Get/Let pair is one property, not two members.
 
 v1.4.0 adds no new public member. It widens three existing signatures with
 trailing optional parameters, so the count is unchanged and every v1.3.0 call
@@ -731,6 +735,7 @@ shape still compiles. v1.4.1 changes no public member or signature.
 
 ## Named enums and errors
 
+<!-- facts:error-values -->
 | Enum | Values | Purpose |
 |---|---:|---|
 | `TW_Enum` | 6 | Bitmask values for Application-state exemptions |
@@ -740,8 +745,11 @@ shape still compiles. v1.4.1 changes no public member or signature.
 | `cPM_Error` | 24 | Named class error values |
 | `cPM_TWError` | 7 | Named shared-state/reporting error values |
 
-The production source therefore centralizes **31 named error values**. No bare
-`vbObjectError + N` offsets appear in the shipped class or support module. The
+The production source centralizes **31 named error values** in 2 error enums.
+<!-- /facts:error-values -->
+
+No bare `vbObjectError + N` offsets appear in the shipped class or support
+module, and the static gate fails when two error values share a number. The
 seventh `cPM_TWError` value, `ERR_TW_KEY_SPACE_EXHAUSTED`, is new in v1.4.1
 (#35); v1.4.0 has 6 shared-state values and 30 in total.
 
@@ -753,6 +761,17 @@ underlying `Long` calling semantics.
 `M_cPM_TimeWasters` is declared `Option Private Module`. Its `Public`
 procedures are project-visible so the class and test/report infrastructure can
 call them, but they are not a second supported cross-project consumer facade.
+Only the supported entry points below are meant for callers in the same
+project; the others are plumbing for the class or hooks for the tests.
+
+<!-- facts:module-surface -->
+`M_cPM_TimeWasters` (`Option Private Module`) has **11 Public procedures**: 1
+supported entry point (`cPM_Report_WriteToRange`), 7 project-internal helpers
+and 3 test hooks.
+<!-- /facts:module-surface -->
+
+`tools/source-roles.json` records each procedure's exposure, and the static
+gate fails when a new Public procedure has none.
 
 This distinction matters: a stable public class can remain source-compatible
 even if a future release changes the physical set of internal modules that must
@@ -1089,7 +1108,7 @@ The current development linter performs **31 checks**:
 11. native APIs have a single call site;
 12. released CHANGELOG sections remain frozen against their tags;
 13. strict release-provenance fixtures;
-14. tracked VBA components are inventoried;
+14. tracked VBA components are inventoried, and the installation documents name the core sources in import order;
 15. error-handler labels resolve within their procedure;
 16. assigned identifiers are declared;
 17. workflow actions use immutable pins;
@@ -1114,7 +1133,13 @@ The checks cover every tracked `.bas`, `.cls` and `.frm` export under `src/`,
 as soon as it is committed. Check 14 fails when a tracked export lies outside
 those directories, when a role file (class, time-waster module, regression
 module) is missing, or when release provenance does not hash exactly the
-tracked components.
+tracked components. It also builds the source inventory
+(`tools/source_inventory.py`) and fails when a component has no core or
+optional role in `tools/source-roles.json`, when a Public procedure of a
+shipped standard module has no exposure there, when two error values share a
+number, or when [INSTALLATION.md](INSTALLATION.md) and the quick start do not
+name the core sources in the manifest's import order. Release provenance reads
+its required and optional files from the same manifest.
 
 Check 18 treats a tracked file as binary when `.gitattributes` unsets `text`
 for it or it contains a NUL byte. Such a file passes only as a UserForm `.frx`
@@ -1156,8 +1181,10 @@ re-imported into the VBE.
 
 Check 31 keeps this README's facts in rendered blocks, marked
 `<!-- facts:NAME -->`. Derived facts come from the source: the version in
-`VERSION`, the regression module's case count, and the check list in
-`tools/gate_checks.py`, which the gate must run exactly and in order.
+`VERSION`, the regression module's case count, the check list in
+`tools/gate_checks.py`, which the gate must run exactly and in order, and the
+public member, module procedure and named-value counts of the source
+inventory.
 Certified facts come only from `tools/certified-evidence.json`, one record per
 published tag, bound to the tag's commit. The tool never writes that file, so
 a source change cannot rewrite historical evidence. A stale block fails; run

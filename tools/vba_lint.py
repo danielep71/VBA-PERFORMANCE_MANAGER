@@ -37,6 +37,7 @@ from release_provenance import OPTIONAL as PROVENANCE_OPTIONAL
 from release_provenance import REQUIRED as PROVENANCE_REQUIRED
 from release_state import evaluate as release_state_results
 from release_state import source_version_problems
+from source_inventory import repository_problems as source_inventory_problems
 from test_vba_compile_safety import fixture_problems
 from test_workflow_pins import fixture_problems as pin_fixture_problems
 from vba_compile_safety import ASSIGN_CHECK, LABEL_CHECK, analyse
@@ -685,8 +686,12 @@ def main() -> int:
     check_api_declarations(rep)
     check_changelog_released_sections_frozen(rep)
     check_release_provenance_fixtures(rep)
+    # The source inventory must build, with no unclassified component or
+    # procedure and no duplicate error number, and the installation documents
+    # must name its core sources in import order (#42).
     rep.check(INVENTORY_CHECK, inventory_problems(
-        TRACKED_VBA, PROVENANCE_REQUIRED + PROVENANCE_OPTIONAL))
+        TRACKED_VBA, PROVENANCE_REQUIRED + PROVENANCE_OPTIONAL)
+        + source_inventory_problems(ROOT))
     # All tracked shipped, demo and regression exports, including future ones.
     sources = {path: read(ROOT / path) for path in under(TRACKED_VBA, *ROOTS)}
     label_problems, assignment_problems = analyse(sources)

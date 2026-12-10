@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "components": {
-    "src/classes/cPerformanceManager.cls": "core",
     "src/modules/M_cPM_TIMEWASTERS.bas": "core",
+    "src/classes/cPerformanceManager.cls": "core",
     "test/M_cPM_Test.bas": "optional",
     "demo/M_cPM_DEMO.bas": "optional",
     "demo/M_cPM_USAGE_EXAMPLES.bas": "optional",

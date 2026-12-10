@@ -11,6 +11,8 @@ bound to the commit it describes, that holds:
   class). The role is policy, not something the source can say: it comes
   from tools/source-roles.json. ``core`` is a compile-time requirement of the
   component, ``optional`` is test, demo or presentation tooling.
+- ``sources``: the core components in import order, which is their order in
+  tools/source-roles.json, and the optional ones.
 - ``class_api``: the Public members of each class under src/, by kind (Sub,
   Function, Property with its accessors), and its Friend members apart. The
   class's Public members are the supported facade.
@@ -29,8 +31,7 @@ bound to the commit it describes, that holds:
 The inventory refuses to build, and ``--check`` fails, when:
 
 - a tracked component has no role, or the manifest names a file that is not
-  a tracked component, or a core component lies outside src/, or the roles
-  disagree with release provenance's REQUIRED and OPTIONAL lists;
+  a tracked component, or no component or one outside src/ is core;
 - a Public procedure of a standard module under src/ has no exposure, or an
   exposure names a procedure the module does not define;
 - two error values share a number, two enum members share a name, or one
@@ -62,19 +63,24 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from gate_checks import NAMES
-from readme_facts import INVOKED_CASE, TEST_MODULE
-from release_provenance import OPTIONAL, REQUIRED
 from vba_compile_safety import IDENT, PROFILES
-from vba_inventory import ROOTS, module_name, tracked_vba, under
+from vba_inventory import (
+    INVOKED_CASE,
+    ROLES_FILE,
+    ROOTS,
+    TEST_MODULE,
+    module_name,
+    tracked_vba,
+    under,
+)
 from vba_source_rules import BLOCK, BLOCK_END, statements
 
 ROOT = Path(__file__).resolve().parent.parent
-ROLES_FILE = "tools/source-roles.json"
 # The generator and every tools/ module it imports, directly or not: a change to
 # any of them changes the JSON, so the commit binding covers them too.
-TOOL_INPUTS = ("tools/source_inventory.py", "tools/gate_checks.py", "tools/readme_facts.py",
-               "tools/release_provenance.py", "tools/vba_compile_safety.py",
-               "tools/vba_inventory.py", "tools/vba_source_rules.py")
+TOOL_INPUTS = ("tools/source_inventory.py", "tools/gate_checks.py",
+               "tools/vba_compile_safety.py", "tools/vba_inventory.py",
+               "tools/vba_source_rules.py")
 SCHEMA_VERSION = 1
 ROLES = ("core", "optional")
 EXPOSURES = ("supported", "internal", "test")
@@ -268,9 +274,8 @@ def manifest_problems(manifest: Any) -> list[str]:
     return problems
 
 
-def role_problems(tracked: list[str], roles: dict[str, str],
-                  required: list[str], optional: list[str]) -> list[str]:
-    """Every tracked component has a role, and the roles agree with provenance."""
+def role_problems(tracked: list[str], roles: dict[str, str]) -> list[str]:
+    """Every tracked component has a role, and every core one lies under src/."""
     problems: list[str] = []
     components = set(under(tracked, *ROOTS))
     for path in sorted(components - set(roles)):
@@ -280,11 +285,8 @@ def role_problems(tracked: list[str], roles: dict[str, str],
     for path, role in sorted(roles.items()):
         if role == "core" and PurePosixPath(path).parts[0] != "src":
             problems.append(f"{ROLES_FILE}: core component {path} must lie under src/")
-    core = {path for path, role in roles.items() if role == "core"}
-    extra = {path for path, role in roles.items() if role == "optional"}
-    if core != set(required) or extra != set(optional):
-        problems.append(f"{ROLES_FILE}: core and optional roles disagree with REQUIRED and "
-                        "OPTIONAL in tools/release_provenance.py")
+    if roles and "core" not in roles.values():
+        problems.append(f"{ROLES_FILE}: no component is core")
     return problems
 
 
@@ -380,16 +382,14 @@ def duplicate_problems(enums: list[dict[str, Any]]) -> list[str]:
     return problems
 
 
-def build(root: Path, tracked: list[str], manifest: Any,
-          required: list[str] = REQUIRED,
-          optional: list[str] = OPTIONAL) -> tuple[dict[str, Any], list[str]]:
+def build(root: Path, tracked: list[str], manifest: Any) -> tuple[dict[str, Any], list[str]]:
     """The inventory of the given tree (without its commit), and its problems."""
     problems = manifest_problems(manifest)
     if problems:
         return {}, problems
     roles: dict[str, str] = manifest["components"]
     exposures: dict[str, dict[str, str]] = manifest["module_procedures"]
-    problems.extend(role_problems(tracked, roles, required, optional))
+    problems.extend(role_problems(tracked, roles))
     components: list[dict[str, Any]] = []
     class_api: list[dict[str, Any]] = []
     procedures: list[dict[str, Any]] = []
@@ -450,6 +450,8 @@ def build(root: Path, tracked: list[str], manifest: Any,
             "stamps": stamps,
         },
         "components": components,
+        "sources": {"core": [path for path, role in roles.items() if role == "core"],
+                    "optional": [path for path, role in roles.items() if role == "optional"]},
         "class_api": class_api,
         "module_procedures": procedures,
         "enums": enums,
@@ -461,6 +463,68 @@ def build(root: Path, tracked: list[str], manifest: Any,
         "static_checks": {"count": len(NAMES), "names": list(NAMES)},
     }
     return inventory, problems
+
+
+# --------------------------------------------------------------------------- #
+# The installation documents
+# --------------------------------------------------------------------------- #
+
+INSTALL_GUIDE = "INSTALLATION.md"
+PACKAGE_HEADING = re.compile(r"^## .*Production source package\s*$", re.M)
+CORE_ROW = re.compile(r"^\| *(\d+) *\| *`([^`]+)` *\| *`([^`]+)` *\|", re.M)
+OPTIONAL_ROW = re.compile(r"^\| *`([^`]+\.(?:bas|cls|frm))` *\|", re.M)
+QUICK_START = re.compile(r"Import these files in this order:\n\n```text\n(.*?)```", re.S)
+
+
+def documentation_problems(inventory: dict[str, Any], guide: str, readme: str) -> list[str]:
+    """The installation guide and the README's quick start name the core sources.
+
+    The guide's production-package table must list the core components in
+    import order, each with its VB_Name, and its optional table exactly the
+    optional components. The quick start's import list must be the core
+    components in import order.
+    """
+    core = inventory["sources"]["core"]
+    optional = inventory["sources"]["optional"]
+    names = {entry["path"]: entry["name"] for entry in inventory["components"]}
+    problems: list[str] = []
+    heading = PACKAGE_HEADING.search(guide)
+    if heading is None:
+        return [f"{INSTALL_GUIDE}: no Production source package section"]
+    end = guide.find("\n## ", heading.end())
+    section = guide[heading.end():end if end >= 0 else len(guide)]
+    rows = [(int(order), path, name) for order, path, name in CORE_ROW.findall(section)]
+    expected = [(order, path, names.get(path)) for order, path in enumerate(core, 1)]
+    if rows != expected:
+        problems.append(f"{INSTALL_GUIDE}: the production package table must list "
+                        f"{', '.join(f'{o}. {p} ({n})' for o, p, n in expected)}; "
+                        f"found {', '.join(f'{o}. {p} ({n})' for o, p, n in rows) or 'none'}")
+    listed = sorted(OPTIONAL_ROW.findall(section))
+    if listed != sorted(optional):
+        problems.append(f"{INSTALL_GUIDE}: the optional table must list exactly "
+                        f"{', '.join(sorted(optional))}; found {', '.join(listed) or 'none'}")
+    quick = QUICK_START.search(readme)
+    imports = quick.group(1).split() if quick else None
+    if imports != core:
+        problems.append(f"README.md: the quick start must import {', '.join(core)} in that "
+                        f"order; found {', '.join(imports) if imports else 'no import list'}")
+    return problems
+
+
+def repository_problems(root: Path = ROOT) -> list[str]:
+    """Every inventory problem of the working tree, and the documents' agreement."""
+    try:
+        inventory, problems = build(root, tracked_vba(root), load_manifest(root))
+    except (RuntimeError, OSError) as exc:
+        return [f"source inventory: {exc}"]
+    if problems:
+        return problems
+    try:
+        guide = (root / INSTALL_GUIDE).read_text(encoding="utf-8")
+        readme = (root / "README.md").read_text(encoding="utf-8")
+    except OSError as exc:
+        return [f"source inventory: {exc}"]
+    return documentation_problems(inventory, guide, readme)
 
 
 def render(inventory: dict[str, Any], commit: str) -> str:

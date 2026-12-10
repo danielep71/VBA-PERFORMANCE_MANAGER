@@ -32,7 +32,8 @@ class InventoryRuleTests(unittest.TestCase):
     def test_new_component_must_be_hashed_by_provenance(self) -> None:
         problems = inventory_problems(CURRENT + ["demo/M_cPM_New.bas"], CURRENT)
         self.assertEqual(problems, ["demo/M_cPM_New.bas: tracked component missing from release "
-                                    "provenance (REQUIRED or OPTIONAL in tools/release_provenance.py)"])
+                                    "provenance (a core or optional component in "
+                                    "tools/source-roles.json)"])
 
     def test_component_outside_the_checked_roots_fails(self) -> None:
         for path in ("M_Stray.bas", "tools/M_Stray.cls", "docs/Form.frm"):
@@ -109,6 +110,9 @@ class StaticGateTests(unittest.TestCase):
                                 for p in failed["no reserved words as identifiers"]))
             self.assertTrue(any(p.startswith("demo/M_cPM_NewDemo.bas: tracked component missing")
                                 for p in failed["tracked VBA components are inventoried"]))
+            self.assertIn("demo/M_cPM_NewDemo.bas: tracked component has no role in "
+                          "tools/source-roles.json",
+                          failed["tracked VBA components are inventoried"])
 
 
 if __name__ == "__main__":
