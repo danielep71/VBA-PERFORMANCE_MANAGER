@@ -103,8 +103,10 @@ class StaticGateTests(unittest.TestCase):
             from release_state import CHECKS as RELEASE_CHECKS
 
             # This indexed fixture has no commits/tags: release checks must fail.
+            # README facts refuse to render from an inventory with problems (#42).
             self.assertEqual(set(failed), {"no reserved words as identifiers",
                                           "tracked VBA components are inventoried",
+                                          "README facts match their sources",
                                           *RELEASE_CHECKS})
             self.assertTrue(any("M_cPM_NewDemo.bas" in p
                                 for p in failed["no reserved words as identifiers"]))

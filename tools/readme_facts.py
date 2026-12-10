@@ -161,14 +161,16 @@ def load_facts(root: Path) -> tuple[Facts | None, list[str]]:
     except (OSError, json.JSONDecodeError) as exc:
         return None, problems + [f"{EVIDENCE}: unreadable: {exc}"]
     problems += certified_problems(data)
-    # Role, exposure and duplicate problems belong to the inventory check; the
-    # blocks need only the facade's API and the enums, which parse without them.
+    # Any inventory problem can leave a count wrong (an enum value it cannot
+    # evaluate is left out, an unclassified procedure has no exposure), so the
+    # blocks are rendered only from an inventory that builds cleanly. Check 14
+    # reports the same problems.
     try:
         inventory, found = build_inventory(root, tracked_vba(root), load_manifest(root))
     except (RuntimeError, OSError) as exc:
-        inventory, found = {}, [f"source inventory: {exc}"]
-    if not inventory:
-        problems += found or ["source inventory: could not be built"]
+        inventory, found = {}, [f"{exc}"]
+    if found or not inventory:
+        problems += [f"source inventory: {p}" for p in found or ["could not be built"]]
     elif not any(c["component"] == ROLES["class"] for c in inventory["class_api"]):
         problems.append(f"source inventory: no public API for {ROLES['class']}")
     problems += [f"{README}: public enum {enum['name']} has no purpose in tools/readme_facts.py "

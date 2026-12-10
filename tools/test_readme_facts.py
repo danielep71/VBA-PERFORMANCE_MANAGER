@@ -18,7 +18,7 @@ import readme_facts as rf
 import vba_compile_safety
 import vba_lint
 import workflow_pins
-from vba_inventory import ROLES_FILE, TEST_MODULE, tracked_vba
+from vba_inventory import ROLES, ROLES_FILE, TEST_MODULE, tracked_vba
 
 SOURCES = ("README.md", "VERSION", TEST_MODULE, rf.EVIDENCE)
 
@@ -144,6 +144,32 @@ class RepositoryTests(unittest.TestCase):
         others = [r["tag"] for r in self.copy.evidence()["releases"] if r["tag"] != newest]
         self.assertEqual(notes, [f"{tag} is not present locally; its commit is not compared"
                                  for tag in others])
+
+    def test_an_inventory_problem_blocks_the_render(self) -> None:
+        # vbObjectError + &H3E8 equals + 1000, but the inventory does not
+        # evaluate it; the count it would render (30) must not reach the README.
+        self.copy.edit(ROLES["class"], "vbObjectError + 1000", "vbObjectError + &H3E8")
+        problems = self.copy.problems()
+        self.assertTrue(problems)
+        self.assertTrue(all(p.startswith("source inventory: ") for p in problems), problems)
+        before = self.copy.text("README.md")
+        stale, found = rf.write(self.copy.root)
+        self.assertEqual((stale, found and found == problems), ([], True))
+        self.assertEqual(self.copy.text("README.md"), before)
+
+    def test_inventory_blocks_follow_the_source(self) -> None:
+        self.copy.edit(ROLES["class"], "Public Sub StartTimer(",
+                       "Public Sub ExtraForTest()\r\nEnd Sub\r\n\r\nPublic Sub StartTimer(")
+        self.assertEqual(self.copy.problems(), [
+            "README.md: facts:api-surface is stale; run python3 tools/readme_facts.py --write"])
+        stale, problems = rf.write(self.copy.root)
+        self.assertEqual((stale, problems), (["api-surface"], []))
+        self.assertIn("**45 unique public members**: 26", self.copy.text("README.md"))
+
+    def test_an_enum_without_a_purpose_fails(self) -> None:
+        self.copy.edit(ROLES["class"], "Public Enum cPM_Error", "Public Enum cPM_ErrorRenamed")
+        self.assertIn("README.md: public enum cPM_ErrorRenamed has no purpose in "
+                      "tools/readme_facts.py (ENUM_PURPOSE)", self.copy.problems())
 
     def test_unusable_sources_fail(self) -> None:
         self.copy.edit("VERSION", current_version(), "next")
