@@ -12,18 +12,18 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-from release_provenance import OPTIONAL, REQUIRED
 from source_inventory import (
-    ROLES_FILE,
     TOOL_INPUTS,
     VB_OBJECT_ERROR,
     build,
+    documentation_problems,
     inputs,
     load_manifest,
     main,
     render,
+    repository_problems,
 )
-from vba_inventory import tracked_vba
+from vba_inventory import ROLES_FILE, source_roles, tracked_vba
 
 ROOT = Path(__file__).resolve().parent.parent
 CLASS = "src/classes/cPerformanceManager.cls"
@@ -145,7 +145,16 @@ class RepositoryTests(unittest.TestCase):
     def test_repository_inventory_has_no_problems(self) -> None:
         inventory, problems = build(ROOT, tracked_vba(ROOT), load_manifest(ROOT))
         self.assertEqual(problems, [])
-        self.assertEqual(len(inventory["components"]), len(REQUIRED + OPTIONAL))
+        core, optional, found = source_roles(ROOT)
+        self.assertEqual(found, [])
+        self.assertEqual(inventory["sources"], {"core": core, "optional": optional})
+        self.assertEqual(len(inventory["components"]), len(core + optional))
+
+    def test_repository_documents_name_the_core_sources(self) -> None:
+        self.assertEqual(repository_problems(ROOT), [])
+        core, _, _ = source_roles(ROOT)
+        self.assertEqual(core, ["src/modules/M_cPM_TIMEWASTERS.bas",
+                                "src/classes/cPerformanceManager.cls"])
 
     def test_repository_counts_match_the_documented_surface(self) -> None:
         inventory, _ = build(ROOT, tracked_vba(ROOT), load_manifest(ROOT))
@@ -222,11 +231,17 @@ class RoleTests(FixtureCase):
         problems = self.problems()
         self.assertIn(f"{ROLES_FILE}: core component {TEST} must lie under src/", problems)
 
-    def test_roles_must_agree_with_release_provenance(self) -> None:
-        problems = build(self.fx.root, self.fx.tracked, self.fx.manifest,
-                         required=[CLASS], optional=OPTIONAL + [MODULE])[1]
-        self.assertIn(f"{ROLES_FILE}: core and optional roles disagree with REQUIRED and "
-                      "OPTIONAL in tools/release_provenance.py", problems)
+    def test_no_core_component_fails(self) -> None:
+        for path in (CLASS, MODULE):
+            self.fx.manifest["components"][path] = "optional"
+        self.assertIn(f"{ROLES_FILE}: no component is core", self.problems())
+
+    def test_sources_keep_the_manifest_order(self) -> None:
+        self.fx.manifest["components"] = dict(reversed(self.fx.manifest["components"].items()))
+        inventory, problems = self.fx.build()
+        self.assertEqual(problems, [])
+        self.assertEqual(inventory["sources"], {"core": [MODULE, CLASS],
+                                                "optional": [*reversed(DEMOS), TEST]})
 
     def test_malformed_manifest_fails_closed(self) -> None:
         for broken in ({}, {"schema_version": 2}, {**MANIFEST, "extra": 1},
@@ -310,6 +325,69 @@ class ProfileTests(FixtureCase):
                             for p in self.problems()))
 
 
+GUIDE = f"""# Install
+
+## 📂 Production source package
+
+| Order | Repository source | VBE component | Responsibility |
+|---:|---|---|---|
+| 1 | `{CLASS}` | `cPerformanceManager` | Facade |
+| 2 | `{MODULE}` | `M_cPM_TimeWasters` | Shared state |
+
+| Source | Purpose |
+|---|---|
+| `{TEST}` | Harness |
+{"".join(f"| `{demo}` | Demo |{chr(10)}" for demo in DEMOS)}
+## 🚀 Fresh installation
+
+| `{TEST}` | outside the section, not counted |
+"""
+README = f"Import these files in this order:\n\n```text\n{CLASS}\n{MODULE}\n```\n"
+
+
+class DocumentationTests(FixtureCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.inventory, problems = self.fx.build()
+        self.assertEqual(problems, [])
+
+    def check(self, guide: str = GUIDE, readme: str = README) -> list[str]:
+        return documentation_problems(self.inventory, guide, readme)
+
+    def test_documents_that_agree_pass(self) -> None:
+        self.assertEqual(self.check(), [])
+
+    def test_core_rows_out_of_import_order_fail(self) -> None:
+        swapped = GUIDE.replace(f"| 1 | `{CLASS}`", "| 1 | `X`").replace(
+            f"| 2 | `{MODULE}`", f"| 2 | `{CLASS}`").replace("| 1 | `X`", f"| 1 | `{MODULE}`")
+        self.assertTrue(any("production package table must list" in p
+                            for p in self.check(guide=swapped)))
+
+    def test_wrong_vb_name_fails(self) -> None:
+        wrong = GUIDE.replace("`M_cPM_TimeWasters`", "`M_cPM_Other`")
+        self.assertTrue(any("production package table" in p for p in self.check(guide=wrong)))
+
+    def test_missing_core_row_fails(self) -> None:
+        missing = GUIDE.replace(f"| 2 | `{MODULE}` | `M_cPM_TimeWasters` | Shared state |\n", "")
+        self.assertTrue(any("production package table" in p for p in self.check(guide=missing)))
+
+    def test_optional_table_must_list_every_optional_source(self) -> None:
+        missing = GUIDE.replace(f"| `{DEMOS[0]}` | Demo |\n", "")
+        self.assertTrue(any("optional table must list exactly" in p
+                            for p in self.check(guide=missing)))
+
+    def test_missing_section_fails(self) -> None:
+        self.assertEqual(self.check(guide="# Install\n"),
+                         ["INSTALLATION.md: no Production source package section"])
+
+    def test_quick_start_must_import_the_core_sources_in_order(self) -> None:
+        for readme in (README.replace(f"{CLASS}\n{MODULE}", f"{MODULE}\n{CLASS}"),
+                       README.replace(f"{MODULE}\n", ""), "no list\n"):
+            with self.subTest(readme=readme):
+                self.assertTrue(any(p.startswith("README.md: the quick start must import")
+                                    for p in self.check(readme=readme)))
+
+
 class CommandLineTests(FixtureCase):
     def setUp(self) -> None:
         super().setUp()
@@ -347,7 +425,7 @@ class CommandLineTests(FixtureCase):
         self.assertIn("inputs differ from HEAD", err)
 
     def test_changed_tool_refuses_to_write(self) -> None:
-        for tool in ("tools/readme_facts.py", "tools/source_inventory.py"):
+        for tool in ("tools/vba_inventory.py", "tools/source_inventory.py"):
             with self.subTest(tool=tool):
                 (self.fx.root / tool).write_text("# changed\n", encoding="utf-8")
                 code, out, err = self.run_main()

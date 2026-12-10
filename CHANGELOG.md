@@ -108,9 +108,21 @@ Use only the categories needed by a release.
   their exposure (supported, internal or test), Public enums with their
   numeric values, the regression cases, the static checks and the version
   stamps. `tools/source-roles.json` records the roles and exposures, which the
-  source cannot state. A tracked component without a role, a Public module
-  procedure without an exposure, roles that disagree with release provenance,
-  and duplicate error numbers or enum member names fail its tests (#42).
+  source cannot state, and lists the core components in import order (#42).
+- The static gate's inventory check builds the source inventory: a tracked
+  component without a role, a Public module procedure without an exposure, or
+  two error values sharing a number fails it, as does an `INSTALLATION.md`
+  package table or README quick start that does not name the core sources in
+  import order. The README renders the class's public member counts, the
+  module procedures by exposure and the named enum and error counts from the
+  inventory, instead of stating them by hand (#42).
+
+### Changed
+
+- `tools/release_provenance.py` 3.3.0 reads its required and optional files
+  from `tools/source-roles.json`, checks that manifest against the release tag
+  like the sources it names, and records its digest and the source-inventory
+  generator in the provenance block and manifest (#42).
 
 ### Fixed
 

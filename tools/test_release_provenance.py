@@ -31,6 +31,9 @@ SOURCES = [
     "demo/M_cPM_USAGE_EXAMPLES.bas",
     "demo/M_DEMO_BUILDER.bas",
 ]
+# The modules release_provenance.py imports, and the role manifest it reads.
+HELPERS = ("vba_inventory.py",)
+ROLES = "source-roles.json"
 WORKBOOK = "PERFORMANCE MANAGER.xlsm"
 CORE_NS = "http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
 X15AC_NS = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac"
@@ -95,10 +98,15 @@ def make_repo(
     annotated: bool = True,
     include_version: bool = True,
     include_license: bool = True,
+    include_roles: bool = True,
 ) -> Path:
     repo = tmp / "repo"
     (repo / "tools").mkdir(parents=True)
     shutil.copy2(TOOL, repo / "tools" / TOOL.name)
+    for helper in HELPERS:
+        shutil.copy2(TOOL.parent / helper, repo / "tools" / helper)
+    if include_roles:
+        shutil.copy2(TOOL.parent / ROLES, repo / "tools" / ROLES)
 
     for rel in SOURCES:
         path = repo / rel
@@ -276,6 +284,19 @@ def _identity_cases(m: Matrix, tmp: Path) -> None:
     _git(content, "update-index", "--assume-unchanged", SOURCES[1])
     (content / SOURCES[1]).write_text("' drifted from the tag\n", encoding="utf-8")
     m.rejects("source content differs from the tag", content, valid_args())
+
+    # #42: the required and optional sources come from the role manifest, which
+    # must be present and must match the tag like the sources it names.
+    no_roles = make_repo(tmp / "g1", include_roles=False)
+    m.rejects("role manifest is missing", no_roles, valid_args(),
+              expected="tools/source-roles.json: unreadable")
+    roles = make_repo(tmp / "g2")
+    _git(roles, "update-index", "--assume-unchanged", f"tools/{ROLES}")
+    manifest = roles / "tools" / ROLES
+    manifest.write_text(manifest.read_text(encoding="utf-8").replace('"core"', '"optional"', 1),
+                        encoding="utf-8")
+    m.rejects("role manifest differs from the tag", roles, valid_args(),
+              expected=f"tools/{ROLES}: differs from v1.4.0")
 
 
 def _tracked_content_cases(m: Matrix, tmp: Path) -> None:
@@ -570,6 +591,12 @@ def _manifest_problems(manifest_path: Path) -> list[str]:
             problems.append(f"package members are {members!r}")
         if scope.get("package_contents_verified") is not True:
             problems.append("scope.package_contents_verified is not true")
+        inventory = data.get("source_inventory", {})
+        roles_digest = hashlib.sha256((manifest_path.parent / "tools" / ROLES).read_bytes()).hexdigest()
+        if inventory != {"roles": f"tools/{ROLES}", "roles_sha256": roles_digest,
+                         "required": SOURCES[:2], "optional": SOURCES[2:],
+                         "generator": "tools/source_inventory.py", "commit": head}:
+            problems.append(f"source_inventory is {inventory!r}")
         if "TODO" in manifest_path.read_text(encoding="utf-8"):
             problems.append("the manifest contains TODO")
     return problems
