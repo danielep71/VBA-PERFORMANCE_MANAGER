@@ -98,6 +98,14 @@ Use only the categories needed by a release.
 
 ### Added
 
+- `tools/maintenance_audit.py`, run by the issue-triage workflow, audits the
+  tracking state against evidence. Closed issues of an open milestone need a
+  closure reason and, when completed, ticked acceptance criteria and closing
+  evidence. Open issues may not have every box ticked, a closed dependency not
+  marked as met, a stale `blocked` label, a priority prefix in the title or a
+  link to a missing issue or file. Review threads may not stay unresolved on
+  merged or closed pull requests, or go unanswered on an outdated head (#211).
+
 - The README shows the OpenSSF Best Practices badge. The project meets every
   criterion of the passing level (project 16603), which also answers the
   OpenSSF Scorecard CII-Best-Practices check.

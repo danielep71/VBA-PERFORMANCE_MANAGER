@@ -1220,6 +1220,19 @@ milestone events and weekly. Each issue needs:
 - a Schedule target date on or before the milestone's due date;
 - a Dependencies section whose `#` references exist.
 
+The same workflow runs `tools/maintenance_audit.py`, which checks the tracking
+state against evidence (#211):
+
+- a closed issue of an open milestone needs a closure reason, and, when closed
+  as completed, ticked acceptance criteria and closing evidence (a merged pull
+  request, a closing commit or a "Done in #N" line);
+- an open issue must not have every acceptance box ticked, a closed
+  dependency not marked as met, a `blocked` label without an open dependency,
+  a priority prefix in its title, or a link to a missing issue, pull request
+  or default-branch file of this repository;
+- no review thread may stay unresolved on a merged or closed pull request,
+  and no outdated thread on an open one may go unanswered.
+
 `tools/repository-settings.json` records the repository settings baseline:
 general options and merge methods, the security features, and the rulesets
 with their required checks. `python tools/repository_settings.py` previews the
@@ -1349,6 +1362,7 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ release_provenance.py   # release package and manifest verifier
 │  ├─ source_inventory.py     # API, error, test and source-role inventory
 │  ├─ source-roles.json       # core/optional roles, module-procedure exposure
+│  ├─ maintenance_audit.py    # closed/open issue and review-thread audit
 │  ├─ Invoke-Excel*.ps1       # local real-Excel runner and batch runner
 │  ├─ *.cmd                   # double-click Excel certify/sync/export launchers
 │  ├─ labels.json             # issue labels: names, colours, descriptions
