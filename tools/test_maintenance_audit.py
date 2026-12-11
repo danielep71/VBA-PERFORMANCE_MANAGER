@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import copy
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 from typing import Any
 
 import maintenance_audit as ma
@@ -175,6 +178,34 @@ class OpenIssueTests(unittest.TestCase):
             "#1: link to docs/GONE.md on main, which is not tracked"])
         self.assertEqual(run(issue(body=body), tracked=None), [
             "#1: link to #77, which does not exist"])
+
+    def test_encoded_file_names_are_decoded(self) -> None:
+        body = issue()["body"] + (
+            f"\nSee https://github.com/{REPO}/blob/main/images/cPM%20Test%20Results.png.\n")
+        self.assertEqual(run(issue(body=body), tracked={"images/cPM Test Results.png"}), [])
+        self.assertEqual(run(issue(body=body), tracked={"images/other.png"}), [
+            "#1: link to images/cPM Test Results.png on main, which is not tracked"])
+
+    def test_file_links_are_checked_against_the_main_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+
+            def git(*args: str) -> None:
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                *args], cwd=repo, check=True, capture_output=True)
+
+            git("init", "-q")
+            self.assertIsNone(ma.tracked_files(repo))
+            (repo / "kept.md").write_text("x", encoding="utf-8")
+            (repo / "docs").mkdir()
+            (repo / "docs" / "gone.md").write_text("x", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-q", "-m", "main")
+            git("update-ref", ma.MAIN_REF, "HEAD")
+            git("rm", "-q", "docs/gone.md")
+            (repo / "branch-only.md").write_text("x", encoding="utf-8")
+            git("add", "-A")
+            self.assertEqual(ma.tracked_files(repo), {"kept.md", "docs/gone.md"})
 
 
 class ReviewThreadTests(unittest.TestCase):

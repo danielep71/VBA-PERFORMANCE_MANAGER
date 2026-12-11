@@ -40,6 +40,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
@@ -193,7 +194,7 @@ def link_problems(body: str, repo: str, states: dict[int, str],
             if number.isdigit() and int(number) not in states:
                 problems.append(f"link to #{number}, which does not exist")
         elif tracked is not None and rest.startswith(DEFAULT_BRANCH + "/"):
-            path = rest[len(DEFAULT_BRANCH) + 1:]
+            path = urllib.parse.unquote(rest[len(DEFAULT_BRANCH) + 1:])
             if path and path not in tracked and not any(t.startswith(path + "/") for t in tracked):
                 problems.append(f"link to {path} on {DEFAULT_BRANCH}, which is not tracked")
     return problems
@@ -291,9 +292,18 @@ def audit(items: list[dict[str, Any]], timeline: Callable[[int], list[dict[str, 
     return findings, counts
 
 
+MAIN_REF = f"refs/remotes/origin/{DEFAULT_BRANCH}"
+
+
 def tracked_files(root: Path) -> set[str] | None:
+    """The files of the default branch's tree, which its links point at.
+
+    The checkout may be another branch, so its index is no evidence about
+    the default branch. None when that branch has not been fetched.
+    """
     try:
-        listing = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True,
+        listing = subprocess.run(["git", "ls-tree", "-r", "-z", "--name-only", MAIN_REF],
+                                 cwd=root, capture_output=True,
                                  check=True).stdout.decode("utf-8", errors="replace")
     except (OSError, subprocess.CalledProcessError):
         return None
@@ -326,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
     tracked = tracked_files(ROOT)
     findings, counts = audit(fetch(get, args.repo), fetch_timeline(get, args.repo),
                              args.repo, tracked)
-    notes = [] if tracked is not None else ["file links not examined: git ls-files failed"]
+    notes = [] if tracked is not None else [f"file links not examined: {MAIN_REF} is not available"]
     if token:
         pulls = fetch_threads(_post(token), args.repo)
         counts["pull requests"] = len(pulls)

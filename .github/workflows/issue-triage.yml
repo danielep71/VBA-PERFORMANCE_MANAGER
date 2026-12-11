@@ -59,4 +59,9 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python tools/maintenance_audit.py
+        run: |
+          # File links point at main, so read main's tree, whatever ref
+          # this run checked out.
+          git fetch --no-tags --depth=1 origin "+refs/heads/main:refs/remotes/origin/main" \
+            || echo "::warning::main was not fetched; links to its files are not examined"
+          python tools/maintenance_audit.py
