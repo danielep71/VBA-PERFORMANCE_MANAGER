@@ -25,17 +25,19 @@ RECORDED_TIMELINE: list[dict[str, Any]] = [
     {"event": "closed"},
 ]
 
+NO_MORE: dict[str, Any] = {"hasNextPage": False, "endCursor": None}
+
 # A GraphQL response in the shape THREADS_QUERY returns, one page.
 THREADS_PAGE: dict[str, Any] = {"data": {"repository": {"pullRequests": {
     "pageInfo": {"hasNextPage": False, "endCursor": None},
     "nodes": [
-        {"number": 68, "state": "MERGED", "reviewThreads": {"nodes": [
+        {"number": 68, "state": "MERGED", "reviewThreads": {"pageInfo": NO_MORE, "nodes": [
             {"isResolved": False, "isOutdated": True,
              "comments": {"totalCount": 2, "nodes": [{"url": "https://example.invalid/68#r1"}]}},
             {"isResolved": True, "isOutdated": False,
              "comments": {"totalCount": 1, "nodes": [{"url": "https://example.invalid/68#r2"}]}},
         ]}},
-        {"number": 90, "state": "OPEN", "reviewThreads": {"nodes": [
+        {"number": 90, "state": "OPEN", "reviewThreads": {"pageInfo": NO_MORE, "nodes": [
             {"isResolved": False, "isOutdated": True,
              "comments": {"totalCount": 1, "nodes": [{"url": "https://example.invalid/90#r1"}]}},
             {"isResolved": False, "isOutdated": True,
@@ -43,7 +45,7 @@ THREADS_PAGE: dict[str, Any] = {"data": {"repository": {"pullRequests": {
             {"isResolved": False, "isOutdated": False,
              "comments": {"totalCount": 1, "nodes": [{"url": "https://example.invalid/90#r3"}]}},
         ]}},
-        {"number": 91, "state": "CLOSED", "reviewThreads": {"nodes": [
+        {"number": 91, "state": "CLOSED", "reviewThreads": {"pageInfo": NO_MORE, "nodes": [
             {"isResolved": False, "isOutdated": False,
              "comments": {"totalCount": 1, "nodes": [{"url": "https://example.invalid/91#r1"}]}},
         ]}},
@@ -108,6 +110,26 @@ class ClosedIssueTests(unittest.TestCase):
     def test_boxes_outside_the_criteria_section_are_ignored(self) -> None:
         body = CRITERIA + "\n## Notes\n\n- [ ] an aside\n"
         self.assertEqual(run(issue(state="closed", body=body)), [])
+
+    def test_the_feature_form_heading_is_recognised(self) -> None:
+        body = ("### 🎯 Problem and user story\n\nSlow.\n\n### ✅ Acceptance criteria\n\n"
+                "- [x] Faster\n- [ ] Documented\n\n### 📐 Scope and affected boundaries\n\n"
+                "- [ ] Core timing and elapsed reads\n- [X] Statistics\n")
+        self.assertEqual(ma.acceptance_boxes(body), [(True, "Faster"), (False, "Documented")])
+        self.assertEqual(run(issue(state="closed", body=body)), [
+            "#1: closed as completed with an unticked criterion: Documented"])
+
+    def test_a_form_without_criteria_has_none(self) -> None:
+        body = ("### 🔍 Summary\n\nWrong.\n\n### ✅ Reporter checklist\n\n"
+                "- [X] I searched open and closed issues for this problem.\n"
+                "- [ ] This is not a security vulnerability.\n")
+        self.assertEqual(ma.acceptance_boxes(body), [])
+        self.assertEqual(run(issue(state="closed", body=body)), [])
+        self.assertEqual(run(issue(body=body.replace("[ ]", "[x]"))), [])
+
+    def test_a_body_without_headings_counts_every_box(self) -> None:
+        self.assertEqual(ma.acceptance_boxes("- [x] One\n- [ ] Two\n"),
+                         [(True, "One"), (False, "Two")])
 
 
 class OpenIssueTests(unittest.TestCase):
@@ -178,6 +200,28 @@ class ReviewThreadTests(unittest.TestCase):
 
         self.assertEqual(len(ma.fetch_threads(post, REPO)), 6)
         self.assertEqual(cursors, [None, "CURSOR"])
+
+    def test_threads_beyond_the_first_hundred_are_fetched(self) -> None:
+        first = copy.deepcopy(THREADS_PAGE)
+        first["data"]["repository"]["pullRequests"]["nodes"][2]["reviewThreads"]["pageInfo"] = {
+            "hasNextPage": True, "endCursor": "T1"}
+        more = {"data": {"repository": {"pullRequest": {"reviewThreads": {
+            "pageInfo": NO_MORE, "nodes": [
+                {"isResolved": False, "isOutdated": False,
+                 "comments": {"totalCount": 1,
+                              "nodes": [{"url": "https://example.invalid/91#r101"}]}}]}}}}}
+        calls: list[dict[str, Any]] = []
+
+        def post(query: str, variables: dict[str, Any]) -> Any:
+            calls.append(variables)
+            return first if query == ma.THREADS_QUERY else copy.deepcopy(more)
+
+        problems = ma.thread_problems(ma.fetch_threads(post, REPO))
+        self.assertEqual(calls[1], {"owner": "danielep71", "name": "VBA-PERFORMANCE_MANAGER",
+                                    "number": 91, "cursor": "T1"})
+        self.assertEqual(problems[-1], "PR #91: unresolved review thread on a closed pull "
+                                       "request: https://example.invalid/91#r101")
+        self.assertEqual(len(problems), 4)
 
     def test_graphql_errors_fail(self) -> None:
         with self.assertRaises(RuntimeError):

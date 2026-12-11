@@ -70,18 +70,32 @@ query($owner: String!, $name: String!, $cursor: String) {
       nodes {
         number
         state
-        reviewThreads(first: 100) {
-          nodes {
-            isResolved
-            isOutdated
-            comments(first: 1) { totalCount nodes { url } }
-          }
-        }
+        reviewThreads(first: 100) { ...threads }
       }
     }
   }
 }
+""" + """
+fragment threads on PullRequestReviewThreadConnection {
+  pageInfo { hasNextPage endCursor }
+  nodes {
+    isResolved
+    isOutdated
+    comments(first: 1) { totalCount nodes { url } }
+  }
+}
 """
+
+# The review threads of one pull request after the first 100.
+MORE_THREADS_QUERY = """
+query($owner: String!, $name: String!, $number: Int!, $cursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100, after: $cursor) { ...threads }
+    }
+  }
+}
+""" + THREADS_QUERY[THREADS_QUERY.index("fragment"):]
 
 
 # --------------------------------------------------------------------------- #
@@ -91,16 +105,21 @@ query($owner: String!, $name: String!, $cursor: String) {
 def acceptance_boxes(body: str) -> list[tuple[bool, str]]:
     """(ticked, text) for each box of the Acceptance criteria section.
 
-    Without such a section, every box in the body counts.
+    The heading may carry a leading emoji, as the feature form writes it. A
+    body without headings counts every box; a body with headings but no such
+    section, such as a bug report's checklist, has no criteria.
     """
     body = normalize_line_endings(body)
     headings = list(HEADING.finditer(body))
+    if not headings:
+        return [(mark != " ", text) for mark, text in CHECKBOX.findall(body)]
     for index, heading in enumerate(headings):
-        if heading.group(1).strip().lower().startswith("acceptance criteria"):
+        title = re.sub(r"^\W+", "", heading.group(1)).lower()
+        if title.startswith("acceptance criteria"):
             end = headings[index + 1].start() if index + 1 < len(headings) else len(body)
-            body = body[heading.end():end]
-            break
-    return [(mark != " ", text) for mark, text in CHECKBOX.findall(body)]
+            section = body[heading.end():end]
+            return [(mark != " ", text) for mark, text in CHECKBOX.findall(section)]
+    return []
 
 
 def _short(text: str, limit: int = 60) -> str:
@@ -212,10 +231,27 @@ def fetch_threads(post: Post, repo: str) -> list[dict[str, Any]]:
         if document.get("errors"):
             raise RuntimeError(f"GraphQL errors: {document['errors']}")
         page = document["data"]["repository"]["pullRequests"]
+        for pull in page["nodes"]:
+            _more_threads(post, owner, name, pull)
         pulls += page["nodes"]
         if not page["pageInfo"]["hasNextPage"]:
             return pulls
         cursor = page["pageInfo"]["endCursor"]
+
+
+def _more_threads(post: Post, owner: str, name: str, pull: dict[str, Any]) -> None:
+    """Append the review threads of pull beyond its first page."""
+    threads = pull["reviewThreads"]
+    info = threads["pageInfo"]
+    while info["hasNextPage"]:
+        document = post(MORE_THREADS_QUERY, {"owner": owner, "name": name,
+                                             "number": pull["number"],
+                                             "cursor": info["endCursor"]})
+        if document.get("errors"):
+            raise RuntimeError(f"GraphQL errors: {document['errors']}")
+        page = document["data"]["repository"]["pullRequest"]["reviewThreads"]
+        threads["nodes"] += page["nodes"]
+        info = page["pageInfo"]
 
 
 def _post(token: str) -> Post:
