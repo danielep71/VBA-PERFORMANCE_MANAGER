@@ -147,7 +147,8 @@ Planning lives in GitHub issues and milestones, not in repository documents.
     milestone's due date.
 
   The issue-triage workflow (`tools/issue_triage.py`) audits every open issue
-  for these. The issue forms set the assignee and a default priority and ask
+  for these, and `tools/maintenance_audit.py` checks closed issues, open
+  issues and review threads against their evidence (#211). The issue forms set the assignee and a default priority and ask
   for the dependencies and target date; the maintainer sets the milestone
   during triage.
 - **Release branch.** Work for the next release happens on one branch,
