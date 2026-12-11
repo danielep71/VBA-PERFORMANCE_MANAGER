@@ -50,6 +50,9 @@ CHECKS: tuple[tuple[str, str], ...] = (
     ("wiki input matches its pinned revision", "wiki input matches its pinned revision"),
     ("wiki current-release badges agree with tags", "wiki current-release badges agree with tags"),
     ("current-status blocks agree with release evidence", "current-status blocks agree with release evidence"),
+    ("repository references and maintainer wording are reviewed",
+     "tracked documentation, configuration and templates name no other repository, and "
+     "name or refer to the maintainer only where `tools/wording-allowlist.json` allows it"),
     ("README facts match their sources", "README facts match their sources"),
 )
 
