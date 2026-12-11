@@ -1367,6 +1367,7 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ *.cmd                   # double-click Excel certify/sync/export launchers
 │  ├─ labels.json             # issue labels: names, colours, descriptions
 │  ├─ binary-allowlist.json   # reviewed tracked binaries
+│  ├─ wording-allowlist.json  # allowed repository and maintainer wording
 │  ├─ requirements-*.txt      # hash-locked CI dependencies
 │  └─ test_*.py               # tool tests, run by unittest discovery
 ├─ .python-version
