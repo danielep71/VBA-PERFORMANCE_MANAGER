@@ -47,6 +47,8 @@ from vba_format import problems as format_problems
 from vba_inventory import ROLES, ROOTS, inventory_problems, module_name, tracked_vba, under
 from vba_source_rules import fixture_problems as rule_fixture_problems
 from vba_source_rules import repository_problems as rule_problems
+from wording_scope import CHECK as WORDING_CHECK
+from wording_scope import repository_problems as wording_problems
 from workflow_pins import CHECK as PIN_CHECK
 from workflow_pins import analyse as analyse_pins
 from workflow_pins import repository_files
@@ -719,6 +721,9 @@ def main() -> int:
           f"(expected {metadata.get('expected_wiki_commit')})")
     for name, problems in release_results.items():
         rep.check(name, problems)
+    # Tracked documents name no other repository, and name or refer to the
+    # maintainer only where the wording allowlist says why (#211).
+    rep.check(WORDING_CHECK, wording_problems(ROOT))
     check_readme_facts(rep)
 
     print("-" * 60)

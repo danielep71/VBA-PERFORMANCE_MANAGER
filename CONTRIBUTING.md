@@ -271,6 +271,10 @@ under review.
 - Compile the complete VBA project.
 - Run the repository's full regression/certification harness and relevant focused checks.
 - Run the static gate locally and confirm the hosted **Static checks** workflow passes.
+- Write documentation to its reader. The static gate fails on links or
+  `owner/repo#N` references into other repositories, and on the maintainer's
+  name, login or third-person wording such as "the maintainer", unless
+  `tools/wording-allowlist.json` lists the use with a reason.
 - Exercise changed timing backends, rollover/backwards-clock paths, sample classification, strict-mode behavior, and cleanup.
 - For Excel-state changes, test overlapping instances, partial failure, and restoration on success and error.
 - Record exact commit, Excel/Windows/Office bitness, backend, timer-resolution state, verdict, skips, and cleanup.

@@ -124,6 +124,15 @@ Use only the categories needed by a release.
   import order. The README renders the class's public member counts, the
   module procedures by exposure and the named enum and error counts from the
   inventory, instead of stating them by hand (#42).
+- A new static check, the 31st of 32, reviews the tracked documentation,
+  configuration and templates for text copied from another project: a link to,
+  or an `owner/repo#N` reference into, another repository fails it, and so do
+  the maintainer's name or GitHub login and third-person wording such as "the
+  maintainer" or "the owner". `tools/wording-allowlist.json` lists the
+  legitimate uses, each with a reason: attribution, notices, the security and
+  conduct contacts, assignee configuration, frozen release records, and the
+  contributor-facing documents where "the maintainer" names a role. An entry
+  that excuses nothing fails too (#211).
 
 ### Changed
 

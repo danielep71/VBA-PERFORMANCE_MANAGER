@@ -13,7 +13,7 @@
 [![Windows](https://img.shields.io/badge/Platform-Windows_desktop-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#requirements)
 [![Version](https://img.shields.io/badge/Version-1.4.1-6f42c1?style=for-the-badge)](#release-status)
 [![Regression v1.4.1](https://img.shields.io/badge/Regression_v1.4.1-861_%2F_861-2ea44f?style=for-the-badge)](#regression-testing)
-[![Static checks](https://img.shields.io/badge/Static_checks-31_%2F_31-0969da?style=for-the-badge)](#static-source-analysis)
+[![Static checks](https://img.shields.io/badge/Static_checks-32_%2F_32-0969da?style=for-the-badge)](#static-source-analysis)
 [![License](https://img.shields.io/badge/License-Apache_2.0-2ea44f?style=for-the-badge)](LICENSE)
 <!-- /facts:badges -->
 
@@ -1093,7 +1093,7 @@ The published certifications above record the checks of their own tags and
 are not recertified by later additions.
 
 <!-- facts:static-checks -->
-The current development linter performs **31 checks**:
+The current development linter performs **32 checks**:
 
 1. no merge-conflict markers;
 2. balanced procedure blocks;
@@ -1125,7 +1125,8 @@ The current development linter performs **31 checks**:
 28. wiki input matches its pinned revision;
 29. wiki current-release badges agree with tags;
 30. current-status blocks agree with release evidence;
-31. README facts match their sources.
+31. tracked documentation, configuration and templates name no other repository, and name or refer to the maintainer only where `tools/wording-allowlist.json` allows it;
+32. README facts match their sources.
 <!-- /facts:static-checks -->
 
 The checks cover every tracked `.bas`, `.cls` and `.frm` export under `src/`,
@@ -1179,7 +1180,19 @@ one or two blank lines after each End. `python3 tools/vba_format.py --check`
 fails without writing; `--write` rewrites the files that differ, which are then
 re-imported into the VBE.
 
-Check 31 keeps this README's facts in rendered blocks, marked
+Check 31 reads every tracked text file except source code (Python,
+PowerShell, command scripts and VBA exports). It fails on a link to, or an
+`owner/repo#N` reference into, another repository, usually text copied from
+another project; on the maintainer's name or GitHub login, apart from this
+repository's own address; and on third-person wording such as "the
+maintainer" or "the owner". Legitimate uses are listed in
+`tools/wording-allowlist.json` by path, kind and, where it narrows the entry,
+a text the line must contain, each with a reason: attribution, notices, the
+security and conduct contacts, assignee configuration, frozen release records,
+and the documents written for contributors, where "the maintainer" names a
+role. An entry that excuses nothing fails, so the list stays current.
+
+Check 32 keeps this README's facts in rendered blocks, marked
 `<!-- facts:NAME -->`. Derived facts come from the source: the version in
 `VERSION`, the regression module's case count, the check list in
 `tools/gate_checks.py`, which the gate must run exactly and in order, and the
@@ -1354,6 +1367,7 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ *.cmd                   # double-click Excel certify/sync/export launchers
 │  ├─ labels.json             # issue labels: names, colours, descriptions
 │  ├─ binary-allowlist.json   # reviewed tracked binaries
+│  ├─ wording-allowlist.json  # allowed repository and maintainer wording
 │  ├─ requirements-*.txt      # hash-locked CI dependencies
 │  └─ test_*.py               # tool tests, run by unittest discovery
 ├─ .python-version
@@ -1581,7 +1595,7 @@ are the immediate reference for changes made after its last reviewed baseline.
 <!-- release-state -->
 Latest release: v1.4.1
 Release status: published
-Development static checks: 31
+Development static checks: 32
 Execution evidence: 64-bit only
 32-bit follow-up: #29, v1.5.0, contributor-dependent
 <!-- /release-state -->

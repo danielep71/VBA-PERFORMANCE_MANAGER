@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "names": [
+    "Daniele Penza"
+  ],
+  "entries": [
+    {
+      "path": ".github/workflows/static-checks.yml",
+      "kind": "repository",
+      "text": "rhysd/actionlint/releases/download",
+      "reason": "Pinned actionlint release, downloaded with a checksum check."
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/*.yml",
+      "kind": "identity",
+      "text": "assignees:",
+      "reason": "The issue forms assign new issues to the maintainer's GitHub login."
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "kind": "identity",
+      "text": "- danielep71",
+      "reason": "Dependabot assigns its update pull requests to the maintainer's GitHub login."
+    },
+    {
+      "path": "CODE_OF_CONDUCT.md",
+      "kind": "identity",
+      "text": "**danielep71@gmail.com**",
+      "reason": "Private contact for conduct reports."
+    },
+    {
+      "path": "CODE_OF_CONDUCT.md",
+      "kind": "identity",
+      "text": "Maintained by",
+      "reason": "Attribution footer."
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "kind": "identity",
+      "text": "Maintained by",
+      "reason": "Attribution footer."
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "kind": "identity",
+      "text": "among its assignees",
+      "reason": "States the assignee rule that tools/issue_triage.py enforces."
+    },
+    {
+      "path": "NOTICE",
+      "kind": "identity",
+      "reason": "Copyright notice."
+    },
+    {
+      "path": "README.md",
+      "kind": "identity",
+      "text": "**Daniele Penza**",
+      "reason": "Author section."
+    },
+    {
+      "path": "README.md",
+      "kind": "identity",
+      "text": "badge/GitHub-danielep71",
+      "reason": "Author section: link to the maintainer's GitHub profile."
+    },
+    {
+      "path": "SECURITY.md",
+      "kind": "identity",
+      "text": "If you cannot use GitHub, email",
+      "reason": "Private contact for vulnerability reports."
+    },
+    {
+      "path": "SECURITY.md",
+      "kind": "identity",
+      "text": "Maintained by",
+      "reason": "Attribution footer."
+    },
+    {
+      "path": "docs/index.html",
+      "kind": "identity",
+      "text": "An independent project by",
+      "reason": "Website footer attribution."
+    },
+    {
+      "path": "docs/releases/v1.4.0/IMPLEMENTATION_AND_RELEASE_PLAN.md",
+      "kind": "identity",
+      "reason": "Frozen v1.4.0 plan: records the issue assignee at the time."
+    },
+    {
+      "path": "docs/releases/v1.4.1/EVIDENCE.md",
+      "kind": "identity",
+      "text": "Approved by the maintainer",
+      "reason": "Frozen v1.4.1 evidence: names the approving reviewer."
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/*.yml",
+      "kind": "role",
+      "reason": "The issue forms address the reporter; \"the maintainer\" names the triage role."
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "kind": "role",
+      "reason": "Configuration comment for contributors: update pull requests wait for the maintainer's review."
+    },
+    {
+      "path": "CHANGELOG.md",
+      "kind": "role",
+      "reason": "Public change record; describes what the tools do for the maintainer role."
+    },
+    {
+      "path": "CODE_OF_CONDUCT.md",
+      "kind": "role",
+      "reason": "Addresses the community; \"the maintainer\" names the enforcement role."
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "kind": "role",
+      "reason": "Addresses contributors; \"the maintainer\" names the review and merge role."
+    },
+    {
+      "path": "README.md",
+      "kind": "role",
+      "reason": "Addresses users and contributors; \"the maintainer\" names the role that runs the Excel runner and triage."
+    },
+    {
+      "path": "RELEASING.md",
+      "kind": "role",
+      "reason": "Public release procedure; separates the maintainer's duties from a qualified contributor's."
+    },
+    {
+      "path": "SECURITY.md",
+      "kind": "role",
+      "reason": "Addresses reporters; \"the maintainer\" names the role that handles reports."
+    },
+    {
+      "path": "docs/TRAFFIC_HISTORY.md",
+      "kind": "role",
+      "reason": "Describes set-up steps that only the repository's administrator can perform."
+    },
+    {
+      "path": "docs/WEBSITE.md",
+      "kind": "role",
+      "reason": "Describes a verification step that only the repository's administrator can perform."
+    },
+    {
+      "path": "docs/releases/v1.4.1/*.md",
+      "kind": "role",
+      "reason": "Frozen v1.4.1 release records."
+    },
+    {
+      "path": "tools/binary-allowlist.json",
+      "kind": "role",
+      "text": "maintainer's decision",
+      "reason": "Records the maintainer's approval of a tracked image."
+    }
+  ]
+}
