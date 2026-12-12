@@ -41,6 +41,11 @@ class ScanTests(unittest.TestCase):
             (2, "repository", "octo-dev/other-tool"),
         ])
 
+    def test_a_full_stop_after_a_link_is_not_part_of_the_name(self) -> None:
+        text = ("See https://github.com/octo-dev/Sample_Project.\n"
+                "Copied from https://github.com/acme/widgets.\n")
+        self.assertEqual(self.kinds(text), [(2, "repository", "acme/widgets")])
+
     def test_site_pages_and_subdomains_are_not_repositories(self) -> None:
         text = ("Install https://github.com/apps/example, read "
                 "https://docs.github.com/en/actions and https://github.com/settings/tokens.\n")

@@ -45,8 +45,10 @@ RESERVED_OWNERS = frozenset({
     "features", "login", "marketplace", "new", "notifications", "orgs", "pricing",
     "search", "security", "settings", "site", "sponsors", "topics", "trending",
 })
-GITHUB_LINK = re.compile(r"(?<![\w.-])github\.com/([A-Za-z0-9-]+)(?:/([\w.-]+))?", re.I)
-REPOSITORY_LINK = re.compile(r"(?<![\w.-])github\.com/[A-Za-z0-9-]+/[\w.-]+", re.I)
+# A repository name never ends in a dot, so a full stop after a link is prose.
+NAME = r"[\w.-]*[\w-]"
+GITHUB_LINK = re.compile(rf"(?<![\w.-])github\.com/([A-Za-z0-9-]+)(?:/({NAME}))?", re.I)
+REPOSITORY_LINK = re.compile(rf"(?<![\w.-])github\.com/[A-Za-z0-9-]+/{NAME}", re.I)
 CROSS_REFERENCE = re.compile(r"(?<![\w./-])([A-Za-z0-9][A-Za-z0-9-]*)/([\w.-]+)#\d+\b")
 ROLE = re.compile(r"\bthe\s+(?:(?:repository|project|repo)\s+)?(?:owner|maintainer)s?\b", re.I)
 
