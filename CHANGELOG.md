@@ -105,6 +105,11 @@ Use only the categories needed by a release.
   marked as met, a stale `blocked` label, a priority prefix in the title or a
   link to a missing issue or file. Review threads may not stay unresolved on
   merged or closed pull requests, or go unanswered on an outdated head (#211).
+- `docs/MAINTENANCE_AUDIT.md` defines the pre-release maintenance audit: its
+  rules, the automated and manual checks, and the coverage report each run
+  records. `RELEASING.md`'s readiness review requires a recorded run before
+  each candidate is frozen, and the first run, on 2026-12-12, is recorded
+  with no finding (#211).
 
 - The README shows the OpenSSF Best Practices badge. The project meets every
   criterion of the passing level (project 16603), which also answers the

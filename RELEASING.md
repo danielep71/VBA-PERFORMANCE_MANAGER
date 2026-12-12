@@ -80,6 +80,8 @@ The Git tag adds the lower-case prefix: version `1.2.3` becomes annotated tag `v
 - Security-sensitive work has completed private handling where necessary.
 - The working tree and exported VBA sources are reproducible.
 - Maintainers and required reviewers are available.
+- The [maintenance audit](docs/MAINTENANCE_AUDIT.md) has run on the release
+  branch, and its run is recorded with each finding fixed or accepted.
 
 `tools/release_provenance.py` is the repository-specific provenance gate. It runs after tagging, in step 9, and fails before producing anything when its inputs are incomplete or inconsistent.
 
@@ -533,7 +535,7 @@ Do not silently replace assets or move the tag.
 
 | # | Gate | Done |
 | ---: | --- | :---: |
-| 1 | Scope frozen and diff reviewed | ☐ |
+| 1 | Maintenance audit recorded; scope frozen and diff reviewed | ☐ |
 | 2 | Version surfaces, README facts and release-state claims synchronized; wiki published and pinned | ☐ |
 | 3 | Changelog finalized | ☐ |
 | 4 | Installation verified cleanly | ☐ |
@@ -559,6 +561,7 @@ Do not silently replace assets or move the tag.
 - [LICENSE](LICENSE) — Apache 2.0 license
 - [NOTICE](NOTICE) — attribution notice carried with every release
 - [docs/RELEASE_STATE.md](docs/RELEASE_STATE.md) — paired source and wiki release-state checks
+- [docs/MAINTENANCE_AUDIT.md](docs/MAINTENANCE_AUDIT.md) — pre-release audit of issues, review threads and wording
 - [docs/LOCAL_EXCEL_TOOLS.md](docs/LOCAL_EXCEL_TOOLS.md) — local Excel certification launchers
 
 ---

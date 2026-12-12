@@ -1233,6 +1233,12 @@ state against evidence (#211):
 - no review thread may stay unresolved on a merged or closed pull request,
   and no outdated thread on an open one may go unanswered.
 
+The checks that need judgement, such as whether criteria are really met,
+duplicates and notifications, are a manual procedure in
+[docs/MAINTENANCE_AUDIT.md](docs/MAINTENANCE_AUDIT.md), which also records
+each run. [RELEASING.md](RELEASING.md) requires a recorded run before each
+candidate is frozen.
+
 `tools/repository-settings.json` records the repository settings baseline:
 general options and merge methods, the security features, and the rulesets
 with their required checks. `python tools/repository_settings.py` previews the
@@ -1341,6 +1347,7 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ COMPILE_SAFETY_CHECKS.md
 │  ├─ EXCEL_CERTIFICATION.md
 │  ├─ LOCAL_EXCEL_TOOLS.md
+│  ├─ MAINTENANCE_AUDIT.md
 │  ├─ RELEASE_STATE.md
 │  ├─ TEMPLATE_ADAPTATIONS.md
 │  ├─ TRAFFIC_HISTORY.md
@@ -1576,6 +1583,7 @@ For fuller procedures, see
 | [Local Excel tools](docs/LOCAL_EXCEL_TOOLS.md) | Double-click certify, sync and export launchers |
 | [Excel certification](docs/EXCEL_CERTIFICATION.md) | Supervised local certification run and the timer-rollback negative control |
 | [Release-state checks](docs/RELEASE_STATE.md) | How the gate checks release claims against tags and the pinned wiki |
+| [Maintenance audit](docs/MAINTENANCE_AUDIT.md) | The pre-release audit of issues, review threads and wording, and its recorded runs |
 | [Project website](docs/WEBSITE.md) | The GitHub Pages landing page: publishing and maintenance |
 | [Traffic history](docs/TRAFFIC_HISTORY.md) | The daily traffic export behind the clones, visitors and visits badges |
 | [Regression suite](test/M_cPM_Test.bas) | Executable Excel/VBA behavioral verification |
