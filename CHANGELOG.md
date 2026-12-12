@@ -148,6 +148,11 @@ Use only the categories needed by a release.
 
 ### Fixed
 
+- The Pull request milestones workflow runs again on pull request events.
+  GitHub now restricts `pull_request_target` on public repositories by
+  default, so every such run had failed at start-up since 2026-12-04. The
+  workflow uses `pull_request` instead; a pull request from a fork, whose
+  token cannot write, is skipped and left to the weekly sweep (#226).
 - `tools/release_provenance.py` 3.2.0 parses the workbook's XML parts instead
   of searching their text. A sensitivity label, document category, saved-from
   folder or print header or footer is refused whatever namespace prefix or
