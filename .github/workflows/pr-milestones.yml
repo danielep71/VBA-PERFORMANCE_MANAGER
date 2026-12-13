@@ -2,11 +2,16 @@ name: Pull request milestones
 
 # Milestones plan issues, not pull requests (#86). This removes the milestone
 # from a pull request when one is set, and a weekly sweep catches any missed
-# event. It never checks out or runs pull-request code: the only step calls the
-# GitHub API, and no event value is interpolated into the shell.
+# event. It never checks out pull-request code: the only step calls the GitHub
+# API, and no event value is interpolated into the shell.
+#
+# GitHub restricts pull_request_target on public repositories by default, so
+# the event trigger is pull_request (#226). Its token can write only for a pull
+# request from this repository; one from a fork is skipped and left to the
+# weekly sweep.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, edited, milestoned]
   schedule:
     # Weekly, off the hour.
@@ -22,6 +27,9 @@ concurrency:
 jobs:
   clear:
     name: Remove milestones from pull requests
+    if: >-
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

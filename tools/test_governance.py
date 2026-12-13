@@ -86,9 +86,15 @@ class GovernanceWorkflowTests(unittest.TestCase):
     def test_milestone_workflow_never_runs_pull_request_code(self) -> None:
         document = load(ROOT / ".github/workflows/pr-milestones.yml")
         self.assertEqual(document["permissions"], {})
-        self.assertEqual(document["on"]["pull_request_target"]["types"],
+        # pull_request, not pull_request_target, which GitHub restricts on
+        # public repositories by default (#226).
+        self.assertNotIn("pull_request_target", document["on"])
+        self.assertEqual(document["on"]["pull_request"]["types"],
                          ["opened", "reopened", "edited", "milestoned"])
         job = document["jobs"]["clear"]
+        # A fork's pull request gets a read-only token: skip it for the sweep.
+        self.assertEqual(job["if"], "github.event_name != 'pull_request' || "
+                         "github.event.pull_request.head.repo.full_name == github.repository")
         self.assertEqual(job["permissions"], {"pull-requests": "write"})
         self.assertEqual(len(job["steps"]), 1)
         step = job["steps"][0]
