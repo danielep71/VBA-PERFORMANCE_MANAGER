@@ -299,6 +299,12 @@ Workflow code and configuration are security-sensitive.
 Automation that writes repository content or publishes releases must have
 explicit, least-privilege authorization.
 
+CodeQL code scanning of the workflows and the Python tooling runs from
+`.github/workflows/codeql.yml` on every pull request, whatever its base, on
+pushes to `main` and the release branches, and weekly on the default branch.
+Results appear under Security → Code scanning. GitHub's default setup stays
+off, because GitHub rejects the workflow's uploads while it is on.
+
 The local Excel tools in `tools/` are maintainer-run and supervised, not CI
 runners. They are described in [Local Excel tools](docs/LOCAL_EXCEL_TOOLS.md).
 

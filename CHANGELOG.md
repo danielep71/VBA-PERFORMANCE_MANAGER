@@ -141,6 +141,10 @@ Use only the categories needed by a release.
 
 ### Changed
 
+- CodeQL runs from `.github/workflows/codeql.yml` instead of GitHub's default
+  setup, on every pull request, on pushes to `main` and the release branches,
+  and weekly. Pull requests into a release branch are now scanned; default
+  setup skipped them (#219).
 - `tools/release_provenance.py` 3.3.0 reads its required and optional files
   from `tools/source-roles.json`, checks that manifest against the release tag
   like the sources it names, and records its digest and the source-inventory
