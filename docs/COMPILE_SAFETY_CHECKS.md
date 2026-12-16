@@ -9,7 +9,7 @@ Issue #45 adds two independent results to `tools/vba_lint.py`:
 provenance fixtures, plus these two. Published v1.4.0 evidence remains 12/12.
 Issue #64 hardens the assignment-declaration parser without adding a new gate
 result, so the count remained 15. Issue #46 later added the workflow pin check,
-bringing the gate to 16 at that time. The current gate has **31 checks**; their
+bringing the gate to 16 at that time. The current gate has **32 checks**; their
 list is `CHECKS` in `tools/gate_checks.py`.
 
 ## Supported source grammar

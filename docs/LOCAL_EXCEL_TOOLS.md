@@ -31,7 +31,8 @@ commit, without manual steps, into a new folder under `..\cpm-demo-build`:
 
 1. imports the six managed components into a new workbook and compiles;
 2. runs `cPM_CreateDemoSheets`, which builds `Home`, `DEMO_cPM`, `DATA_cPM`
-   and `HELP_cPM`, and deletes every other sheet;
+   and `HELP_cPM`, deletes every other sheet, and checks that every input
+   cell shows help text, and error text where it restricts entry (#216);
 3. runs every demo action unattended and checks that each adds a
    results-log row and that none fails; failures are counted by the demo
    itself, so no message box blocks the run;

@@ -33,6 +33,50 @@ def ps_list(text: str, name: str) -> list[str]:
     return re.findall(r"'([^']+)'", listed.group(1))
 
 
+def split_top_level(text: str, sep: str) -> list[str]:
+    """Split VBA text on sep outside string literals and parentheses."""
+    parts, depth, quoted, start = [], 0, False, 0
+    for i, ch in enumerate(text):
+        if ch == '"':
+            quoted = not quoted
+        elif not quoted and ch in "()":
+            depth += 1 if ch == "(" else -1
+        elif not quoted and depth == 0 and ch == sep:
+            parts.append(text[start:i].strip())
+            start = i + 1
+    parts.append(text[start:].strip())
+    return parts
+
+
+def vba_string(expr: str) -> str:
+    """Value of a VBA string expression made of literals joined with vbLf."""
+    value = ""
+    for part in split_top_level(expr, "&"):
+        if part == "vbLf":
+            value += "\n"
+        else:
+            literal = re.fullmatch(r'"((?:[^"]|"")*)"', part)
+            assert literal, part
+            value += literal.group(1).replace('""', '"')
+    return value
+
+
+def input_rows() -> list[tuple[list[str], dict[str, str]]]:
+    """Positional and named arguments of each DEMO_Write_NamedInputRow call."""
+    joined = re.sub(r" _\r?\n\s*", " ", demo())
+    rows = []
+    for call in re.findall(r"(?m)^\s*DEMO_Write_NamedInputRow (.+)$", joined):
+        positional, named = [], {}
+        for arg in split_top_level(call, ","):
+            if ":=" in arg:
+                key, value = arg.split(":=", 1)
+                named[key.strip()] = vba_string(value.strip())
+            else:
+                positional.append(arg)
+        rows.append((positional, named))
+    return rows
+
+
 class DemoBuildContractTests(unittest.TestCase):
     def test_files_are_ascii_with_crlf(self) -> None:
         for path in (SCRIPT, LAUNCHER):
@@ -77,6 +121,30 @@ class DemoBuildContractTests(unittest.TestCase):
             assert body, action
             self.assertIn("cPM_Demo_ReportFailure", body.group(1))
             self.assertNotIn("Err.Raise SavedErrNumber", body.group(1))
+
+    def test_every_input_row_has_help_and_error_text(self) -> None:
+        # Excel limits: titles up to 32 characters, messages up to 255 (#216).
+        rows = input_rows()
+        self.assertEqual(len(rows), 12)
+        for positional, named in rows:
+            restricted = len(positional) > 7 and positional[7] != "demoInputValidationNone"
+            required = ("InputTitle", "InputMessage") + (("ErrorTitle", "ErrorMessage") if restricted else ())
+            with self.subTest(row=positional[4]):
+                for key in required:
+                    self.assertTrue(named.get(key, "").strip(), key)
+                for key, text in named.items():
+                    self.assertLessEqual(len(text), 32 if key.endswith("Title") else 255, key)
+
+    def test_build_checks_the_help_of_every_input_row(self) -> None:
+        names = re.findall(r'Private Const (cPM_NAME_\w+)\s+As String = "([^"]+)"', demo())
+        bound = {positional[6] for positional, _ in input_rows()}
+        self.assertEqual(sorted(ps_list(script(), "InputNames")), sorted(v for k, v in names if k in bound))
+        builder = (ROOT / "demo" / "M_DEMO_BUILDER.bas").read_text(encoding="latin-1")
+        body = re.search(r"(?ms)^Public Sub DEMO_Write_NamedInputRow\((.*?)^End Sub", builder)
+        assert body
+        self.assertIn("DEMO_Set_ValidationMessages ValueCell, InputTitle, InputMessage, ErrorTitle, ErrorMessage",
+                      body.group(1))
+        self.assertIn("DEMO_Apply_InputOnlyValidation ValueCell", body.group(1))
 
     def test_metadata_kinds_match_the_provenance_check(self) -> None:
         text = script()

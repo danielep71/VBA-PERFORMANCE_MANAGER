@@ -147,7 +147,8 @@ Planning lives in GitHub issues and milestones, not in repository documents.
     milestone's due date.
 
   The issue-triage workflow (`tools/issue_triage.py`) audits every open issue
-  for these. The issue forms set the assignee and a default priority and ask
+  for these, and `tools/maintenance_audit.py` checks closed issues, open
+  issues and review threads against their evidence (#211). The issue forms set the assignee and a default priority and ask
   for the dependencies and target date; the maintainer sets the milestone
   during triage.
 - **Release branch.** Work for the next release happens on one branch,
@@ -270,6 +271,10 @@ under review.
 - Compile the complete VBA project.
 - Run the repository's full regression/certification harness and relevant focused checks.
 - Run the static gate locally and confirm the hosted **Static checks** workflow passes.
+- Write documentation to its reader. The static gate fails on links or
+  `owner/repo#N` references into other repositories, and on the maintainer's
+  name, login or third-person wording such as "the maintainer", unless
+  `tools/wording-allowlist.json` lists the use with a reason.
 - Exercise changed timing backends, rollover/backwards-clock paths, sample classification, strict-mode behavior, and cleanup.
 - For Excel-state changes, test overlapping instances, partial failure, and restoration on success and error.
 - Record exact commit, Excel/Windows/Office bitness, backend, timer-resolution state, verdict, skips, and cleanup.
