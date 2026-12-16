@@ -159,6 +159,14 @@ Use only the categories needed by a release.
   number, error source or message changes; `Measure_BuildQualifiedTarget` now
   passes `vbBinaryCompare` to `InStr`, which is the default it already used
   (#228).
+- The three demo modules (`M_cPM_USAGE_EXAMPLES`, `M_DEMO_BUILDER` and
+  `M_cPM_DEMO`) follow the VBA house style: standard documentation fields,
+  centred titles, `PROC_NAME` constants, regular indentation and sections, and
+  PascalCase local names and module constants where nothing outside the module
+  reads them. The constants that `tools/test_demo_build.py` reads keep their
+  names. No public name, signature, error number, error source or message
+  changes; object variables are now released before the procedures that used
+  them return (#228).
 - `tools/release_provenance.py` 3.3.0 reads its required and optional files
   from `tools/source-roles.json`, checks that manifest against the release tag
   like the sources it names, and records its digest and the source-inventory
