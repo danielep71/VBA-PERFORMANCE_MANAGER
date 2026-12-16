@@ -1,6 +1,11 @@
 Attribute VB_Name = "M_cPM_TimeWasters"
-'==============================================================================
-' MODULE: M_cPM_TIMEWASTERS
+
+Option Explicit
+Option Private Module
+
+'
+'------------------------------------------------------------------------------
+' MODULE: M_cPM_TimeWasters
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Shared, process-wide manager for Excel "time-waster" suppression used by
@@ -25,6 +30,44 @@ Attribute VB_Name = "M_cPM_TimeWasters"
 '     - restore logic must be coordinated globally
 '     - the final restore must happen exactly once when the last active session
 '       ends
+'
+' INPUTS
+'   None at module level
+'
+' RETURNS
+'   Nothing at module level
+'
+' BEHAVIOR
+'   - The first active session captures the original Application baseline
+'   - Each active instance registers its own disable-mask
+'   - The effective disable-mask is the OR of all active instance masks
+'   - Whenever a session begins, updates, or ends, the effective state is
+'     recomputed
+'   - When the final session ends, the original baseline is restored exactly
+'     once and the shared store is released
+'
+' ERROR POLICY
+'   - Public begin/end operations raise errors normally for invalid calling
+'     flow, invalid inputs, or Application-state failures
+'   - Idempotent no-op paths remain intentional, for example when ending an
+'     already-idle shared store or an inactive instance key
+'   - Internal helpers assume a valid Excel host and valid calling flow
+'   - A workbook-less host is NOT treated as an error. The Calculation flag is
+'     skipped in that case rather than raising
+'   - PM_TW_EndAllSessions is an emergency / recovery helper and also raises
+'     errors normally
+'
+' DEPENDENCIES
+'   - Excel Application object model
+'   - Late-bound Scripting.Dictionary via CreateObject("Scripting.Dictionary")
+'
+' NOTES
+'   - This module should not appear as a user-runnable macro surface.
+'     Therefore Option Private Module is used. Public procedures here remain
+'     callable from anywhere inside the host VBA project
+'   - Cursor suppression uses xlWait while active to force a deterministic
+'     benchmark-time cursor state and avoid ordinary cursor-state churn during
+'     benchmark runs
 '
 ' REQUIRED BY
 '   cPerformanceManager
@@ -55,15 +98,6 @@ Attribute VB_Name = "M_cPM_TimeWasters"
 '
 ' IMPORT REQUIREMENT
 '   Import this module together with cPerformanceManager.cls
-'
-' DESIGN
-'   - The first active session captures the original Application baseline
-'   - Each active instance registers its own disable-mask
-'   - The effective disable-mask is the OR of all active instance masks
-'   - Whenever a session begins, updates, or ends, the effective state is
-'     recomputed
-'   - When the final session ends, the original baseline is restored exactly
-'     once and the shared store is released
 '
 ' INSTANCE KEY POLICY
 '   Instance keys are issued by PM_TW_NewInstanceKey from a module-level counter
@@ -106,66 +140,54 @@ Attribute VB_Name = "M_cPM_TimeWasters"
 '   opens mid-scope. Doing so would apply a baseline the scope never observed,
 '   and no event reapplies the aggregate state on workbook lifecycle changes
 '
-' DEPENDENCIES
-'   - Excel Application object model
-'   - Late-bound Scripting.Dictionary via CreateObject("Scripting.Dictionary")
-'
 ' REFERENCE POLICY
 '   No manual reference to "Microsoft Scripting Runtime" is required
-'
-' ERROR POLICY
-'   - Public begin/end operations raise errors normally for invalid calling
-'     flow, invalid inputs, or Application-state failures
-'   - Idempotent no-op paths remain intentional, for example when ending an
-'     already-idle shared store or an inactive instance key
-'   - Internal helpers assume a valid Excel host and valid calling flow
-'   - A workbook-less host is NOT treated as an error. The Calculation flag is
-'     skipped in that case rather than raising
-'   - PM_TW_EndAllSessions is an emergency / recovery helper and also raises
-'     errors normally
-'
-' NOTES
-'   - This module should not appear as a user-runnable macro surface.
-'     Therefore Option Private Module is used. Public procedures here remain
-'     callable from anywhere inside the host VBA project
-'   - Cursor suppression uses xlWait while active to force a deterministic
-'     benchmark-time cursor state and avoid ordinary cursor-state churn during
-'     benchmark runs
 '
 ' VERSION
 '   1.4.1
 '
-' UPDATED
+' HISTORY
 '   2026-10-21 - Comment accuracy pass (contract list, banners, headers)
 '   2026-10-07 - Calculation exemption is sticky for the whole scope (#33)
 '   2026-08-30
 '
 ' AUTHOR
 '   Daniele Penza
-'==============================================================================
-
+'
+' UPDATED
+'   2026-10-21
 '------------------------------------------------------------------------------
-' MODULE SETTINGS
-'------------------------------------------------------------------------------
-    Option Explicit         'Force explicit declaration of all variables
-    Option Private Module   'Hide internal support procedures from Macro dialog
 
 '------------------------------------------------------------------------------
 ' PRIVATE CONSTANTS
 '------------------------------------------------------------------------------
     'Known TW mask bits
-        Private Const PM_TW_MASK_NONE               As Long = 0
-        Private Const PM_TW_MASK_SCREENUPDATING     As Long = 1
-        Private Const PM_TW_MASK_ENABLEEVENTS       As Long = 2
-        Private Const PM_TW_MASK_DISPLAYALERTS      As Long = 4
-        Private Const PM_TW_MASK_CALCULATION        As Long = 8
-        Private Const PM_TW_MASK_CURSOR             As Long = 16
-        Private Const PM_TW_MASK_ALL                As Long = 31
+    Private Const PM_TW_MASK_NONE               As Long = 0                 'No flag
+    Private Const PM_TW_MASK_SCREENUPDATING     As Long = 1                 'Application.ScreenUpdating
+    Private Const PM_TW_MASK_ENABLEEVENTS       As Long = 2                 'Application.EnableEvents
+    Private Const PM_TW_MASK_DISPLAYALERTS      As Long = 4                 'Application.DisplayAlerts
+    Private Const PM_TW_MASK_CALCULATION        As Long = 8                 'Application.Calculation
+    Private Const PM_TW_MASK_CURSOR             As Long = 16                'Application.Cursor
+    Private Const PM_TW_MASK_ALL                As Long = 31                'Every supported flag
 
-    'Error numbers raised by this module.
-    '
-    'Public so callers can trap a specific condition by name rather than by a
-    'magic offset. The values are unchanged from earlier releases.
+    'Largest key seed ever issued. Reaching it raises
+    'ERR_TW_KEY_SPACE_EXHAUSTED; the seed never wraps
+    Private Const PM_TW_MAX_KEY_SEED            As Double = 1E+15           'Last key seed that may be issued
+
+    'Structured report column positions. These must track the column order
+    'built by cPerformanceManager.ReportAsArray
+    Private Const PM_RPT_COL_DELTA              As Long = 7                 'Delta timing column
+    Private Const PM_RPT_COL_CUMULATIVE         As Long = 8                 'Cumulative timing column
+
+    'Number format applied to the numeric timing columns
+    Private Const PM_RPT_TIMING_FORMAT          As String = "0.000000000"   'Nine decimal places
+
+'------------------------------------------------------------------------------
+' PUBLIC ENUMS
+'------------------------------------------------------------------------------
+    'Error numbers raised by this module. Public so callers can trap a
+    'specific condition by name rather than by a magic offset. The values are
+    'unchanged from earlier releases
     Public Enum cPM_TWError
         'Shared session registration
         ERR_TW_BEGIN_BLANK_KEY = vbObjectError + 2200
@@ -179,82 +201,64 @@ Attribute VB_Name = "M_cPM_TimeWasters"
         ERR_TW_REPORT_NO_TARGET = vbObjectError + 2601
     End Enum
 
-    'Structured report column positions
-    '
-    'These must track the column order built by cPerformanceManager.ReportAsArray
-        Private Const PM_RPT_COL_DELTA              As Long = 7
-        Private Const PM_RPT_COL_CUMULATIVE         As Long = 8
-
-    'Number format applied to the numeric timing columns
-        Private Const PM_RPT_TIMING_FORMAT          As String = "0.000000000"
-
 '------------------------------------------------------------------------------
-' PRIVATE SHARED STATE
+' PRIVATE STATE
 '------------------------------------------------------------------------------
-    'Dictionary:
-    '   key   = instance key (String)
-    '   item  = disable-mask (Long)
-        Private g_TW_Sessions               As Object
+    'Shared session store: instance key (String) => disable-mask (Long)
+    Private g_TW_Sessions                       As Object                   'Disable-mask per instance key
 
-    'Dictionary:
-    '   key   = instance key (String)
-    '   item  = TRUE when that instance requested strict host semantics
-        Private g_TW_StrictKeys             As Object
+    'Strictness store: instance key (String) => TRUE when that instance
+    'requested strict host semantics
+    Private g_TW_StrictKeys                     As Object                   'Strictness per instance key
 
     'Monotonic seed used to issue collision-proof instance keys. A Double
     'counts every whole number exactly up to PM_TW_MAX_KEY_SEED, where a Long
     'would overflow after 2,147,483,647 keys (#35)
-        Private g_TW_KeySeed                As Double
+    Private g_TW_KeySeed                        As Double                   'Last issued key seed
 
-    'Largest key seed ever issued. Reaching it raises
-    'ERR_TW_KEY_SPACE_EXHAUSTED; the seed never wraps
-        Private Const PM_TW_MAX_KEY_SEED    As Double = 1E+15
+    'Baseline and host-state flags. g_TW_CALCULATION_VALID is TRUE only when a
+    'REAL Calculation baseline was captured from a live workbook: an unknown
+    'baseline and a baseline that happens to be Automatic are different states
+    'and must never share a representation
+    Private g_TW_BaselineSaved                  As Boolean                  'Baseline Application state captured
+    Private g_TW_CALCULATION_VALID              As Boolean                  'Real Calculation baseline captured
+    Private g_TW_CalcExempted                   As Boolean                  'Calculation exempted for the scope
 
-    'TRUE once the baseline Application state has been captured
-        Private g_TW_BaselineSaved          As Boolean
-
-    'TRUE only when a REAL Calculation baseline was captured from a live
-    'workbook. An unknown baseline and a baseline that happens to be Automatic
-    'are different states and must never share a representation.
-        Private g_TW_CALCULATION_VALID      As Boolean
-
-    'TRUE when Calculation control could not be honoured on this host and has
-    'been exempted from the effective state for the life of the scope
-        Private g_TW_CalcExempted           As Boolean
-
-    'Regression seam only: TRUE makes the workbook-availability probe report no
-    'open workbook. A suite cannot close every workbook in-process, so this is
-    'the only deterministic way to drive the workbook lifecycle. Cleared by
-    'PM_TW_ResetSharedState, so it never outlives the scope that armed it
-        Private g_TW_TestNoWorkbook         As Boolean
-
-    'Regression seam only: injects one deterministic failure after the
-    'ScreenUpdating branch of PM_TW_ApplyEffectiveState. The supplied error
+    'Regression seams only. g_TW_TestNoWorkbook makes the workbook-availability
+    'probe report no open workbook: a suite cannot close every workbook
+    'in-process, so this is the only deterministic way to drive the workbook
+    'lifecycle. The apply-failure seam injects one deterministic failure after
+    'the ScreenUpdating branch of PM_TW_ApplyEffectiveState; the supplied error
     'identity lets regression cases prove that rollback preserves the ORIGINAL
     'failure rather than replacing it with a cleanup/reapply error.
-        Private g_TW_TestApplyFailArmed      As Boolean
-        Private g_TW_TestApplyFailNumber     As Long
-        Private g_TW_TestApplyFailSource     As String
-        Private g_TW_TestApplyFailDescription As String
+    'PM_TW_ResetSharedState clears every seam, so none outlives its scope
+    Private g_TW_TestNoWorkbook                 As Boolean                  'Simulate a workbook-less host
+    Private g_TW_TestApplyFailArmed             As Boolean                  'Fail the next apply
+    Private g_TW_TestApplyFailNumber            As Long                     'Injected error number
+    Private g_TW_TestApplyFailSource            As String                   'Injected error source
+    Private g_TW_TestApplyFailDescription       As String                   'Injected error description
 
     'Saved baseline Application state
-        Private g_TW_SCREENUPDATING         As Boolean
-        Private g_TW_ENABLEEVENTS           As Boolean
-        Private g_TW_DISPLAYALERTS          As Boolean
-        Private g_TW_CALCULATION            As XlCalculation
-        Private g_TW_CURSOR                 As XlMousePointer
+    Private g_TW_SCREENUPDATING                 As Boolean                  'Baseline ScreenUpdating
+    Private g_TW_ENABLEEVENTS                   As Boolean                  'Baseline EnableEvents
+    Private g_TW_DISPLAYALERTS                  As Boolean                  'Baseline DisplayAlerts
+    Private g_TW_CALCULATION                    As XlCalculation            'Baseline Calculation
+    Private g_TW_CURSOR                         As XlMousePointer           'Baseline Cursor
+
 
 '
-'==============================================================================
+'------------------------------------------------------------------------------
 '
 '                                  PUBLIC API
 '
-'==============================================================================
+'------------------------------------------------------------------------------
+'
 
 Public Function PM_TW_NewInstanceKey() As String
+
 '
-'==============================================================================
-'                           PM_TW_NEWINSTANCEKEY
+'------------------------------------------------------------------------------
+'                              ISSUE INSTANCE KEY
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Issues a unique shared-TW registration key for one class instance
@@ -301,17 +305,21 @@ Public Function PM_TW_NewInstanceKey() As String
 '
 ' UPDATED
 '   2026-11-10
-'==============================================================================
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "M_cPM_TimeWasters.PM_TW_NewInstanceKey"
 
 '------------------------------------------------------------------------------
 ' GUARD THE KEY SPACE
 '------------------------------------------------------------------------------
     'Refuse explicitly rather than overflow, wrap or reissue
         If g_TW_KeySeed >= PM_TW_MAX_KEY_SEED Then
-            Err.Raise ERR_TW_KEY_SPACE_EXHAUSTED, _
-                      "M_cPM_TimeWasters.PM_TW_NewInstanceKey", _
-                      "The shared TW instance-key space is exhausted for this VBA " & _
-                      "project session. Reset the VBA project to start a new one."
+            Err.Raise ERR_TW_KEY_SPACE_EXHAUSTED, PROC_NAME, _
+                "The shared TW instance-key space is exhausted for this VBA " & _
+                "project session. Reset the VBA project to start a new one."
         End If
 
 '------------------------------------------------------------------------------
@@ -334,8 +342,8 @@ Public Sub PM_TW_BeginSession( _
     Optional ByVal ExceptMask As Long = 0, _
     Optional ByVal StrictHost As Boolean = False)
 '
-'==============================================================================
-'                             PM_TW_BEGINSESSION
+'------------------------------------------------------------------------------
+'                             BEGIN SHARED SESSION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Starts or updates a shared TW suppression session for one class instance
@@ -362,7 +370,7 @@ Public Sub PM_TW_BeginSession( _
 '     FALSE => an unhonourable Calculation request is exempted silently
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - Ensures the shared session store exists
@@ -405,11 +413,13 @@ Public Sub PM_TW_BeginSession( _
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "M_cPM_TimeWasters.PM_TW_BeginSession"
+
     Dim HadKeyBefore            As Boolean   'TRUE when the instance was already registered
     Dim PrevDisableMask         As Long      'Previously stored disable-mask for this instance
     Dim PrevStrictHost          As Boolean   'Previously stored strictness for this instance
@@ -424,13 +434,12 @@ Public Sub PM_TW_BeginSession( _
 '------------------------------------------------------------------------------
     'Reject a blank instance key
         If Len(Trim$(InstanceKey)) = 0 Then
-            Err.Raise ERR_TW_BEGIN_BLANK_KEY, _
-                      "M_cPM_TimeWasters.PM_TW_BeginSession", _
-                      "InstanceKey cannot be blank."
+            Err.Raise ERR_TW_BEGIN_BLANK_KEY, PROC_NAME, _
+                "InstanceKey cannot be blank."
         End If
 
 '------------------------------------------------------------------------------
-' INITIALIZE
+' CAPTURE PRIOR STATE
 '------------------------------------------------------------------------------
     'Ensure the shared dictionaries exist
         PM_TW_EnsureStore
@@ -465,41 +474,42 @@ Public Sub PM_TW_BeginSession( _
 '------------------------------------------------------------------------------
 ' APPLY EFFECTIVE SHARED STATE
 '------------------------------------------------------------------------------
+    'Roll back every failure from here on: the handler unwinds the registration
+    'made above
+        On Error GoTo ApplyFail ' style-ignore: OnErrorInit
     'Recompute the aggregate disable-mask and apply it
-        On Error GoTo ApplyFail
         PM_TW_ApplyEffectiveState PM_TW_AggregateDisableMask()
-
     'Reject the session when Calculation control was requested but could not be
     'honoured and at least one active instance asked for strict host semantics.
-    'Raising here routes through ApplyFail, which unwinds the registration.
+    'Raising here routes through ApplyFail, which unwinds the registration
         If g_TW_CalcExempted And PM_TW_AnyStrict() Then
             If (PM_TW_AggregateDisableMask() And PM_TW_MASK_CALCULATION) <> 0 Then
-                Err.Raise ERR_TW_CALCULATION_UNAVAILABLE, _
-                          "M_cPM_TimeWasters.PM_TW_BeginSession", _
-                          "Calculation suppression was requested but no Calculation " & _
-                          "baseline could be captured. Open a workbook before starting " & _
-                          "the scope, exempt TW_Enum.Calculation, or use non-strict mode."
+                Err.Raise ERR_TW_CALCULATION_UNAVAILABLE, PROC_NAME, _
+                    "Calculation suppression was requested but no Calculation " & _
+                    "baseline could be captured. Open a workbook before starting " & _
+                    "the scope, exempt TW_Enum.Calculation, or use non-strict mode."
             End If
         End If
+    'Restore normal error handling
         On Error GoTo 0
 
-    Exit Sub
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the rollback handler
+        Exit Sub
 
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
 ApplyFail:
-'------------------------------------------------------------------------------
-' CAPTURE ORIGINAL ERROR
-'------------------------------------------------------------------------------
     'Capture the original error before rollback
         SavedErrNumber = Err.Number
         SavedErrSource = Err.Source
         SavedErrDescription = Err.Description
-
-'------------------------------------------------------------------------------
-' ROLLBACK REGISTRATION / UPDATE
-'------------------------------------------------------------------------------
-    'Rollback must be best-effort so that we can preserve the original error
-        On Error Resume Next
-
+    'Roll back best-effort so that the original error is preserved. The Err
+    'reads below check the cleanup apply; the original is already captured
+        On Error Resume Next ' style-ignore: ErrorCapture
     'Restore the prior registration state
         If HadKeyBefore Then
             g_TW_Sessions(InstanceKey) = PrevDisableMask
@@ -510,44 +520,36 @@ ApplyFail:
                 g_TW_StrictKeys.Remove InstanceKey
             End If
         End If
-
-'------------------------------------------------------------------------------
-' BEST-EFFORT REAPPLY PREVIOUS EFFECTIVE STATE
-'------------------------------------------------------------------------------
-    'If rollback returned the manager to a true idle state, try to restore the
-    'baseline and then clear shared state
+    'Best-effort reapply the previous effective state. If rollback returned the
+    'manager to a true idle state, restore the baseline and then clear shared
+    'state; otherwise reapply the prior aggregate effective state
         If g_TW_Sessions.Count = 0 Then
             If g_TW_BaselineSaved Then
                 Err.Clear
                 PM_TW_ApplyEffectiveState PM_TW_MASK_NONE
-
                 If Err.Number = 0 Then
                     PM_TW_ResetSharedState
                 End If
             Else
                 PM_TW_ResetSharedState
             End If
-    'Otherwise best-effort reapply the prior aggregate effective state
         Else
             Err.Clear
             PM_TW_ApplyEffectiveState PM_TW_AggregateDisableMask()
         End If
-
+    'Restore normal error handling
         On Error GoTo 0
-
-'------------------------------------------------------------------------------
-' RE-RAISE ORIGINAL ERROR
-'------------------------------------------------------------------------------
-    'Re-raise the original error
-        Err.Raise SavedErrNumber, SavedErrSource, SavedErrDescription
+    'Re-raise the original error with its own source, so the caller sees the
+    'true cause
+        Err.Raise SavedErrNumber, SavedErrSource, SavedErrDescription ' style-ignore: RaiseSource
 
 End Sub
 
-Public Sub PM_TW_EndSession( _
-    ByVal InstanceKey As String)
+Public Sub PM_TW_EndSession(ByVal InstanceKey As String)
+
 '
-'==============================================================================
-'                              PM_TW_ENDSESSION
+'------------------------------------------------------------------------------
+'                              END SHARED SESSION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Ends a shared TW suppression session for one class instance
@@ -563,7 +565,7 @@ Public Sub PM_TW_EndSession( _
 '     Unique key identifying the calling class instance
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - If no shared store exists, exits immediately
@@ -591,11 +593,13 @@ Public Sub PM_TW_EndSession( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "M_cPM_TimeWasters.PM_TW_EndSession"
+
     Dim HadKeyBefore            As Boolean   'TRUE when the instance was registered before removal
     Dim PrevDisableMask         As Long      'Previously stored disable-mask for this instance
     Dim PrevStrictHost          As Boolean   'Previously stored strictness for this instance
@@ -609,9 +613,8 @@ Public Sub PM_TW_EndSession( _
 '------------------------------------------------------------------------------
     'Reject a blank instance key
         If Len(Trim$(InstanceKey)) = 0 Then
-            Err.Raise ERR_TW_END_BLANK_KEY, _
-                      "M_cPM_TimeWasters.PM_TW_EndSession", _
-                      "InstanceKey cannot be blank."
+            Err.Raise ERR_TW_END_BLANK_KEY, PROC_NAME, _
+                "InstanceKey cannot be blank."
         End If
 
 '------------------------------------------------------------------------------
@@ -652,41 +655,42 @@ Public Sub PM_TW_EndSession( _
 '------------------------------------------------------------------------------
 ' RESTORE OR REAPPLY
 '------------------------------------------------------------------------------
-        On Error GoTo ApplyFail
-
+    'Roll back every failure from here on: the handler restores the removed
+    'registration
+        On Error GoTo ApplyFail ' style-ignore: OnErrorInit
     'If no sessions remain, restore the original baseline
         If g_TW_Sessions.Count = 0 Then
-            'Restore the original Application state only if a baseline was actually captured
-                If g_TW_BaselineSaved Then
-                    PM_TW_ApplyEffectiveState PM_TW_MASK_NONE
-                End If
-
+            'Restore the original Application state only if a baseline was
+            'actually captured
+            If g_TW_BaselineSaved Then
+                PM_TW_ApplyEffectiveState PM_TW_MASK_NONE
+            End If
             'Return to a clean idle shared-state baseline
-                PM_TW_ResetSharedState
-
+            PM_TW_ResetSharedState
+            'Restore normal error handling and leave
             On Error GoTo 0
             Exit Sub
         End If
-
     'Otherwise recompute and apply the remaining aggregate disable-mask
         PM_TW_ApplyEffectiveState PM_TW_AggregateDisableMask()
+    'Restore normal error handling
         On Error GoTo 0
 
-    Exit Sub
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the rollback handler
+        Exit Sub
 
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
 ApplyFail:
-'------------------------------------------------------------------------------
-' CAPTURE ORIGINAL ERROR
-'------------------------------------------------------------------------------
     'Capture the original error before rollback
         SavedErrNumber = Err.Number
         SavedErrSource = Err.Source
         SavedErrDescription = Err.Description
-
-'------------------------------------------------------------------------------
-' ROLLBACK REMOVAL
-'------------------------------------------------------------------------------
-    'Rollback must be best-effort so that we can preserve the original error
+    'Roll back best-effort so that the original error is preserved
         On Error Resume Next
     'Restore the removed instance registration when it existed before the call
         If HadKeyBefore Then
@@ -695,10 +699,6 @@ ApplyFail:
                 g_TW_StrictKeys(InstanceKey) = PrevStrictHost
             End If
         End If
-
-'------------------------------------------------------------------------------
-' BEST-EFFORT REAPPLY PREVIOUS EFFECTIVE STATE
-'------------------------------------------------------------------------------
     'Best-effort reapply the prior aggregate effective state
         If Not g_TW_Sessions Is Nothing Then
             If g_TW_Sessions.Count > 0 Then
@@ -706,21 +706,19 @@ ApplyFail:
                 PM_TW_ApplyEffectiveState PM_TW_AggregateDisableMask()
             End If
         End If
-
+    'Restore normal error handling
         On Error GoTo 0
-
-'------------------------------------------------------------------------------
-' RE-RAISE ORIGINAL ERROR
-'------------------------------------------------------------------------------
-    'Re-raise the original error
-        Err.Raise SavedErrNumber, SavedErrSource, SavedErrDescription
+    'Re-raise the original error with its own source, so the caller sees the
+    'true cause
+        Err.Raise SavedErrNumber, SavedErrSource, SavedErrDescription ' style-ignore: RaiseSource
 
 End Sub
 
 Public Function PM_TW_ActiveCount() As Long
+
 '
-'==============================================================================
-'                             PM_TW_ACTIVECOUNT
+'------------------------------------------------------------------------------
+'                            COUNT ACTIVE SESSIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the number of currently active shared TW sessions
@@ -751,7 +749,7 @@ Public Function PM_TW_ActiveCount() As Long
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' VALIDATE STORE
@@ -770,12 +768,11 @@ Public Function PM_TW_ActiveCount() As Long
 
 End Function
 
-Public Function PM_TW_IsInstanceActive( _
-    ByVal InstanceKey As String) _
-    As Boolean
+Public Function PM_TW_IsInstanceActive(ByVal InstanceKey As String) As Boolean
+
 '
-'==============================================================================
-'                          PM_TW_ISINSTANCEACTIVE
+'------------------------------------------------------------------------------
+'                           CHECK INSTANCE ACTIVITY
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE if the specified class instance currently has an active shared
@@ -809,16 +806,20 @@ Public Function PM_TW_IsInstanceActive( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME             As String = "M_cPM_TimeWasters.PM_TW_IsInstanceActive"
 
 '------------------------------------------------------------------------------
 ' VALIDATE
 '------------------------------------------------------------------------------
     'Reject a blank instance key
         If Len(Trim$(InstanceKey)) = 0 Then
-            Err.Raise ERR_TW_ISACTIVE_BLANK_KEY, _
-                      "M_cPM_TimeWasters.PM_TW_IsInstanceActive", _
-                      "InstanceKey cannot be blank."
+            Err.Raise ERR_TW_ISACTIVE_BLANK_KEY, PROC_NAME, _
+                "InstanceKey cannot be blank."
         End If
 
 '------------------------------------------------------------------------------
@@ -839,9 +840,10 @@ Public Function PM_TW_IsInstanceActive( _
 End Function
 
 Public Sub PM_TW_EndAllSessions()
+
 '
-'==============================================================================
-'                            PM_TW_ENDALLSESSIONS
+'------------------------------------------------------------------------------
+'                               END ALL SESSIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Emergency / global reset for development, recovery, or test-cleanup
@@ -860,7 +862,7 @@ Public Sub PM_TW_EndAllSessions()
 '   None.
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - Restores the original Application baseline when available
@@ -880,7 +882,7 @@ Public Sub PM_TW_EndAllSessions()
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' RESTORE BASELINE (IF AVAILABLE)
@@ -899,16 +901,17 @@ Public Sub PM_TW_EndAllSessions()
 End Sub
 
 '
-'==============================================================================
+'------------------------------------------------------------------------------
 '
 '                                PRIVATE HELPERS
 '
-'==============================================================================
+'------------------------------------------------------------------------------
 
 Private Sub PM_TW_EnsureStore()
+
 '
-'==============================================================================
-'                             PM_TW_ENSURESTORE
+'------------------------------------------------------------------------------
+'                             ENSURE SESSION STORE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Lazily creates the shared session dictionaries (g_TW_Sessions and
@@ -922,7 +925,7 @@ Private Sub PM_TW_EnsureStore()
 '   None.
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - Creates each shared dictionary only when it does not already exist
@@ -941,7 +944,7 @@ Private Sub PM_TW_EnsureStore()
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -961,9 +964,10 @@ Private Sub PM_TW_EnsureStore()
 End Sub
 
 Private Sub PM_TW_SaveBaseline()
+
 '
-'==============================================================================
-'                             PM_TW_SAVEBASELINE
+'------------------------------------------------------------------------------
+'                          SAVE APPLICATION BASELINE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Captures the original Application state before any TW suppression is
@@ -978,7 +982,7 @@ Private Sub PM_TW_SaveBaseline()
 '   None.
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - Reads the current Application state into shared baseline variables
@@ -1002,7 +1006,7 @@ Private Sub PM_TW_SaveBaseline()
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' CAPTURE BASELINE
@@ -1018,14 +1022,14 @@ Private Sub PM_TW_SaveBaseline()
             'When it cannot be read the baseline is UNKNOWN, which is a distinct
             'state from "the baseline happened to be Automatic". Recording a
             'synthetic value here is what allowed a real baseline to be
-            'overwritten later.
-                If PM_TW_WorkbookAvailable() Then
-                    g_TW_CALCULATION = .Calculation
-                    g_TW_CALCULATION_VALID = True
-                Else
-                    g_TW_CALCULATION = xlCalculationAutomatic
-                    g_TW_CALCULATION_VALID = False
-                End If
+            'overwritten later
+            If PM_TW_WorkbookAvailable() Then
+                g_TW_CALCULATION = .Calculation
+                g_TW_CALCULATION_VALID = True
+            Else
+                g_TW_CALCULATION = xlCalculationAutomatic
+                g_TW_CALCULATION_VALID = False
+            End If
         End With
 
 '------------------------------------------------------------------------------
@@ -1037,9 +1041,10 @@ Private Sub PM_TW_SaveBaseline()
 End Sub
 
 Private Sub PM_TW_ResetSharedState()
+
 '
-'==============================================================================
-'                           PM_TW_RESETSHAREDSTATE
+'------------------------------------------------------------------------------
+'                              RESET SHARED STATE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the shared TW manager to a clean idle state
@@ -1056,7 +1061,7 @@ Private Sub PM_TW_ResetSharedState()
 '   None.
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - Releases the shared session dictionaries (g_TW_Sessions and
@@ -1076,7 +1081,7 @@ Private Sub PM_TW_ResetSharedState()
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' CLEAR SHARED STORE
@@ -1112,12 +1117,11 @@ Private Sub PM_TW_ResetSharedState()
 
 End Sub
 
-Private Function PM_TW_DisableMaskFromExcept( _
-    ByVal ExceptMask As Long) _
-    As Long
+Private Function PM_TW_DisableMaskFromExcept(ByVal ExceptMask As Long) As Long
+
 '
-'==============================================================================
-'                        PM_TW_DISABLEMASKFROMEXCEPT
+'------------------------------------------------------------------------------
+'                            CONVERT EXEMPTION MASK
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Converts an exemption mask into a disable-mask
@@ -1147,18 +1151,18 @@ Private Function PM_TW_DisableMaskFromExcept( _
 ' DEPENDENCIES
 '   - PM_TW_MASK_ALL
 '
-' EXAMPLE
-'   ExceptMask = ScreenUpdating Or EnableEvents
-'   => disable all supported TW flags except those two
-'
 ' NOTES
 '   Unsupported high bits in ExceptMask are harmless. The AND against
 '   PM_TW_MASK_ALL bounds the returned mask, so unknown bits can never reach the
 '   apply path
 '
+' EXAMPLE
+'   ExceptMask = ScreenUpdating Or EnableEvents
+'   => disable all supported TW flags except those two
+'
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -1169,9 +1173,10 @@ Private Function PM_TW_DisableMaskFromExcept( _
 End Function
 
 Private Function PM_TW_AggregateDisableMask() As Long
+
 '
-'==============================================================================
-'                        PM_TW_AGGREGATEDISABLEMASK
+'------------------------------------------------------------------------------
+'                           AGGREGATE DISABLE MASKS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   ORs together the disable-masks of all active shared TW sessions
@@ -1206,7 +1211,7 @@ Private Function PM_TW_AggregateDisableMask() As Long
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
@@ -1236,11 +1241,11 @@ Private Function PM_TW_AggregateDisableMask() As Long
 
 End Function
 
-Private Sub PM_TW_ApplyEffectiveState( _
-    ByVal DisableMask As Long)
+Private Sub PM_TW_ApplyEffectiveState(ByVal DisableMask As Long)
+
 '
-'==============================================================================
-'                        PM_TW_APPLYEFFECTIVESTATE
+'------------------------------------------------------------------------------
+'                            APPLY EFFECTIVE STATE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies the effective shared TW state using:
@@ -1259,7 +1264,7 @@ Private Sub PM_TW_ApplyEffectiveState( _
 '     Aggregate disable-mask to apply
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   For each supported flag:
@@ -1292,7 +1297,7 @@ Private Sub PM_TW_ApplyEffectiveState( _
 '
 ' UPDATED
 '   2026-10-07
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' APPLY EFFECTIVE STATE
@@ -1300,63 +1305,60 @@ Private Sub PM_TW_ApplyEffectiveState( _
     'Apply the effective state flag-by-flag
         With Application
             'ScreenUpdating
-                If (DisableMask And PM_TW_MASK_SCREENUPDATING) <> 0 Then
-                    .ScreenUpdating = False
-                Else
-                    .ScreenUpdating = g_TW_SCREENUPDATING
-                End If
-
+            If (DisableMask And PM_TW_MASK_SCREENUPDATING) <> 0 Then
+                .ScreenUpdating = False
+            Else
+                .ScreenUpdating = g_TW_SCREENUPDATING
+            End If
             'Regression seam: fail AFTER one real Application-state branch has
             'executed. This proves that the caller's rollback/reapply path repairs
-            'partial apply work and preserves the injected original error.
-                If g_TW_TestApplyFailArmed Then
-                    g_TW_TestApplyFailArmed = False
-                    Err.Raise g_TW_TestApplyFailNumber, _
-                              g_TW_TestApplyFailSource, _
-                              g_TW_TestApplyFailDescription
-                End If
-
+            'partial apply work and preserves the injected original error
+            If g_TW_TestApplyFailArmed Then
+                g_TW_TestApplyFailArmed = False
+                Err.Raise g_TW_TestApplyFailNumber, g_TW_TestApplyFailSource, _
+                    g_TW_TestApplyFailDescription
+            End If
             'EnableEvents
-                If (DisableMask And PM_TW_MASK_ENABLEEVENTS) <> 0 Then
-                    .EnableEvents = False
-                Else
-                    .EnableEvents = g_TW_ENABLEEVENTS
-                End If
+            If (DisableMask And PM_TW_MASK_ENABLEEVENTS) <> 0 Then
+                .EnableEvents = False
+            Else
+                .EnableEvents = g_TW_ENABLEEVENTS
+            End If
             'DisplayAlerts
-                If (DisableMask And PM_TW_MASK_DISPLAYALERTS) <> 0 Then
-                    .DisplayAlerts = False
-                Else
-                    .DisplayAlerts = g_TW_DISPLAYALERTS
-                End If
+            If (DisableMask And PM_TW_MASK_DISPLAYALERTS) <> 0 Then
+                .DisplayAlerts = False
+            Else
+                .DisplayAlerts = g_TW_DISPLAYALERTS
+            End If
             'Calculation exemption is sticky for the whole scope. Once recorded,
             'no later begin, update, workbook-lifecycle change or teardown may
             'read, write or restore Calculation, even if a workbook reappears.
             'PM_TW_ResetSharedState is the only path that clears it
-                If g_TW_CalcExempted Then
-                    'Leave Calculation exactly as the host now has it
+            If g_TW_CalcExempted Then
+                'Leave Calculation exactly as the host now has it
             'Otherwise Calculation requires BOTH a live workbook and a real
             'captured baseline. Without both, the flag is exempted rather than
-            'guessed.
-                ElseIf g_TW_CALCULATION_VALID And PM_TW_WorkbookAvailable() Then
-                    If (DisableMask And PM_TW_MASK_CALCULATION) <> 0 Then
-                        .Calculation = xlCalculationManual
-                    Else
-                        .Calculation = g_TW_CALCULATION
-                    End If
+            'guessed
+            ElseIf g_TW_CALCULATION_VALID And PM_TW_WorkbookAvailable() Then
+                If (DisableMask And PM_TW_MASK_CALCULATION) <> 0 Then
+                    .Calculation = xlCalculationManual
                 Else
-                    'Record the exemption when Calculation control was actually
-                    'wanted, or when a captured baseline can no longer be restored
-                        If ((DisableMask And PM_TW_MASK_CALCULATION) <> 0) _
-                           Or g_TW_CALCULATION_VALID Then
-                            g_TW_CalcExempted = True
-                        End If
+                    .Calculation = g_TW_CALCULATION
                 End If
+            Else
+                'Record the exemption when Calculation control was actually
+                'wanted, or when a captured baseline can no longer be restored
+                If ((DisableMask And PM_TW_MASK_CALCULATION) <> 0) Or _
+                    g_TW_CALCULATION_VALID Then
+                    g_TW_CalcExempted = True
+                End If
+            End If
             'Cursor
-                If (DisableMask And PM_TW_MASK_CURSOR) <> 0 Then
-                    .Cursor = xlWait
-                Else
-                    .Cursor = g_TW_CURSOR
-                End If
+            If (DisableMask And PM_TW_MASK_CURSOR) <> 0 Then
+                .Cursor = xlWait
+            Else
+                .Cursor = g_TW_CURSOR
+            End If
         End With
 
 End Sub
@@ -1374,8 +1376,8 @@ Public Sub cPM_Report_WriteToRange( _
     ByVal TargetTopLeft As Range, _
     Optional ByVal ClearOutputArea As Boolean = False)
 '
-'==============================================================================
-'                         REPORT WRITE TO RANGE
+'------------------------------------------------------------------------------
+'                            WRITE REPORT TO RANGE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Writes the structured checkpoint report to a worksheet range
@@ -1396,7 +1398,7 @@ Public Sub cPM_Report_WriteToRange( _
 '     FALSE => writes only into the resized target report block
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - Reads the report as a 2D array
@@ -1417,11 +1419,13 @@ Public Sub cPM_Report_WriteToRange( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME         As String = "M_cPM_TimeWasters.cPM_Report_WriteToRange"
+
     Dim Data                As Variant              'Structured report array
     Dim RowCount            As Long                 'Report row count
     Dim ColCount            As Long                 'Report column count
@@ -1432,15 +1436,13 @@ Public Sub cPM_Report_WriteToRange( _
 '------------------------------------------------------------------------------
     'Reject a missing class instance
         If cPM Is Nothing Then
-            Err.Raise ERR_TW_REPORT_NO_INSTANCE, _
-                      "M_cPM_TimeWasters.cPM_Report_WriteToRange", _
-                      "cPerformanceManager instance cannot be Nothing."
+            Err.Raise ERR_TW_REPORT_NO_INSTANCE, PROC_NAME, _
+                "cPerformanceManager instance cannot be Nothing."
         End If
     'Reject a missing output anchor cell
         If TargetTopLeft Is Nothing Then
-            Err.Raise ERR_TW_REPORT_NO_TARGET, _
-                      "M_cPM_TimeWasters.cPM_Report_WriteToRange", _
-                      "TargetTopLeft cannot be Nothing."
+            Err.Raise ERR_TW_REPORT_NO_TARGET, PROC_NAME, _
+                "TargetTopLeft cannot be Nothing."
         End If
 
 '------------------------------------------------------------------------------
@@ -1487,6 +1489,12 @@ Public Sub cPM_Report_WriteToRange( _
     'Apply lightweight autofit
         OutputRange.EntireColumn.AutoFit
 
+'------------------------------------------------------------------------------
+' RELEASE REFERENCES
+'------------------------------------------------------------------------------
+    'Release the output range
+        Set OutputRange = Nothing
+
 End Sub
 
 '
@@ -1498,9 +1506,10 @@ End Sub
 '
 
 Private Function PM_TW_AnyStrict() As Boolean
+
 '
-'==============================================================================
-'                                PM_TW_ANYSTRICT
+'------------------------------------------------------------------------------
+'                          CHECK STRICT PARTICIPANTS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE when any currently active instance requested strict host
@@ -1533,7 +1542,7 @@ Private Function PM_TW_AnyStrict() As Boolean
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
@@ -1569,9 +1578,10 @@ Private Function PM_TW_AnyStrict() As Boolean
 End Function
 
 Public Function PM_TW_CalculationExempted() As Boolean
+
 '
-'==============================================================================
-'                        PM_TW_CALCULATIONEXEMPTED
+'------------------------------------------------------------------------------
+'                         REPORT CALCULATION EXEMPTION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE when Calculation control could not be honoured on this host and
@@ -1591,8 +1601,14 @@ Public Function PM_TW_CalculationExempted() As Boolean
 '     TRUE  => Calculation was requested or captured but could not be honoured
 '     FALSE => Calculation control is being applied normally, or was never wanted
 '
+' BEHAVIOR
+'   Returns the shared Calculation-exemption flag
+'
 ' ERROR POLICY
 '   Does not raise errors
+'
+' DEPENDENCIES
+'   - g_TW_CalcExempted
 '
 ' NOTES
 '   The exemption persists for the life of the shared scope. Calculation control
@@ -1602,7 +1618,7 @@ Public Function PM_TW_CalculationExempted() As Boolean
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -1613,9 +1629,10 @@ Public Function PM_TW_CalculationExempted() As Boolean
 End Function
 
 Private Function PM_TW_WorkbookAvailable() As Boolean
+
 '
-'==============================================================================
-'                         PM_TW_WORKBOOKAVAILABLE
+'------------------------------------------------------------------------------
+'                         PROBE WORKBOOK AVAILABILITY
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE when Application.Calculation can be read and written
@@ -1641,7 +1658,7 @@ Private Function PM_TW_WorkbookAvailable() As Boolean
 '
 ' UPDATED
 '   2026-10-07
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -1655,11 +1672,11 @@ Private Function PM_TW_WorkbookAvailable() As Boolean
 
 End Function
 
-Public Sub PM_TW_Test_SimulateNoWorkbook( _
-    ByVal Simulate As Boolean)
+Public Sub PM_TW_Test_SimulateNoWorkbook(ByVal Simulate As Boolean)
+
 '
-'==============================================================================
-'                       PM_TW_TEST_SIMULATENOWORKBOOK
+'------------------------------------------------------------------------------
+'                             SIMULATE NO WORKBOOK
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Regression seam: makes the shared manager behave as if no workbook were
@@ -1677,10 +1694,17 @@ Public Sub PM_TW_Test_SimulateNoWorkbook( _
 '     FALSE => the probe reports the live Workbooks.Count again
 '
 ' RETURNS
-'   None
+'   Nothing
+'
+' BEHAVIOR
+'   Stores Simulate in the workbook-availability override that
+'   PM_TW_WorkbookAvailable reads
 '
 ' ERROR POLICY
 '   Does not raise errors
+'
+' DEPENDENCIES
+'   - g_TW_TestNoWorkbook
 '
 ' NOTES
 '   Internal test infrastructure only, not supported API. Option Private
@@ -1695,7 +1719,7 @@ Public Sub PM_TW_Test_SimulateNoWorkbook( _
 '
 ' UPDATED
 '   2026-10-07
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' UPDATE STATE
@@ -1710,8 +1734,8 @@ Public Sub PM_TW_Test_FailNextApply( _
     Optional ByVal ErrorSource As String = "M_cPM_TimeWasters.TestApplyFailure", _
     Optional ByVal ErrorDescription As String = "Forced TW apply failure")
 '
-'==============================================================================
-'                         PM_TW_TEST_FAILNEXTAPPLY
+'------------------------------------------------------------------------------
+'                              ARM APPLY FAILURE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Regression seam: injects one deterministic PM_TW_ApplyEffectiveState error
@@ -1731,10 +1755,19 @@ Public Sub PM_TW_Test_FailNextApply( _
 '     Exact identity to raise, so the regression can prove preservation
 '
 ' RETURNS
-'   None
+'   Nothing
+'
+' BEHAVIOR
+'   - A zero ErrorNumber disarms the seam and clears the stored identity
+'   - Otherwise stores the error identity and arms one failure
 '
 ' ERROR POLICY
 '   Does not raise. The next effective-state apply raises when armed.
+'
+' DEPENDENCIES
+'   - g_TW_TestApplyFailArmed, g_TW_TestApplyFailNumber,
+'     g_TW_TestApplyFailSource and g_TW_TestApplyFailDescription
+'   - PM_TW_ApplyEffectiveState, which raises the armed failure
 '
 ' NOTES
 '   Internal test infrastructure only, not supported API. Option Private Module
@@ -1743,7 +1776,7 @@ Public Sub PM_TW_Test_FailNextApply( _
 '
 ' UPDATED
 '   2026-11-08
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' CONFIGURE
@@ -1765,13 +1798,11 @@ Public Sub PM_TW_Test_FailNextApply( _
 
 End Sub
 
+Public Function PM_TW_Test_SetKeySeed(ByVal NewSeed As Double) As Double
 
-Public Function PM_TW_Test_SetKeySeed( _
-    ByVal NewSeed As Double) _
-    As Double
 '
-'==============================================================================
-'                          PM_TW_TEST_SETKEYSEED
+'------------------------------------------------------------------------------
+'                                 SET KEY SEED
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Regression seam: positions the shared instance-key seed, so the next key
@@ -1790,8 +1821,14 @@ Public Function PM_TW_Test_SetKeySeed( _
 '   Double
 '     The previous seed, so the caller can restore it
 '
+' BEHAVIOR
+'   Returns the current seed, then replaces it with NewSeed
+'
 ' ERROR POLICY
 '   Does not raise errors
+'
+' DEPENDENCIES
+'   - g_TW_KeySeed
 '
 ' NOTES
 '   Internal test infrastructure only, not supported API. Lowering the seed
@@ -1800,7 +1837,7 @@ Public Function PM_TW_Test_SetKeySeed( _
 '
 ' UPDATED
 '   2026-11-10
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' REPLACE THE SEED
