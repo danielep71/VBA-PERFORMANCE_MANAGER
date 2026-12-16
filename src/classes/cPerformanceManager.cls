@@ -7,8 +7,12 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
-'================================================
-' CLASS: cPERFORMANCEMANAGER
+
+Option Explicit
+
+'
+'------------------------------------------------------------------------------
+' CLASS: cPerformanceManager
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   High-precision timing and benchmark-support utility for VBA on Windows.
@@ -32,6 +36,53 @@ Attribute VB_Exposed = False
 '     temporarily suppressing expensive Application behaviors such as
 '     ScreenUpdating, EnableEvents, DisplayAlerts, Calculation, and Cursor
 '     changes.
+'
+' INPUTS
+'   None at class level
+'
+' RETURNS
+'   Nothing at class level
+'
+' BEHAVIOR
+'   - StartTimer binds a timing session to one backend and captures its start
+'     timestamp
+'   - ElapsedSeconds, ElapsedTime and Checkpoint read the same backend and
+'     compute the elapsed time with rollover-safe arithmetic
+'   - Checkpoint records named delta / cumulative rows that ReportAsArray and
+'     ReportAsText return
+'   - TW_Turn_OFF / TW_Turn_ON register and release this instance in the
+'     shared time-waster scope of M_cPM_TimeWasters
+'   - MeasureProcedure, MeasureBaseline and MeasureOverhead_Samples time
+'     repeated Application.Run calls; the Stats_ functions summarize samples
+'
+' ERROR POLICY
+'   - Raised errors use the cPM_Error numbers declared in this class
+'   - StrictMode TRUE raises on invalid or mismatched timer usage and on
+'     failed native reads; StrictMode FALSE coerces or falls back where
+'     allowed, returns 0 for a failed read and records the outcome in
+'     LastReadStatus
+'
+' DEPENDENCIES
+'   - Windows API: kernel32 (QueryPerformanceCounter,
+'     QueryPerformanceFrequency, GetTickCount / GetTickCount64, Sleep,
+'     GetSystemTimeAdjustment) and winmm (timeGetTime, timeBeginPeriod,
+'     timeEndPeriod, timeGetSystemTime)
+'   - M_cPM_TimeWasters (PM_TW_ procedures, cPM_Report_WriteToRange)
+'   - Excel Application object model (Run, Wait, Calculation)
+'
+' NOTES
+'   - Timing is session-bound:
+'       StartTimer establishes the active backend and elapsed-time reads are
+'       validated against that same backend.
+'   - QPC ticks and frequency are stored as Currency to preserve stable tick
+'     precision while keeping the implementation efficient in VBA.
+'   - 32-bit millisecond-counter sources require rollover-safe elapsed-time
+'     arithmetic.
+'   - timeBeginPeriod(1) for method 3 affects system-wide timer resolution and
+'     can increase power usage; it is enabled only when needed and released
+'     through ResetEnvironment, with Class_Terminate as a fallback safety net.
+'   - Excel "time-waster" suppression is managed through a shared scope model so
+'     overlapping instances can coexist without corrupting Application state.
 '
 ' COMPATIBILITY
 '   - Windows only for API-backed timing methods (2..5).
@@ -75,20 +126,6 @@ Attribute VB_Exposed = False
 '   - AlignToNextTick is benchmark-specific and should be used only when its
 '     extra polling overhead is justified.
 '
-' IMPLEMENTATION NOTES
-'   - Timing is session-bound:
-'       StartTimer establishes the active backend and elapsed-time reads are
-'       validated against that same backend.
-'   - QPC ticks and frequency are stored as Currency to preserve stable tick
-'     precision while keeping the implementation efficient in VBA.
-'   - 32-bit millisecond-counter sources require rollover-safe elapsed-time
-'     arithmetic.
-'   - timeBeginPeriod(1) for method 3 affects system-wide timer resolution and
-'     can increase power usage; it is enabled only when needed and released
-'     through ResetEnvironment, with Class_Terminate as a fallback safety net.
-'   - Excel "time-waster" suppression is managed through a shared scope model so
-'     overlapping instances can coexist without corrupting Application state.
-'
 ' ELAPSED-TIME VALIDATION POLICY
 '   Elapsed_Validate runs after any rollover correction. A naturally negative
 '   value can therefore reach it only where no positive rollover correction
@@ -120,19 +157,14 @@ Attribute VB_Exposed = False
 '   body of this class, so the full set of numbers in use can be reviewed in one
 '   place and collisions remain visible.
 '
-' UPDATED
-'   2026-10-21
-'
 ' AUTHOR
 '   Daniele Penza
 '
 ' VERSION: 1.4.1
-'==============================================================================
-
+'
+' UPDATED
+'   2026-10-21
 '------------------------------------------------------------------------------
-' CLASS SETTINGS
-'------------------------------------------------------------------------------
-    Option Explicit     'Force explicit declaration of all variables
 
 '------------------------------------------------------------------------------
 ' ENUMS
@@ -246,6 +278,7 @@ Attribute VB_Exposed = False
             MethodNameText          As String    'Active method descriptive name
             RunLabelText            As String    'Optional run label
         End Type
+
 
 '
 '------------------------------------------------------------------------------
@@ -438,6 +471,7 @@ Attribute VB_Exposed = False
 
     'Coefficient-of-variation above which a sample set is reported as noisy
         Private Const CPM_CV_CONTAMINATION_THRESHOLD    As Double = 0.25
+
 '------------------------------------------------------------------------------
 ' STATE
 '------------------------------------------------------------------------------
@@ -461,14 +495,14 @@ Attribute VB_Exposed = False
     '--------------------------------------------------------------------------
     ' ACTIVE TIMER SESSION STATE
     '--------------------------------------------------------------------------
-        Private m_ActiveMethodID  As cPM_TimerMethod   'Backend currently bound to the active session
-        Private m_HasActiveSession  As Boolean   'TRUE once StartTimer has established a session
-        Private m_QpcAvailable  As Boolean   'TRUE when QPC is available on this machine
+        Private m_ActiveMethodID    As cPM_TimerMethod  'Backend currently bound to the active session
+        Private m_HasActiveSession  As Boolean          'TRUE once StartTimer has established a session
+        Private m_QpcAvailable      As Boolean          'TRUE when QPC is available on this machine
 
         'Strict mode:
         ' - TRUE  => raise on invalid / mismatched timer usage
         ' - FALSE => coerce / fallback where allowed
-        Private m_StrictMode    As Boolean
+        Private m_StrictMode        As Boolean          'Strict-mode flag
 
     '--------------------------------------------------------------------------
     ' QPC TIMING STATE (METHOD 5)
@@ -483,14 +517,14 @@ Attribute VB_Exposed = False
     ' MMTIME INSTANCE FOR timeGetSystemTime
     '--------------------------------------------------------------------------
         'Reusable structure configured once and reused for method 4.
-        Private m_Mmt       As MMTIME
+        Private m_Mmt               As MMTIME           'Method 4 MMTIME buffer
 
     '--------------------------------------------------------------------------
     ' timeBeginPeriod(1) LIFECYCLE GUARD (METHOD 3)
     '--------------------------------------------------------------------------
         'Tracks whether this instance successfully requested 1ms multimedia timer
         'resolution and therefore must later balance it with timeEndPeriod(1).
-        Private m_TimePeriodOn As Boolean
+        Private m_TimePeriodOn      As Boolean          'TRUE while timeBeginPeriod(1) is held
 
     '--------------------------------------------------------------------------
     ' SHARED "TIME WASTER" SESSION STATE
@@ -501,7 +535,7 @@ Attribute VB_Exposed = False
         'Collision-proof shared-TW key for this instance.
         'Assigned lazily on first use so instances that never request TW
         'suppression consume no key.
-        Private m_InstanceKey As String
+        Private m_InstanceKey       As String           'Shared-TW key, empty until first use
 
     '--------------------------------------------------------------------------
     ' CHECKPOINT / STRUCTURED REPORT STATE
@@ -517,7 +551,7 @@ Attribute VB_Exposed = False
         'Outcome of the most recent timing read and elapsed validation
         'performed by this instance. Set by StartTimer, ElapsedSeconds and
         'Checkpoint.
-        Private m_LastReadStatus As cPM_ReadStatus
+        Private m_LastReadStatus    As cPM_ReadStatus   'Outcome of the most recent read
 
     '--------------------------------------------------------------------------
     ' FAULT INJECTION (REGRESSION SUITE ONLY)
@@ -525,22 +559,23 @@ Attribute VB_Exposed = False
         'One-shot flags used by the regression suite to force a native read to
         'fail. Each flag is cleared by the read that consumes it, so a forced
         'failure can never leak into a later test case.
-        Private m_TestFailNextQpcRead        As Boolean
-        Private m_TestFailNextSystemTimeRead As Boolean
-        Private m_TestForceNextSystemTimeFormatInvalid As Boolean
-        Private m_TestForceNextNegativeElapsed As Boolean
+        Private m_TestFailNextQpcRead                   As Boolean  'Fail the next QPC read
+        Private m_TestFailNextSystemTimeRead            As Boolean  'Fail the next timeGetSystemTime read
+        Private m_TestForceNextSystemTimeFormatInvalid  As Boolean  'Corrupt the next MMTIME format
+        Private m_TestForceNextNegativeElapsed          As Boolean  'Force the next elapsed value negative
         'One-shot forced exhaustion of the next next-tick alignment spin guard,
         'shared by every aligned-start helper (#31, #44)
-        Private m_TestForceNextAlignTimeout As Boolean
+        Private m_TestForceNextAlignTimeout             As Boolean  'Exhaust the next alignment spin guard
         'One-shot forced failure of the first read inside the next next-tick
         'alignment loop, after its initial read has succeeded (#44)
-        Private m_TestForceNextAlignLoopReadFailure As Boolean
+        Private m_TestForceNextAlignLoopReadFailure     As Boolean  'Fail the next alignment loop read
         'Measured-cycle worker seams. Start and endpoint are counted separately
         'because they arm at different moments and prove different things: a
         'start failure produces a fallback the harness must reject, an endpoint
         'failure produces a read the harness must exclude.
-        Private m_TestWorkerStartFailures As Long
-        Private m_TestWorkerEndpointFailures As Long
+        Private m_TestWorkerStartFailures               As Long     'Worker start reads left to fail
+        Private m_TestWorkerEndpointFailures            As Long     'Worker endpoint reads left to fail
+
 
 '
 '------------------------------------------------------------------------------
@@ -551,9 +586,10 @@ Attribute VB_Exposed = False
 '
 
 Private Sub Class_Initialize()
+
 '
-'==============================================================================
-'                             CLASS INITIALIZE
+'------------------------------------------------------------------------------
+'                            INITIALIZE CLASS STATE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Initializes the performance manager class state:
@@ -571,7 +607,7 @@ Private Sub Class_Initialize()
 '   None.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   - Queries QueryPerformanceFrequency once and records availability.
@@ -601,12 +637,14 @@ Private Sub Class_Initialize()
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim RC      As Long         'Return code from QueryPerformanceFrequency
+    Const PROC_NAME     As String = "cPerformanceManager.Class_Initialize"
+
+    Dim RC              As Long         'Return code from QueryPerformanceFrequency
 
 '------------------------------------------------------------------------------
 ' INITIALIZE (TIMING INFRASTRUCTURE)
@@ -659,9 +697,10 @@ Private Sub Class_Initialize()
 End Sub
 
 Private Sub Class_Terminate()
+
 '
-'==============================================================================
-'                              CLASS TERMINATE
+'------------------------------------------------------------------------------
+'                           RELEASE CLASS RESOURCES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Final safety-net cleanup for environment changes made by this instance.
@@ -675,7 +714,7 @@ Private Sub Class_Terminate()
 '   None.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   Calls ResetEnvironment as a best-effort cleanup step during object teardown.
@@ -696,7 +735,7 @@ Private Sub Class_Terminate()
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Destructor cleanup must be best-effort and non-fatal
         On Error Resume Next
@@ -704,6 +743,7 @@ Private Sub Class_Terminate()
         ResetEnvironment
     'Return to normal error handling semantics
         On Error GoTo 0
+
 End Sub
 
 '
@@ -714,12 +754,13 @@ End Sub
 '------------------------------------------------------------------------------
 '
 
-Public Sub StartTimer(Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
-                      Optional ByVal AlignToNextTick As Boolean = False, _
-                      Optional ByVal RunLabel As String = vbNullString)
+Public Sub StartTimer( _
+    Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC, _
+    Optional ByVal AlignToNextTick As Boolean = False, _
+    Optional ByVal RunLabel As String = vbNullString)
 '
-'==============================================================================
-'                                  START TIMER
+'------------------------------------------------------------------------------
+'                             START TIMING SESSION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Starts a timing session and binds the selected backend to it.
@@ -742,7 +783,7 @@ Public Sub StartTimer(Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC,
 '     effect, because the reset discards it.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   - Normalizes and validates the requested method.
@@ -762,6 +803,15 @@ Public Sub StartTimer(Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC,
 '   - Every raise leaves the call with the original number, source and
 '     description; releasing an acquired timer period never masks it.
 '
+' DEPENDENCIES
+'   - Method_NormalizeStart
+'   - Start_TryCapture
+'   - Start_ReleaseAcquiredPeriod
+'   - Checkpoint_ClearState
+'
+' NOTES
+'   None
+'
 ' CRITICAL INVARIANT
 '   No session is ever committed whose start value was not successfully read.
 '
@@ -775,28 +825,24 @@ Public Sub StartTimer(Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC,
 '   fully valid; the status exists so the caller can see the coercion rather than
 '   having it happen silently.
 '
-' DEPENDENCIES
-'   - Method_NormalizeStart
-'   - Start_TryCapture
-'   - Start_ReleaseAcquiredPeriod
-'   - Checkpoint_ClearState
-'
 ' UPDATED
 '   2026-11-03
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim NewMethod       As cPM_TimerMethod   'Method to bind to the new session
-    Dim NewT1           As Double           'Generic start timestamp
-    Dim NewQpcStart     As Currency         'QPC start tick for method 5
-    Dim CaptureStatus   As cPM_ReadStatus   'Outcome of the capture attempt
-    Dim FinalStatus     As cPM_ReadStatus   'Status published to the caller
-    Dim PeriodHeldBefore As Boolean         'TRUE when the 1 ms period was already held
-    Dim ErrNumber       As Long             'Original error number
-    Dim ErrSource       As String           'Original error source
-    Dim ErrDescription  As String           'Original error description
+    Const PROC_NAME         As String = "cPerformanceManager.StartTimer"
+
+    Dim NewMethod           As cPM_TimerMethod  'Method to bind to the new session
+    Dim NewT1               As Double           'Generic start timestamp
+    Dim NewQpcStart         As Currency         'QPC start tick for method 5
+    Dim CaptureStatus       As cPM_ReadStatus   'Outcome of the capture attempt
+    Dim FinalStatus         As cPM_ReadStatus   'Status published to the caller
+    Dim PeriodHeldBefore    As Boolean          'TRUE when the 1 ms period was already held
+    Dim ErrNumber           As Long             'Original error number
+    Dim ErrSource           As String           'Original error source
+    Dim ErrDescription      As String           'Original error description
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -817,32 +863,30 @@ Public Sub StartTimer(Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC,
 '------------------------------------------------------------------------------
     'Attempt the requested backend
         If Not Start_TryCapture(NewMethod, AlignToNextTick, _
-                                NewT1, NewQpcStart, CaptureStatus) Then
+            NewT1, NewQpcStart, CaptureStatus) Then
 
             'Strict mode: fail without disturbing the existing session
-                If m_StrictMode Then
-                    m_LastReadStatus = CaptureStatus
-                    Err.Raise Read_StatusToErrorNumber(CaptureStatus), _
-                              "cPerformanceManager.StartTimer", _
-                              Read_StatusToText(CaptureStatus) & _
-                              " The timing session was not started."
-                End If
+            If m_StrictMode Then
+                m_LastReadStatus = CaptureStatus
+                Err.Raise Read_StatusToErrorNumber(CaptureStatus), PROC_NAME, _
+                    Read_StatusToText(CaptureStatus) & _
+                    " The timing session was not started."
+            End If
 
             'Non-strict mode: fall back to method 2 BEFORE committing anything
-                NewMethod = cPM_MethodTickCount
-                NewQpcStart = 0@
+            NewMethod = cPM_MethodTickCount
+            NewQpcStart = 0@
 
-                If Not Start_TryCapture(NewMethod, AlignToNextTick, _
-                                        NewT1, NewQpcStart, CaptureStatus) Then
-                    'Method 2 has no failure path; this is defensive only
-                        m_LastReadStatus = CaptureStatus
-                        Err.Raise ERR_CPM_START_CAPTURE_FAILED, _
-                                  "cPerformanceManager.StartTimer", _
-                                  "No timing backend could supply a valid start timestamp."
-                End If
+            If Not Start_TryCapture(NewMethod, AlignToNextTick, _
+                NewT1, NewQpcStart, CaptureStatus) Then
+                'Method 2 has no failure path; this is defensive only
+                m_LastReadStatus = CaptureStatus
+                Err.Raise ERR_CPM_START_CAPTURE_FAILED, PROC_NAME, _
+                    "No timing backend could supply a valid start timestamp."
+            End If
 
             'Record that the requested backend was coerced
-                FinalStatus = cPM_ReadFallbackToMethod2
+            FinalStatus = cPM_ReadFallbackToMethod2
         End If
 
     'The capture succeeded; nothing below raises
@@ -880,38 +924,33 @@ Public Sub StartTimer(Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodQPC,
             m_RunLabel = RunLabel
         End If
 
-    Exit Sub
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Exit before the error handler
+        Exit Sub
 
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
 StartFailed:
-'------------------------------------------------------------------------------
-' CAPTURE ORIGINAL ERROR
-'------------------------------------------------------------------------------
     'Capture the original error before releasing anything
         ErrNumber = Err.Number
         ErrSource = Err.Source
         ErrDescription = Err.Description
-
-'------------------------------------------------------------------------------
-' RELEASE A TIMER PERIOD THIS ATTEMPT ACQUIRED
-'------------------------------------------------------------------------------
     'No session was committed, so the attempt must not leave the 1 ms multimedia
     'timer period behind either (#31)
         Start_ReleaseAcquiredPeriod PeriodHeldBefore
-
-'------------------------------------------------------------------------------
-' RE-RAISE ORIGINAL ERROR
-'------------------------------------------------------------------------------
-    'Re-raise the original error
-        Err.Raise ErrNumber, ErrSource, ErrDescription
+    'Re-raise the original error with its own source
+        Err.Raise ErrNumber, ErrSource, ErrDescription ' style-ignore: RaiseSource
 
 End Sub
 
+Private Sub Start_ReleaseAcquiredPeriod(ByVal PeriodHeldBefore As Boolean)
 
-Private Sub Start_ReleaseAcquiredPeriod( _
-    ByVal PeriodHeldBefore As Boolean)
 '
-'==============================================================================
-'                      START RELEASE ACQUIRED PERIOD
+'------------------------------------------------------------------------------
+'                        RELEASE ACQUIRED TIMER PERIOD
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Releases the 1 ms multimedia timer period after a failed StartTimer attempt,
@@ -929,7 +968,7 @@ Private Sub Start_ReleaseAcquiredPeriod( _
 '     to an earlier, committed use and is left in place.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' ERROR POLICY
 '   Does not raise. If timeEndPeriod fails, the period stays recorded as held,
@@ -942,7 +981,7 @@ Private Sub Start_ReleaseAcquiredPeriod( _
 '
 ' UPDATED
 '   2026-11-03
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Leave a period that predates this attempt, or one that was never acquired
         If PeriodHeldBefore Or Not m_TimePeriodOn Then Exit Sub
@@ -954,7 +993,6 @@ Private Sub Start_ReleaseAcquiredPeriod( _
 
 End Sub
 
-
 Private Function Start_TryCapture( _
     ByVal MethodID As cPM_TimerMethod, _
     ByVal AlignToNextTick As Boolean, _
@@ -963,8 +1001,8 @@ Private Function Start_TryCapture( _
     ByRef StatusOut As cPM_ReadStatus) _
     As Boolean
 '
-'==============================================================================
-'                              START TRY CAPTURE
+'------------------------------------------------------------------------------
+'                         TRY CAPTURE START TIMESTAMP
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Attempts to capture a start timestamp for one backend, without touching any
@@ -987,13 +1025,25 @@ Private Function Start_TryCapture( _
 '     TRUE  => a valid start timestamp was captured
 '     FALSE => capture failed; the outputs are untouched
 '
+' BEHAVIOR
+'   - Method 5 reads a QPC tick, aligned to the next tick when requested, and
+'     also returns it as T1Out = CDbl(QpcOut)
+'   - Every other method reads a timestamp in seconds, aligned or current
+'
 ' ERROR POLICY
 '   Read failures are reported through the return value. A strict-mode alignment
 '   timeout may still raise from the alignment helpers.
 '
+' DEPENDENCIES
+'   - QPC_TryGetNextTick / QPC_TryReadTick
+'   - Timestamp_TryGetNextSeconds / Timestamp_TryGetCurrentSeconds
+'
+' NOTES
+'   None
+'
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -1037,14 +1087,18 @@ Private Function Start_TryCapture( _
 
 End Function
 
-
 Public Property Get ElapsedSeconds(Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodSession) As Double
+
 '
-'==============================================================================
-'                               ELAPSED SECONDS
+'------------------------------------------------------------------------------
+'                           MEASURE ELAPSED SECONDS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the elapsed time in seconds for the active timing session.
+'
+' WHY THIS EXISTS
+'   This is the low-overhead numeric reading of a session; ElapsedTime is the
+'   presentation-oriented alternative.
 '
 ' INPUTS
 '   iMethod (optional)
@@ -1067,6 +1121,11 @@ Public Property Get ElapsedSeconds(Optional ByVal iMethod As cPM_TimerMethod = c
 '   - A failed read publishes LastReadStatus first, then raises in strict mode
 '     or returns 0 in non-strict mode.
 '
+' DEPENDENCIES
+'   - Method_ResolveElapsed
+'   - Elapsed_ComputeSeconds
+'   - Read_StatusToErrorNumber / Read_StatusToText
+'
 ' NOTES
 '   A returned 0 with LastReadStatus <> cPM_ReadOK is NOT a measurement of zero
 '   seconds. It means no valid reading was obtained. Callers that need to tell
@@ -1081,12 +1140,14 @@ Public Property Get ElapsedSeconds(Optional ByVal iMethod As cPM_TimerMethod = c
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim ResolvedMethod  As cPM_TimerMethod          'Validated method for this read
+    Const PROC_NAME     As String = "cPerformanceManager.ElapsedSeconds"
+
+    Dim ResolvedMethod  As cPM_TimerMethod  'Validated method for this read
     Dim EndStamp        As Double           'Raw end timestamp
     Dim QpcEnd          As Currency         'Raw QPC end tick
     Dim Seconds         As Double           'Computed elapsed seconds
@@ -1121,15 +1182,14 @@ Public Property Get ElapsedSeconds(Optional ByVal iMethod As cPM_TimerMethod = c
             m_LastReadStatus = Status
 
             If m_StrictMode Then
-                Err.Raise Read_StatusToErrorNumber(Status), _
-                          "cPerformanceManager.ElapsedSeconds", _
-                          Read_StatusToText(Status) & _
-                          " No elapsed time could be computed."
+                Err.Raise Read_StatusToErrorNumber(Status), PROC_NAME, _
+                    Read_StatusToText(Status) & _
+                    " No elapsed time could be computed."
             End If
 
             'Non-strict: preserve the last known good cache and return zero
-                ElapsedSeconds = 0#
-                Exit Property
+            ElapsedSeconds = 0#
+            Exit Property
         End If
 
 '------------------------------------------------------------------------------
@@ -1145,14 +1205,13 @@ Public Property Get ElapsedSeconds(Optional ByVal iMethod As cPM_TimerMethod = c
 
 End Property
 
-
 Public Function ElapsedTime( _
     Optional ByVal iMethod As cPM_TimerMethod = cPM_MethodSession, _
     Optional ByVal ElapsedSecondsIn As Variant) _
     As String
 '
-'==============================================================================
-'                                ELAPSED TIME
+'------------------------------------------------------------------------------
+'                             FORMAT ELAPSED TIME
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns a human-readable elapsed time string:
@@ -1191,12 +1250,6 @@ Public Function ElapsedTime( _
 '     nanosecond display groups
 '   - Formats the whole-second duration manually so hours do not wrap at 24
 '
-' SUPPORTED DOMAIN
-'   0 to CPM_MAX_TIMING_SECONDS (1E+15 seconds, about 31.7 million years),
-'   formatted exactly with no Long arithmetic. Negative values are clamped to
-'   0 and larger values to 1E+15, so every Double input formats without an
-'   overflow error (#30)
-'
 ' ERROR POLICY
 '   Delegates timer/session validation to ElapsedSeconds() when measurement is
 '   requested
@@ -1211,27 +1264,35 @@ Public Function ElapsedTime( _
 '   - Whole seconds and hours are Doubles. A Long would overflow above
 '     2,147,483,647 seconds (about 68 years)
 '
+' SUPPORTED DOMAIN
+'   0 to CPM_MAX_TIMING_SECONDS (1E+15 seconds, about 31.7 million years),
+'   formatted exactly with no Long arithmetic. Negative values are clamped to
+'   0 and larger values to 1E+15, so every Double input formats without an
+'   overflow error (#30)
+'
 ' UPDATED
 '   2026-11-10
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.ElapsedTime"
+
     Dim Sec         As Double   'Elapsed seconds to format
     Dim WholeS      As Double   'Whole seconds component (floor)
     Dim RestS       As Double   'Whole seconds within the last hour, 0 to 3599
     Dim Frac        As Double   'Fractional seconds component in [0,1)
-    Dim NS_Total    As Long     'Fractional part scaled to nanoseconds
+    Dim NsTotal     As Long     'Fractional part scaled to nanoseconds
     Dim Ms          As Long     'Milliseconds component
     Dim Us          As Long     'Microseconds component
     Dim NN          As Long     'Nanoseconds component
     Dim Hours       As Double   'Whole hours in the elapsed duration
     Dim Minutes     As Long     'Minute component
     Dim Seconds     As Long     'Second component
-    Dim sMS         As String   'Zero-padded milliseconds text
-    Dim sUS         As String   'Zero-padded microseconds text
-    Dim sNN         As String   'Zero-padded nanoseconds text
+    Dim MsText      As String   'Zero-padded milliseconds text
+    Dim UsText      As String   'Zero-padded microseconds text
+    Dim NnText      As String   'Zero-padded nanoseconds text
 
 '------------------------------------------------------------------------------
 ' RESOLVE ELAPSED SECONDS TO FORMAT
@@ -1262,22 +1323,22 @@ Public Function ElapsedTime( _
         If Frac < 0# Then Frac = 0#
 
 '------------------------------------------------------------------------------
-' CONVERT FRACTIONAL SECONDS TO ns/ms/us/nnn
+' CONVERT FRACTIONAL SECONDS TO SUB-SECOND GROUPS
 '------------------------------------------------------------------------------
     'Convert fractional seconds to integer nanoseconds using floor semantics
-        NS_Total = CLng(Fix(Frac * 1000000000#))
+        NsTotal = CLng(Fix(Frac * 1000000000#))
     'Defensively clamp unexpected negative values
-        If NS_Total < 0 Then
-            NS_Total = 0
+        If NsTotal < 0 Then
+            NsTotal = 0
         End If
     'Defensively clamp unexpected overflow to one-second boundary
-        If NS_Total > 999999999 Then
-            NS_Total = 999999999
+        If NsTotal > 999999999 Then
+            NsTotal = 999999999
         End If
     'Decompose nanoseconds into mmm / uuu / nnn display groups
-        Ms = NS_Total \ 1000000
-        Us = (NS_Total \ 1000) Mod 1000
-        NN = NS_Total Mod 1000
+        Ms = NsTotal \ 1000000
+        Us = (NsTotal \ 1000) Mod 1000
+        NN = NsTotal Mod 1000
 
 '------------------------------------------------------------------------------
 ' DECOMPOSE WHOLE-SECOND DURATION
@@ -1301,20 +1362,20 @@ Public Function ElapsedTime( _
 ' FORMAT COMPONENTS
 '------------------------------------------------------------------------------
     'Format each sub-second group as exactly three digits
-        sMS = Right$("000" & CStr(Ms), 3)
-        sUS = Right$("000" & CStr(Us), 3)
-        sNN = Right$("000" & CStr(NN), 3)
+        MsText = Right$("000" & CStr(Ms), 3)
+        UsText = Right$("000" & CStr(Us), 3)
+        NnText = Right$("000" & CStr(NN), 3)
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '------------------------------------------------------------------------------
     'Return the final formatted duration string
         ElapsedTime = Format$(Hours, "0") & ":" & _
-                      Right$("00" & CStr(Minutes), 2) & ":" & _
-                      Right$("00" & CStr(Seconds), 2) & " - " & _
-                      sMS & " milliseconds - " & _
-                      sUS & " microseconds - " & _
-                      sNN & " nanoseconds"
+            Right$("00" & CStr(Minutes), 2) & ":" & _
+            Right$("00" & CStr(Seconds), 2) & " - " & _
+            MsText & " milliseconds - " & _
+            UsText & " microseconds - " & _
+            NnText & " nanoseconds"
 
 End Function
 
@@ -1327,9 +1388,10 @@ End Function
 '
 
 Public Property Get T1() As Double
+
 '
-'==============================================================================
-'                                      T1
+'------------------------------------------------------------------------------
+'                            RETURN START TIMESTAMP
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the last captured raw start timestamp for the most recent timing
@@ -1371,19 +1433,21 @@ Public Property Get T1() As Double
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '------------------------------------------------------------------------------
     'Return the raw start timestamp.
         T1 = m_T1
+
 End Property
 
 Public Property Get T2() As Double
+
 '
-'==============================================================================
-'                                      T2
+'------------------------------------------------------------------------------
+'                             RETURN END TIMESTAMP
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the last captured raw end timestamp for the most recent timing
@@ -1426,19 +1490,21 @@ Public Property Get T2() As Double
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '------------------------------------------------------------------------------
     'Return the raw end timestamp.
         T2 = m_T2
+
 End Property
 
 Public Property Get ET() As Double
+
 '
-'==============================================================================
-'                                      ET
+'------------------------------------------------------------------------------
+'                          RETURN CACHED ELAPSED TIME
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the last computed elapsed time in seconds for the most recent
@@ -1478,65 +1544,147 @@ Public Property Get ET() As Double
 '
 ' UPDATED
 '   2026-09-08
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '------------------------------------------------------------------------------
     'Return the cached elapsed seconds.
         ET = m_ET
+
 End Property
 
 Public Property Get StrictMode() As Boolean
+
+'
 '------------------------------------------------------------------------------
-' STRICT MODE
+'                               READ STRICT MODE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns whether the class raises errors for invalid/mismatched timer usage.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Boolean
+'     TRUE when strict mode is on; Class_Initialize sets TRUE
+'
+' ERROR POLICY
+'   None
+'
+' UPDATED
+'   2026-06-13
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' ASSIGN RESULT
 '------------------------------------------------------------------------------
     'Return the current strict-mode flag.
         StrictMode = m_StrictMode
+
 End Property
 
 Public Property Let StrictMode(ByVal Value As Boolean)
+
+'
 '------------------------------------------------------------------------------
-' STRICT MODE
+'                               SET STRICT MODE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Sets whether the class raises errors for invalid/mismatched timer usage.
+'
+' INPUTS
+'   Value
+'     TRUE to raise, FALSE to coerce or fall back where allowed
+'
+' RETURNS
+'   Nothing
+'
+' ERROR POLICY
+'   None
+'
+' UPDATED
+'   2026-06-13
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' STORE VALUE
 '------------------------------------------------------------------------------
     'Persist the strict-mode flag.
         m_StrictMode = Value
+
 End Property
 
 Public Property Get ActiveMethodID() As cPM_TimerMethod
+
+'
 '------------------------------------------------------------------------------
-'                               ACTIVE METHOD ID
+'                             RETURN ACTIVE METHOD
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the active timer method selected by the most recent StartTimer().
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   cPM_TimerMethod
+'     The method bound by the last successful StartTimer; 0 before the
+'     first one
+'
+' ERROR POLICY
+'   None
+'
+' UPDATED
+'   2026-08-16
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' ASSIGN RESULT
 '------------------------------------------------------------------------------
     'Return the current active method.
         ActiveMethodID = m_ActiveMethodID
+
 End Property
 
 Public Property Get HasActiveSession() As Boolean
+
+'
 '------------------------------------------------------------------------------
-'                              HAS ACTIVE SESSION
+'                            REPORT ACTIVE SESSION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE when a timer session is currently active.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Boolean
+'     TRUE once StartTimer has committed a session
+'
+' ERROR POLICY
+'   None
+'
+' UPDATED
+'   2026-06-13
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' ASSIGN RESULT
 '------------------------------------------------------------------------------
     'Return the current session-start flag.
         HasActiveSession = m_HasActiveSession
+
 End Property
 
 Public Property Get MethodName( _
     ByVal Idx As cPM_TimerMethod) _
     As String
 '
-'==============================================================================
-'                                 METHOD NAME
+'------------------------------------------------------------------------------
+'                              RETURN METHOD NAME
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the human-readable name of a timing backend by method index.
@@ -1579,7 +1727,7 @@ Public Property Get MethodName( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' VALIDATE
@@ -1595,12 +1743,14 @@ Public Property Get MethodName( _
 '------------------------------------------------------------------------------
     'Return the corresponding method label.
         MethodName = m_MethodName(Idx)
+
 End Property
 
 Public Property Get RunLabel() As String
+
 '
-'==============================================================================
-'                                  RUN LABEL
+'------------------------------------------------------------------------------
+'                               RETURN RUN LABEL
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the current run label stored on this instance
@@ -1621,7 +1771,7 @@ Public Property Get RunLabel() As String
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -1644,8 +1794,8 @@ Public Function OverheadMeasurement_Seconds( _
     Optional ByVal Iterations As Long = 1000) _
     As Double
 '
-'==============================================================================
-'                        OVERHEAD MEASUREMENT IN SECONDS
+'------------------------------------------------------------------------------
+'                           MEASURE TIMING OVERHEAD
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Estimates the average near-empty measurement overhead for the selected timer
@@ -1676,6 +1826,24 @@ Public Function OverheadMeasurement_Seconds( _
 '   ERR_CPM_MEASURE_NO_VALID_SAMPLES. There is no local error handler: this
 '   routine creates no worker and so owns nothing to clean up.
 '
+' DEPENDENCIES
+'   - Method_NormalizeStart
+'   - MeasureOverhead_Samples
+'   - Stats_Mean
+'
+' NOTES
+'   The three evidence outputs of the delegated run are captured into locals and
+'   not surfaced. This is the legacy mean-only API; a caller who needs the
+'   evidence should call MeasureOverhead_Samples directly.
+'
+'   Isolation is unchanged: MeasureOverhead_Samples runs on its own worker, so
+'   the caller's checkpoint and report state is not disturbed.
+'
+'   This routine reports the arithmetic MEAN only. Timing distributions are
+'   right-skewed, so a single scheduler preemption during the loop shifts the
+'   result and the caller cannot distinguish a clean run from a contaminated
+'   one. Treat the value as indicative rather than as a reliable floor.
+'
 ' BEHAVIORAL CORRECTION IN 1.4.0
 '   v1.3.0 ran its own loop, accumulating every endpoint read into a running
 '   total and dividing by the requested iteration count. A failed non-strict
@@ -1700,31 +1868,15 @@ Public Function OverheadMeasurement_Seconds( _
 '   up exactly once, and inheriting MeasureOverhead_Samples' default of 10 would
 '   silently change both its runtime and its result.
 '
-' DEPENDENCIES
-'   - Method_NormalizeStart
-'   - MeasureOverhead_Samples
-'   - Stats_Mean
-'
-' NOTES
-'   The three evidence outputs of the delegated run are captured into locals and
-'   not surfaced. This is the legacy mean-only API; a caller who needs the
-'   evidence should call MeasureOverhead_Samples directly.
-'
-'   Isolation is unchanged: MeasureOverhead_Samples runs on its own worker, so
-'   the caller's checkpoint and report state is not disturbed.
-'
-'   This routine reports the arithmetic MEAN only. Timing distributions are
-'   right-skewed, so a single scheduler preemption during the loop shifts the
-'   result and the caller cannot distinguish a clean run from a contaminated
-'   one. Treat the value as indicative rather than as a reliable floor.
-'
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME         As String = "cPerformanceManager.OverheadMeasurement_Seconds"
+
     Dim Samples()           As Double                'Validated per-cycle samples
     Dim ResolvedMethod      As cPM_TimerMethod       'Validated timer method
     Dim FailedReads         As Long                  'Native read failures, consumed internally
@@ -1749,7 +1901,7 @@ Public Function OverheadMeasurement_Seconds( _
     'is the legacy mean-only API; a caller who needs the evidence should call
     'MeasureOverhead_Samples directly
         Samples = MeasureOverhead_Samples(Iterations, 1, ResolvedMethod, _
-                                          FailedReads, LastStatus, RejectedSamples)
+            FailedReads, LastStatus, RejectedSamples)
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -1766,8 +1918,8 @@ Public Property Get OverheadMeasurement_Text( _
     Optional ByVal OverheadSecondsIn As Variant) _
     As String
 '
-'==============================================================================
-'                         OVERHEAD MEASUREMENT TEXT
+'------------------------------------------------------------------------------
+'                            FORMAT TIMING OVERHEAD
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns a human-readable report of the average near-empty measurement
@@ -1778,25 +1930,6 @@ Public Property Get OverheadMeasurement_Text( _
 '
 '   This property exists as the presentation-oriented companion for diagnostics,
 '   logs, and quick inspection
-'
-' BEHAVIORAL CORRECTION IN 1.4.0
-'   OverheadMeasurement_Seconds can now raise when no cycle survived. A
-'   formatter should not push that onto its caller, so this property traps that
-'   one condition and renders it:
-'
-'     Average measurement overhead - QPC - undefined (<original description>)
-'
-'   The original description is carried through deliberately. An all-fallback
-'   run and an all-failed run therefore produce different text, preserving the
-'   distinction the separate counters exist to keep. Every other error is
-'   re-raised with its original number, source and description: an invalid
-'   argument or an unexpected runtime failure is not an undefined measurement.
-'
-'   This follows Stats_Text, which renders an undefined coefficient of variation
-'   rather than raising, while Stats_CoefficientOfVariation raises
-'
-'   When an already measured overhead value is supplied, this routine formats
-'   that value directly without taking a second measurement
 '
 ' INPUTS
 '   iMethod (optional)
@@ -1842,13 +1975,34 @@ Public Property Get OverheadMeasurement_Text( _
 '   The reported figure is a mean. See the note on OverheadMeasurement_Seconds
 '   regarding its sensitivity to scheduler outliers.
 '
+' BEHAVIORAL CORRECTION IN 1.4.0
+'   OverheadMeasurement_Seconds can now raise when no cycle survived. A
+'   formatter should not push that onto its caller, so this property traps that
+'   one condition and renders it:
+'
+'     Average measurement overhead - QPC - undefined (<original description>)
+'
+'   The original description is carried through deliberately. An all-fallback
+'   run and an all-failed run therefore produce different text, preserving the
+'   distinction the separate counters exist to keep. Every other error is
+'   re-raised with its original number, source and description: an invalid
+'   argument or an unexpected runtime failure is not an undefined measurement.
+'
+'   This follows Stats_Text, which renders an undefined coefficient of variation
+'   rather than raising, while Stats_CoefficientOfVariation raises
+'
+'   When an already measured overhead value is supplied, this routine formats
+'   that value directly without taking a second measurement
+'
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "cPerformanceManager.OverheadMeasurement_Text"
+
     Dim AvgS            As Double            'Average measurement overhead in seconds
     Dim ResolvedMethod  As cPM_TimerMethod   'Validated timer method
     Dim ErrNumber       As Long              'Number of a trapped measurement error
@@ -1873,31 +2027,31 @@ Public Property Get OverheadMeasurement_Text( _
             'A measurement that retained nothing is an expected outcome for a
             'formatter, not an exception it should push onto its caller. Trap
             'that one condition and render it; let everything else through
-                On Error Resume Next
-                AvgS = OverheadMeasurement_Seconds(ResolvedMethod, Iterations)
-                ErrNumber = Err.Number
-                ErrSource = Err.Source
-                ErrDescription = Err.Description
-                Err.Clear
-                On Error GoTo 0
+            On Error Resume Next
+            AvgS = OverheadMeasurement_Seconds(ResolvedMethod, Iterations)
+            ErrNumber = Err.Number
+            ErrSource = Err.Source
+            ErrDescription = Err.Description
+            Err.Clear
+            On Error GoTo 0
 
             If ErrNumber <> 0 Then
 
                 'Anything else is a real failure. Re-raise it with its own
                 'identity rather than hiding it behind an "undefined" string
-                    If ErrNumber <> ERR_CPM_MEASURE_NO_VALID_SAMPLES Then
-                        Err.Raise ErrNumber, ErrSource, ErrDescription
-                    End If
+                If ErrNumber <> ERR_CPM_MEASURE_NO_VALID_SAMPLES Then
+                    Err.Raise ErrNumber, ErrSource, ErrDescription ' style-ignore: RaiseSource
+                End If
 
                 'Render the expected condition, carrying the original
                 'description so an all-fallback run still reads differently from
                 'an all-failed one. Collapsing both to one fixed string would
                 'discard the distinction the counters exist to preserve
-                    OverheadMeasurement_Text = _
-                        "Average measurement overhead - " & _
-                        MethodName(ResolvedMethod) & " - " & _
-                        "undefined (" & ErrDescription & ")"
-                    Exit Property
+                OverheadMeasurement_Text = _
+                    "Average measurement overhead - " & _
+                    MethodName(ResolvedMethod) & " - " & _
+                    "undefined (" & ErrDescription & ")"
+                Exit Property
 
             End If
         End If
@@ -1907,15 +2061,16 @@ Public Property Get OverheadMeasurement_Text( _
 '------------------------------------------------------------------------------
     'Return a readable diagnostic string
         OverheadMeasurement_Text = "Average measurement overhead - " & _
-                                   MethodName(ResolvedMethod) & " - " & _
-                                   Format$(AvgS, "0.000000000") & " seconds"
+            MethodName(ResolvedMethod) & " - " & _
+            Format$(AvgS, "0.000000000") & " seconds"
 
 End Property
 
 Public Property Get Get_SystemTickInterval() As String
+
 '
-'==============================================================================
-'                           GET SYSTEM TICK INTERVAL
+'------------------------------------------------------------------------------
+'                          READ SYSTEM TICK INTERVAL
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the nominal system clock tick interval in milliseconds, derived from
@@ -1954,21 +2109,23 @@ Public Property Get Get_SystemTickInterval() As String
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim RC As Long     'Return code from GetSystemTimeAdjustment
-    Dim lA As Long     'lpTimeAdjustment (unused here)
-    Dim LB As Long     'lpTimeIncrement (100ns units)
-    Dim lC As Long     'lpTimeAdjustmentDisabled (unused here)
+    Const PROC_NAME As String = "cPerformanceManager.Get_SystemTickInterval"
+
+    Dim RC                  As Long     'Return code from GetSystemTimeAdjustment
+    Dim TimeAdjustment      As Long     'lpTimeAdjustment (unused here)
+    Dim TimeIncrement       As Long     'lpTimeIncrement (100ns units)
+    Dim AdjustmentDisabled  As Long     'lpTimeAdjustmentDisabled (unused here)
 
 '------------------------------------------------------------------------------
 ' ROUTINE
 '------------------------------------------------------------------------------
     'Query system time adjustment parameters.
-        RC = GetSystemTimeAdjustment(lA, LB, lC)
+        RC = GetSystemTimeAdjustment(TimeAdjustment, TimeIncrement, AdjustmentDisabled)
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -1980,13 +2137,15 @@ Public Property Get Get_SystemTickInterval() As String
         End If
 
     'Convert tick increment (100ns units) to milliseconds.
-        Get_SystemTickInterval = "Tick Interval = " & (LB / 10000#) & " milliseconds"
+        Get_SystemTickInterval = "Tick Interval = " & (TimeIncrement / 10000#) & " milliseconds"
+
 End Property
 
 Public Property Get QPC_Get_SystemTickInterval() As String
+
 '
-'==============================================================================
-'                       QPC GET SYSTEM TICK INTERVAL
+'------------------------------------------------------------------------------
+'                           RETURN QPC TICK INTERVAL
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the QPC tick interval in seconds per tick.
@@ -2020,11 +2179,13 @@ Public Property Get QPC_Get_SystemTickInterval() As String
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.QPC_Get_SystemTickInterval"
+
     Dim Hz As Double      'True QPC frequency in ticks/second
 
 '------------------------------------------------------------------------------
@@ -2044,12 +2205,14 @@ Public Property Get QPC_Get_SystemTickInterval() As String
 
     'Return seconds-per-tick
         QPC_Get_SystemTickInterval = "QPC Tick interval is: " & (1# / Hz)
+
 End Property
 
 Public Property Get QPC_FrequencyPerSecond() As String
+
 '
-'==============================================================================
-'                          QPC FREQUENCY PER SECOND
+'------------------------------------------------------------------------------
+'                             FORMAT QPC FREQUENCY
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the QPC frequency as a human-readable string.
@@ -2084,11 +2247,13 @@ Public Property Get QPC_FrequencyPerSecond() As String
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.QPC_FrequencyPerSecond"
+
     Dim Hz As Double      'True QPC frequency in ticks/second
 
 '------------------------------------------------------------------------------
@@ -2108,12 +2273,14 @@ Public Property Get QPC_FrequencyPerSecond() As String
 
     'Return ticks-per-second as text
         QPC_FrequencyPerSecond = "QPC Tick frequency is: " & Hz & " ticks/second"
+
 End Property
 
 Public Property Get QPC_FrequencyPerSecond_Value() As Double
+
 '
-'==============================================================================
-'                       QPC FREQUENCY PER SECOND VALUE
+'------------------------------------------------------------------------------
+'                             RETURN QPC FREQUENCY
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the QueryPerformanceCounter frequency as a numeric Double.
@@ -2147,13 +2314,14 @@ Public Property Get QPC_FrequencyPerSecond_Value() As Double
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '------------------------------------------------------------------------------
     'Return the true QPC frequency in ticks/second.
         QPC_FrequencyPerSecond_Value = QPC_GetFrequencyHz()
+
 End Property
 
 '
@@ -2168,8 +2336,8 @@ Public Sub Pause( _
     ByVal dSeconds As Double, _
     Optional ByVal iMethod As cPM_PauseMethod = cPM_PauseSleep)
 '
-'==============================================================================
-'                                     PAUSE
+'------------------------------------------------------------------------------
+'                               PAUSE EXECUTION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Pauses execution for dSeconds (limited to <= 3600 seconds) using one of the
@@ -2195,7 +2363,7 @@ Public Sub Pause( _
 '       Else => treated like method 4
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   - Method 1 is the lowest-overhead pause mechanism and does not call
@@ -2205,21 +2373,6 @@ Public Sub Pause( _
 '     remains for one, then finishes with a Timer()-based loop.
 '   - Method 4 runs a Date/Now-flavored yielding loop that is itself bounded by
 '     elapsed time, then finishes with a Timer()-based loop.
-'
-' OVERSHOOT POLICY
-'   Now and Application.Wait both operate at one-second granularity, and
-'   WaitTill is computed in floating point where 1/86400 is not exactly
-'   representable. A coarse loop left unbounded can therefore wait a full extra
-'   second before its condition clears.
-'
-'   Every coarse wait is now bounded by the same Timer() measurement used by the
-'   trailing guard loop, so no strategy can exceed the requested duration by
-'   more than DoEvents granularity.
-'
-'   The trailing guard loops remain, because they protect against the opposite
-'   error: a coarse mechanism that returns early. A guard loop can only add
-'   time, so it cannot correct an overshoot - the bound has to be inside the
-'   coarse loop itself.
 '
 ' ERROR POLICY
 '   Invalid, non-positive, or excessively large pause durations are treated as
@@ -2244,13 +2397,30 @@ Public Sub Pause( _
 '   - This routine uses local elapsed-time variables and does not overwrite the
 '     class-level m_ET timing cache.
 '
+' OVERSHOOT POLICY
+'   Now and Application.Wait both operate at one-second granularity, and
+'   WaitTill is computed in floating point where 1/86400 is not exactly
+'   representable. A coarse loop left unbounded can therefore wait a full extra
+'   second before its condition clears.
+'
+'   Every coarse wait is now bounded by the same Timer() measurement used by the
+'   trailing guard loop, so no strategy can exceed the requested duration by
+'   more than DoEvents granularity.
+'
+'   The trailing guard loops remain, because they protect against the opposite
+'   error: a coarse mechanism that returns early. A guard loop can only add
+'   time, so it cannot correct an overshoot - the bound has to be inside the
+'   coarse loop itself.
+'
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.Pause"
+
     Dim PauseTime   As Double   'Requested pause duration in seconds
     Dim StartS      As Double   'Timer() snapshot at pause start
     Dim ElapsedS    As Double   'Elapsed seconds since StartS
@@ -2268,7 +2438,7 @@ Public Sub Pause( _
         If dSeconds > 3600# Then Exit Sub
 
 '------------------------------------------------------------------------------
-' INITIALIZE
+' STORE PAUSE DURATION
 '------------------------------------------------------------------------------
     'Persist the requested pause duration locally
         PauseTime = dSeconds
@@ -2276,120 +2446,123 @@ Public Sub Pause( _
 '------------------------------------------------------------------------------
 ' DISPATCH
 '------------------------------------------------------------------------------
-    Select Case iMethod
+    'Run the selected pause strategy
+        Select Case iMethod
 
-        Case cPM_PauseSleep
-            'Sleep takes milliseconds; coerce seconds to Long milliseconds
+            Case cPM_PauseSleep
+                'Sleep takes milliseconds; coerce seconds to Long milliseconds
                 Ms = CLng(PauseTime * 1000#)
 
-            'Sleep(0) yields the remainder of the thread's timeslice; allow it explicitly
+                'Sleep(0) yields the remainder of the thread's timeslice; allow it explicitly
                 Sleep Ms
 
-        Case cPM_PauseTimerLoop
-            'Capture the Timer() start snapshot
+            Case cPM_PauseTimerLoop
+                'Capture the Timer() start snapshot
                 StartS = Timer
 
-            'Loop until the requested pause duration has elapsed
+                'Loop until the requested pause duration has elapsed
                 Do
                     'Compute elapsed seconds since the start snapshot
-                        ElapsedS = Timer - StartS
+                    ElapsedS = Timer - StartS
 
                     'Correct midnight rollover when Timer() wraps at 24 hours
-                        If ElapsedS < 0# Then ElapsedS = ElapsedS + 86400#
+                    If ElapsedS < 0# Then ElapsedS = ElapsedS + 86400#
 
                     'Exit once the requested pause duration has been reached
-                        If ElapsedS >= PauseTime Then Exit Do
+                    If ElapsedS >= PauseTime Then Exit Do
 
                     'Yield to Excel/UI while waiting
-                        DoEvents
+                    DoEvents
                 Loop
 
-        Case cPM_PauseAppWait
-            'Application.Wait is coarse and second-based, so use it only for the
-            'whole-second portion and then finish with a Timer()-based loop
+            Case cPM_PauseAppWait
+                'Application.Wait is coarse and second-based, so use it only for the
+                'whole-second portion and then finish with a Timer()-based loop
                 WholeS = CLng(Fix(PauseTime))
 
-            'Capture the Timer() start snapshot before any waiting begins, so the
-            'coarse portion and the guard measure from the same origin
+                'Capture the Timer() start snapshot before any waiting begins, so the
+                'coarse portion and the guard measure from the same origin
                 StartS = Timer
 
-            'Issue coarse waits only while enough budget remains for one
+                'Issue coarse waits only while enough budget remains for one
                 For K = 1 To WholeS
                     'Compute elapsed seconds since the pause started
-                        ElapsedS = Timer - StartS
+                    ElapsedS = Timer - StartS
 
                     'Correct midnight rollover when Timer() wraps at 24 hours
-                        If ElapsedS < 0# Then ElapsedS = ElapsedS + 86400#
+                    If ElapsedS < 0# Then ElapsedS = ElapsedS + 86400#
 
                     'A single Application.Wait can consume up to two seconds
                     'because it rounds up to the next whole-second boundary.
                     'Stop issuing coarse waits once less than that remains.
-                        If (PauseTime - ElapsedS) < 2# Then Exit For
+                    If (PauseTime - ElapsedS) < 2# Then Exit For
 
                     'Apply one coarse whole-second wait
-                        Application.Wait Now + TimeSerial(0, 0, 1)
+                    Application.Wait Now + TimeSerial(0, 0, 1)
                 Next K
 
-            'Finish the remainder precisely using Timer() delta logic
+                'Finish the remainder precisely using Timer() delta logic
                 Do
                     'Compute elapsed seconds since the pause started
-                        ElapsedS = Timer - StartS
+                    ElapsedS = Timer - StartS
 
                     'Correct midnight rollover when Timer() wraps at 24 hours
-                        If ElapsedS < 0# Then ElapsedS = ElapsedS + 86400#
+                    If ElapsedS < 0# Then ElapsedS = ElapsedS + 86400#
 
                     'Exit once the total requested pause duration has been reached
-                        If ElapsedS >= PauseTime Then Exit Do
+                    If ElapsedS >= PauseTime Then Exit Do
 
                     'Yield to Excel/UI while waiting
-                        DoEvents
+                    DoEvents
                 Loop
 
-        Case Else
-            'Preserve the Date/Now-flavored yielding path, but bound it by elapsed
-            'time so a coarse one-second tick cannot overshoot the request
+            Case Else
+                'Preserve the Date/Now-flavored yielding path, but bound it by elapsed
+                'time so a coarse one-second tick cannot overshoot the request
                 WaitTill = Now + (PauseTime / 86400#)
 
-            'Capture the Timer() start snapshot before any waiting begins
+                'Capture the Timer() start snapshot before any waiting begins
                 StartS = Timer
 
-            'Run the coarse Date-based yielding loop, bounded by elapsed time
+                'Run the coarse Date-based yielding loop, bounded by elapsed time
                 Do While Now < WaitTill
                     'Compute elapsed seconds since the pause started
-                        ElapsedS = Timer - StartS
+                    ElapsedS = Timer - StartS
 
                     'Correct midnight rollover when Timer() wraps at 24 hours
-                        If ElapsedS < 0# Then ElapsedS = ElapsedS + 86400#
+                    If ElapsedS < 0# Then ElapsedS = ElapsedS + 86400#
 
                     'Leave the coarse loop rather than waiting for the next tick
-                        If ElapsedS >= PauseTime Then Exit Do
+                    If ElapsedS >= PauseTime Then Exit Do
 
                     'Yield to Excel/UI while waiting
-                        DoEvents
+                    DoEvents
                 Loop
 
-            'Finish the remainder precisely using Timer() delta logic
+                'Finish the remainder precisely using Timer() delta logic
                 Do
                     'Compute elapsed seconds since the pause started
-                        ElapsedS = Timer - StartS
+                    ElapsedS = Timer - StartS
 
                     'Correct midnight rollover when Timer() wraps at 24 hours
-                        If ElapsedS < 0# Then ElapsedS = ElapsedS + 86400#
+                    If ElapsedS < 0# Then ElapsedS = ElapsedS + 86400#
 
                     'Exit once the total requested pause duration has been reached
-                        If ElapsedS >= PauseTime Then Exit Do
+                    If ElapsedS >= PauseTime Then Exit Do
 
                     'Yield to Excel/UI while waiting
-                        DoEvents
+                    DoEvents
                 Loop
 
-    End Select
+        End Select
+
 End Sub
 
 Public Sub ResetEnvironment()
+
 '
-'==============================================================================
-'                              RESET ENVIRONMENT
+'------------------------------------------------------------------------------
+'                           RESET TIMING ENVIRONMENT
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Explicitly restores environment changes made by this instance:
@@ -2403,7 +2576,7 @@ Public Sub ResetEnvironment()
 '   None.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   - If this instance enabled 1ms multimedia timer resolution, balances it with
@@ -2429,16 +2602,18 @@ Public Sub ResetEnvironment()
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "cPerformanceManager.ResetEnvironment"
+
     Dim RC              As Long     'Return code from timeEndPeriod
     Dim ReleaseFailed   As Boolean  'TRUE when timeEndPeriod fails
 
 '------------------------------------------------------------------------------
-' BALANCE timeBeginPeriod(1) IF IT WAS ENABLED
+' BALANCE THE 1 MS TIMER PERIOD IF IT WAS ENABLED
 '------------------------------------------------------------------------------
     'Release the previously requested 1ms multimedia timer resolution
         If m_TimePeriodOn Then
@@ -2465,9 +2640,8 @@ Public Sub ResetEnvironment()
 '------------------------------------------------------------------------------
     'Raise only after the TW session has also been cleaned up
         If ReleaseFailed And m_StrictMode Then
-            Err.Raise ERR_CPM_TIMEENDPERIOD_FAILED, _
-                      "cPerformanceManager.ResetEnvironment", _
-                      "timeEndPeriod(1) failed."
+            Err.Raise ERR_CPM_TIMEENDPERIOD_FAILED, PROC_NAME, _
+                "timeEndPeriod(1) failed."
         End If
 
 End Sub
@@ -2483,8 +2657,8 @@ End Sub
 Public Sub TW_Turn_OFF( _
     Optional ByVal Except As TW_Enum = TW_Enum.None)
 '
-'==============================================================================
-'                           TURN OFF TIMEWASTERS
+'------------------------------------------------------------------------------
+'                             TURN OFF TIMEWASTERS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Starts or updates this instance's shared Excel "time waster" suppression
@@ -2501,7 +2675,7 @@ Public Sub TW_Turn_OFF( _
 '     Bitmask of TW_Enum flags that this instance does NOT want disabled.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   - Registers this instance in the shared TW manager if not already active.
@@ -2530,7 +2704,7 @@ Public Sub TW_Turn_OFF( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' BEGIN / UPDATE SHARED SESSION
@@ -2551,9 +2725,10 @@ Public Sub TW_Turn_OFF( _
 End Sub
 
 Public Sub TW_Turn_ON()
+
 '
-'==============================================================================
-'                              TURN ON TIMEWASTERS
+'------------------------------------------------------------------------------
+'                             TURN ON TIMEWASTERS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Ends this instance's shared TW suppression session.
@@ -2568,7 +2743,7 @@ Public Sub TW_Turn_ON()
 '   None.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   - No-op if this instance is not currently active.
@@ -2597,7 +2772,7 @@ Public Sub TW_Turn_ON()
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' END SHARED SESSION (IF ACTIVE)
@@ -2609,28 +2784,70 @@ Public Sub TW_Turn_ON()
             m_TW_Active = False
             m_Except = TW_Enum.None
         End If
+
 End Sub
 
 Public Property Get TW_IsActive() As Boolean
+
+'
 '------------------------------------------------------------------------------
-' TW_IsActive
+'                        REPORT TIMEWASTER SUPPRESSION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE if this instance currently has an active shared TW session.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Boolean
+'     TRUE between a successful TW_Turn_OFF and the TW_Turn_ON or
+'     ResetEnvironment that ends it
+'
+' ERROR POLICY
+'   None
+'
+' UPDATED
+'   2026-06-13
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' ASSIGN RESULT
 '------------------------------------------------------------------------------
     'Return this instance's TW activity state.
         TW_IsActive = m_TW_Active
+
 End Property
 
 Public Property Get TW_ActiveSessionCount() As Long
+
+'
 '------------------------------------------------------------------------------
-' TW_ACTIVESESSIONCOUNT
+'                       COUNT ACTIVE TIMEWASTER SESSIONS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the number of active shared TW sessions across all instances.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Long
+'     The count reported by PM_TW_ActiveCount
+'
+' ERROR POLICY
+'   Raises nothing itself; an error in PM_TW_ActiveCount propagates
+'
+' UPDATED
+'   2026-06-13
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' ASSIGN RESULT
 '------------------------------------------------------------------------------
     'Return the global active shared TW session count.
         TW_ActiveSessionCount = PM_TW_ActiveCount()
+
 End Property
 
 '
@@ -2641,10 +2858,10 @@ End Property
 '------------------------------------------------------------------------------
 '
 
-Public Sub SetRunLabel( _
-    ByVal RunLabel As String)
+Public Sub SetRunLabel(ByVal RunLabel As String)
+
 '
-'==============================================================================
+'------------------------------------------------------------------------------
 '                                SET RUN LABEL
 '------------------------------------------------------------------------------
 ' PURPOSE
@@ -2667,7 +2884,7 @@ Public Sub SetRunLabel( _
 '     User-defined label for the current timing run
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - Stores the supplied text as the current run label
@@ -2677,6 +2894,10 @@ Public Sub SetRunLabel( _
 ' ERROR POLICY
 '   Raises when the caller attempts to change the run label after checkpoint
 '   capture has already begun in the current timing session
+'
+' DEPENDENCIES
+'   - m_CheckpointCount
+'   - m_RunLabel
 '
 ' NOTES
 '   This routine must be called AFTER StartTimer. Starting a session clears the
@@ -2689,16 +2910,20 @@ Public Sub SetRunLabel( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.SetRunLabel"
 
 '------------------------------------------------------------------------------
 ' VALIDATE SESSION CHECKPOINT STATE
 '------------------------------------------------------------------------------
     'Reject run-label changes after checkpoint capture has already begun
         If m_CheckpointCount > 0 Then
-            Err.Raise ERR_CPM_RUNLABEL_AFTER_CAPTURE, _
-                      "cPerformanceManager.SetRunLabel", _
-                      "RunLabel must be set before the first checkpoint of the current timing session."
+            Err.Raise ERR_CPM_RUNLABEL_AFTER_CAPTURE, PROC_NAME, _
+                "RunLabel must be set before the first checkpoint of the current timing session."
         End If
 
 '------------------------------------------------------------------------------
@@ -2710,8 +2935,9 @@ Public Sub SetRunLabel( _
 End Sub
 
 Public Sub ClearCheckpoints()
+
 '
-'==============================================================================
+'------------------------------------------------------------------------------
 '                              CLEAR CHECKPOINTS
 '------------------------------------------------------------------------------
 ' PURPOSE
@@ -2726,7 +2952,7 @@ Public Sub ClearCheckpoints()
 '   None
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - Clears the current run label
@@ -2746,7 +2972,7 @@ Public Sub ClearCheckpoints()
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' CLEAR STATE
@@ -2760,18 +2986,22 @@ Public Sub Checkpoint( _
     ByVal CheckpointName As String, _
     Optional ByVal NoteText As String = vbNullString)
 '
-'==============================================================================
-'                                  CHECKPOINT
+'------------------------------------------------------------------------------
+'                              CAPTURE CHECKPOINT
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Captures one named checkpoint within the current timing session.
+'
+' WHY THIS EXISTS
+'   A caller can time named stages of one session and report them as
+'   delta / cumulative rows through ReportAsArray and ReportAsText.
 '
 ' INPUTS
 '   CheckpointName   - user-defined checkpoint label
 '   NoteText         - optional descriptive note stored with the row
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   - Requires an active timing session.
@@ -2784,6 +3014,14 @@ Public Sub Checkpoint( _
 '   - A failed read publishes LastReadStatus first, then raises in strict mode
 '     or abandons the capture in non-strict mode.
 '
+' DEPENDENCIES
+'   - Method_ResolveElapsed
+'   - Elapsed_ComputeSeconds
+'   - Read_StatusToErrorNumber / Read_StatusToText
+'   - Checkpoint_DefaultName
+'   - Checkpoint_EnsureCapacity
+'   - MethodName
+'
 ' NOTES
 '   On a failed read, the checkpoint count and the last-checkpoint marker are
 '   left unchanged. A failed measurement must not appear in a report, and must
@@ -2793,16 +3031,18 @@ Public Sub Checkpoint( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME         As String = "cPerformanceManager.Checkpoint"
+
     Dim CurrentS            As Double           'Current cumulative elapsed seconds
     Dim DeltaS              As Double           'Elapsed seconds since previous checkpoint
     Dim NextSeq             As Long             'Next checkpoint sequence number
     Dim EffectiveName       As String           'Normalized checkpoint label
-    Dim ResolvedMethod      As cPM_TimerMethod          'Validated method for this read
+    Dim ResolvedMethod      As cPM_TimerMethod  'Validated method for this read
     Dim DiscardEndStamp     As Double           'Raw endpoint, discarded by design
     Dim DiscardQpcEnd       As Currency         'Raw QPC endpoint, discarded by design
     Dim Status              As cPM_ReadStatus   'Outcome of the read
@@ -2812,9 +3052,8 @@ Public Sub Checkpoint( _
 '------------------------------------------------------------------------------
     'Reject checkpoint capture without an active timing session
         If Not m_HasActiveSession Then
-            Err.Raise ERR_CPM_CHECKPOINT_NO_SESSION, _
-                      "cPerformanceManager.Checkpoint", _
-                      "Checkpoint cannot be captured before StartTimer."
+            Err.Raise ERR_CPM_CHECKPOINT_NO_SESSION, PROC_NAME, _
+                "Checkpoint cannot be captured before StartTimer."
         End If
 
 '------------------------------------------------------------------------------
@@ -2826,7 +3065,7 @@ Public Sub Checkpoint( _
     'Resolve the session method and read elapsed seconds directly
         ResolvedMethod = Method_ResolveElapsed(cPM_MethodSession)
         CurrentS = Elapsed_ComputeSeconds(ResolvedMethod, _
-                                          DiscardEndStamp, DiscardQpcEnd, Status)
+            DiscardEndStamp, DiscardQpcEnd, Status)
 
     'Publish the outcome BEFORE deciding whether to fail, so a caller that traps
     'a strict-mode error still finds the status describing this read
@@ -2834,15 +3073,14 @@ Public Sub Checkpoint( _
             m_LastReadStatus = Status
 
             If m_StrictMode Then
-                Err.Raise Read_StatusToErrorNumber(Status), _
-                          "cPerformanceManager.Checkpoint", _
-                          Read_StatusToText(Status) & _
-                          " The checkpoint was not captured."
+                Err.Raise Read_StatusToErrorNumber(Status), PROC_NAME, _
+                    Read_StatusToText(Status) & _
+                    " The checkpoint was not captured."
             End If
 
             'Non-strict: abandon the capture, leaving the count and the
             'last-checkpoint marker untouched
-                Exit Sub
+            Exit Sub
         End If
 
 '------------------------------------------------------------------------------
@@ -2895,11 +3133,11 @@ Public Sub Checkpoint( _
 
 End Sub
 
-
 Public Property Get CheckpointCount() As Long
+
 '
-'==============================================================================
-'                              CHECKPOINT COUNT
+'------------------------------------------------------------------------------
+'                              COUNT CHECKPOINTS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the number of captured structured checkpoints
@@ -2920,7 +3158,7 @@ Public Property Get CheckpointCount() As Long
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -2931,9 +3169,10 @@ Public Property Get CheckpointCount() As Long
 End Property
 
 Public Function ReportAsArray() As Variant
+
 '
-'==============================================================================
-'                               REPORT AS ARRAY
+'------------------------------------------------------------------------------
+'                              BUILD REPORT ARRAY
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Exports the structured checkpoint report as a 2D Variant array
@@ -2972,6 +3211,9 @@ Public Function ReportAsArray() As Variant
 ' ERROR POLICY
 '   Raises errors normally
 '
+' DEPENDENCIES
+'   - m_Checkpoints / m_CheckpointCount
+'
 ' NOTES
 '   M_cPM_TimeWasters.cPM_Report_WriteToRange formats columns 7 and 8 through
 '   its own PM_RPT_COL_* constants. Changing the column order here requires
@@ -2979,14 +3221,16 @@ Public Function ReportAsArray() As Variant
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.ReportAsArray"
+
     Dim Arr()       As Variant      'Export array
     Dim RowCount    As Long         'Total export rows including the header
-    Dim i           As Long         'Checkpoint loop index
+    Dim RowIndex    As Long         'Checkpoint loop index
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -3012,18 +3256,18 @@ Public Function ReportAsArray() As Variant
 ' BUILD DATA ROWS
 '------------------------------------------------------------------------------
     'Populate one export row per captured checkpoint
-        For i = 1 To m_CheckpointCount
-            With m_Checkpoints(i)
-                Arr(i + 1, 1) = .RunLabelText
-                Arr(i + 1, 2) = .Seq
-                Arr(i + 1, 3) = .NameText
-                Arr(i + 1, 4) = .NoteText
-                Arr(i + 1, 5) = .MethodID
-                Arr(i + 1, 6) = .MethodNameText
-                Arr(i + 1, 7) = .DeltaSecondsValue
-                Arr(i + 1, 8) = .ElapsedSecondsValue
+        For RowIndex = 1 To m_CheckpointCount
+            With m_Checkpoints(RowIndex)
+                Arr(RowIndex + 1, 1) = .RunLabelText
+                Arr(RowIndex + 1, 2) = .Seq
+                Arr(RowIndex + 1, 3) = .NameText
+                Arr(RowIndex + 1, 4) = .NoteText
+                Arr(RowIndex + 1, 5) = .MethodID
+                Arr(RowIndex + 1, 6) = .MethodNameText
+                Arr(RowIndex + 1, 7) = .DeltaSecondsValue
+                Arr(RowIndex + 1, 8) = .ElapsedSecondsValue
             End With
-        Next i
+        Next RowIndex
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -3034,9 +3278,10 @@ Public Function ReportAsArray() As Variant
 End Function
 
 Public Function ReportAsText() As String
+
 '
-'==============================================================================
-'                                REPORT AS TEXT
+'------------------------------------------------------------------------------
+'                              BUILD REPORT TEXT
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the structured checkpoint report as an aligned multiline text table
@@ -3064,6 +3309,10 @@ Public Function ReportAsText() As String
 ' ERROR POLICY
 '   Raises errors normally
 '
+' DEPENDENCIES
+'   - m_Checkpoints / m_CheckpointCount / m_RunLabel
+'   - Report_PadLeft / Report_PadRight
+'
 ' NOTES
 '   Column widths are computed from the data rather than fixed, because a fixed
 '   width would either truncate a long checkpoint name or waste space on short
@@ -3075,19 +3324,21 @@ Public Function ReportAsText() As String
 '
 ' UPDATED
 '   2026-08-16
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.ReportAsText"
+
     Dim S           As String       'Accumulated report text
-    Dim i           As Long         'Checkpoint loop index
-    Dim wSeq        As Long         'Width of the sequence column
-    Dim wName       As Long         'Width of the checkpoint-name column
-    Dim wDelta      As Long         'Width of the delta-seconds column
-    Dim wCum        As Long         'Width of the cumulative-seconds column
-    Dim wMethod     As Long         'Width of the method-name column
-    Dim wNote       As Long         'Width of the note column
+    Dim RowIndex    As Long         'Checkpoint loop index
+    Dim SeqWidth    As Long         'Width of the sequence column
+    Dim NameWidth   As Long         'Width of the checkpoint-name column
+    Dim DeltaWidth  As Long         'Width of the delta-seconds column
+    Dim CumWidth    As Long         'Width of the cumulative-seconds column
+    Dim MethodWidth As Long         'Width of the method-name column
+    Dim NoteWidth   As Long         'Width of the note column
     Dim DeltaText   As String       'Formatted delta for the current row
     Dim CumText     As String       'Formatted cumulative for the current row
 
@@ -3104,26 +3355,26 @@ Public Function ReportAsText() As String
 ' SIZE THE COLUMNS
 '------------------------------------------------------------------------------
     'Start from the header widths so a header is never clipped
-        wSeq = Len("Seq")
-        wName = Len("Checkpoint")
-        wDelta = Len("DeltaSeconds")
-        wCum = Len("CumulativeSeconds")
-        wMethod = Len("MethodName")
-        wNote = Len("Note")
+        SeqWidth = Len("Seq")
+        NameWidth = Len("Checkpoint")
+        DeltaWidth = Len("DeltaSeconds")
+        CumWidth = Len("CumulativeSeconds")
+        MethodWidth = Len("MethodName")
+        NoteWidth = Len("Note")
 
     'Widen each column to its widest value
-        For i = 1 To m_CheckpointCount
-            With m_Checkpoints(i)
-                If Len(CStr(.Seq)) > wSeq Then wSeq = Len(CStr(.Seq))
-                If Len(.NameText) > wName Then wName = Len(.NameText)
-                If Len(Format$(.DeltaSecondsValue, "0.000000000")) > wDelta Then _
-                    wDelta = Len(Format$(.DeltaSecondsValue, "0.000000000"))
-                If Len(Format$(.ElapsedSecondsValue, "0.000000000")) > wCum Then _
-                    wCum = Len(Format$(.ElapsedSecondsValue, "0.000000000"))
-                If Len(.MethodNameText) > wMethod Then wMethod = Len(.MethodNameText)
-                If Len(.NoteText) > wNote Then wNote = Len(.NoteText)
+        For RowIndex = 1 To m_CheckpointCount
+            With m_Checkpoints(RowIndex)
+                If Len(CStr(.Seq)) > SeqWidth Then SeqWidth = Len(CStr(.Seq))
+                If Len(.NameText) > NameWidth Then NameWidth = Len(.NameText)
+                If Len(Format$(.DeltaSecondsValue, "0.000000000")) > DeltaWidth Then _
+                    DeltaWidth = Len(Format$(.DeltaSecondsValue, "0.000000000"))
+                If Len(Format$(.ElapsedSecondsValue, "0.000000000")) > CumWidth Then _
+                    CumWidth = Len(Format$(.ElapsedSecondsValue, "0.000000000"))
+                If Len(.MethodNameText) > MethodWidth Then MethodWidth = Len(.MethodNameText)
+                If Len(.NoteText) > NoteWidth Then NoteWidth = Len(.NoteText)
             End With
-        Next i
+        Next RowIndex
 
 '------------------------------------------------------------------------------
 ' BUILD HEADER
@@ -3137,40 +3388,40 @@ Public Function ReportAsText() As String
 
     'Append the column legend, padded to the resolved widths
         S = S & vbCrLf & _
-            Report_PadLeft("Seq", wSeq) & " | " & _
-            Report_PadRight("Checkpoint", wName) & " | " & _
-            Report_PadLeft("DeltaSeconds", wDelta) & " | " & _
-            Report_PadLeft("CumulativeSeconds", wCum) & " | " & _
-            Report_PadRight("MethodName", wMethod) & " | " & _
+            Report_PadLeft("Seq", SeqWidth) & " | " & _
+            Report_PadRight("Checkpoint", NameWidth) & " | " & _
+            Report_PadLeft("DeltaSeconds", DeltaWidth) & " | " & _
+            Report_PadLeft("CumulativeSeconds", CumWidth) & " | " & _
+            Report_PadRight("MethodName", MethodWidth) & " | " & _
             "Note"
 
     'Append a rule so the header reads as a table heading
         S = S & vbCrLf & _
-            String$(wSeq, "-") & "-+-" & _
-            String$(wName, "-") & "-+-" & _
-            String$(wDelta, "-") & "-+-" & _
-            String$(wCum, "-") & "-+-" & _
-            String$(wMethod, "-") & "-+-" & _
-            String$(wNote, "-")
+            String$(SeqWidth, "-") & "-+-" & _
+            String$(NameWidth, "-") & "-+-" & _
+            String$(DeltaWidth, "-") & "-+-" & _
+            String$(CumWidth, "-") & "-+-" & _
+            String$(MethodWidth, "-") & "-+-" & _
+            String$(NoteWidth, "-")
 
 '------------------------------------------------------------------------------
 ' BUILD DATA ROWS
 '------------------------------------------------------------------------------
     'Append one aligned line per checkpoint
-        For i = 1 To m_CheckpointCount
-            With m_Checkpoints(i)
+        For RowIndex = 1 To m_CheckpointCount
+            With m_Checkpoints(RowIndex)
                 DeltaText = Format$(.DeltaSecondsValue, "0.000000000")
                 CumText = Format$(.ElapsedSecondsValue, "0.000000000")
 
                 S = S & vbCrLf & _
-                    Report_PadLeft(CStr(.Seq), wSeq) & " | " & _
-                    Report_PadRight(.NameText, wName) & " | " & _
-                    Report_PadLeft(DeltaText, wDelta) & " | " & _
-                    Report_PadLeft(CumText, wCum) & " | " & _
-                    Report_PadRight(.MethodNameText, wMethod) & " | " & _
+                    Report_PadLeft(CStr(.Seq), SeqWidth) & " | " & _
+                    Report_PadRight(.NameText, NameWidth) & " | " & _
+                    Report_PadLeft(DeltaText, DeltaWidth) & " | " & _
+                    Report_PadLeft(CumText, CumWidth) & " | " & _
+                    Report_PadRight(.MethodNameText, MethodWidth) & " | " & _
                     .NoteText
             End With
-        Next i
+        Next RowIndex
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -3185,8 +3436,8 @@ Private Function Report_PadRight( _
     ByVal Width As Long) _
     As String
 '
-'==============================================================================
-'                              REPORT PAD RIGHT
+'------------------------------------------------------------------------------
+'                            PAD TEXT ON THE RIGHT
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Left-aligns text within a fixed width by padding on the right
@@ -3207,7 +3458,7 @@ Private Function Report_PadRight( _
 '
 ' UPDATED
 '   2026-08-16
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Pad on the right, never truncate
         If Len(Text) >= Width Then
@@ -3223,8 +3474,8 @@ Private Function Report_PadLeft( _
     ByVal Width As Long) _
     As String
 '
-'==============================================================================
-'                               REPORT PAD LEFT
+'------------------------------------------------------------------------------
+'                             PAD TEXT ON THE LEFT
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Right-aligns text within a fixed width by padding on the left
@@ -3248,7 +3499,7 @@ Private Function Report_PadLeft( _
 '
 ' UPDATED
 '   2026-08-16
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Pad on the left, never truncate
         If Len(Text) >= Width Then
@@ -3271,8 +3522,8 @@ Friend Function UInt32ToDouble( _
     ByVal Value32 As Long) _
     As Double
 '
-'==============================================================================
-'                              UINT32 TO DOUBLE
+'------------------------------------------------------------------------------
+'                           CONVERT UINT32 TO DOUBLE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Converts a signed VBA Long containing a native unsigned 32-bit value into
@@ -3287,16 +3538,6 @@ Friend Function UInt32ToDouble( _
 ' INPUTS
 '   Value32
 '     Signed VBA Long containing a native unsigned 32-bit value.
-'
-' CALLER CONTRACT
-'   Value32 MUST have originated as a DWORD returned by a Windows API. This
-'   routine reinterprets the bit pattern; it does not convert a signed quantity.
-'
-'   Passing a genuinely signed value - an elapsed delta, a difference between
-'   two counters, any arithmetic result - returns a number close to 4.29e9
-'   rather than the negative value intended, and that number will look
-'   plausible. There is no way to detect the misuse from the value alone, which
-'   is why the contract is stated rather than validated.
 '
 ' RETURNS
 '   Double
@@ -3315,9 +3556,19 @@ Friend Function UInt32ToDouble( _
 ' NOTES
 '   4294967296# is exactly 2^32 represented as a Double literal.
 '
+' CALLER CONTRACT
+'   Value32 MUST have originated as a DWORD returned by a Windows API. This
+'   routine reinterprets the bit pattern; it does not convert a signed quantity.
+'
+'   Passing a genuinely signed value - an elapsed delta, a difference between
+'   two counters, any arithmetic result - returns a number close to 4.29e9
+'   rather than the negative value intended, and that number will look
+'   plausible. There is no way to detect the misuse from the value alone, which
+'   is why the contract is stated rather than validated.
+'
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ROUTINE
@@ -3336,8 +3587,8 @@ Friend Function Elapsed_Validate( _
     ByRef StatusOut As cPM_ReadStatus) _
     As Double
 '
-'==============================================================================
-'                              ELAPSED VALIDATE
+'------------------------------------------------------------------------------
+'                            VALIDATE ELAPSED VALUE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates a computed elapsed-seconds value after rollover correction, and
@@ -3377,10 +3628,8 @@ Friend Function Elapsed_Validate( _
 '   NEVER raises. Strict-mode policy is applied by the public operation, which
 '   publishes the status first so the two public surfaces agree.
 '
-' WHY THE CLAMP IS STATUS-BEARING
-'   Clamping alone produced "zero seconds, status OK", which is indistinguishable
-'   from a genuine measurement of zero. A backward-clock event could therefore be
-'   recorded as a valid checkpoint, or kept as the fastest sample in a benchmark.
+' DEPENDENCIES
+'   - m_TestForceNextNegativeElapsed (regression seam)
 '
 ' NOTES
 '   Method 5 (QPC) deliberately does not call this helper. QPC is monotonic and
@@ -3393,9 +3642,14 @@ Friend Function Elapsed_Validate( _
 '   Declared Friend rather than Private so the regression suite can test this
 '   arithmetic directly. Friend keeps it invisible outside the project.
 '
+' WHY THE CLAMP IS STATUS-BEARING
+'   Clamping alone produced "zero seconds, status OK", which is indistinguishable
+'   from a genuine measurement of zero. A backward-clock event could therefore be
+'   recorded as a valid checkpoint, or kept as the fastest sample in a benchmark.
+'
 ' UPDATED
 '   2026-08-16
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' FAULT INJECTION
@@ -3429,8 +3683,8 @@ Private Function Method_NormalizeStart( _
     ByVal iMethod As cPM_TimerMethod) _
     As cPM_TimerMethod
 '
-'==============================================================================
-'                          NORMALIZE START METHOD
+'------------------------------------------------------------------------------
+'                            NORMALIZE START METHOD
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Normalizes the method requested by StartTimer and validates QPC availability.
@@ -3474,7 +3728,12 @@ Private Function Method_NormalizeStart( _
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.Method_NormalizeStart"
 
 '------------------------------------------------------------------------------
 ' VALIDATE METHOD RANGE
@@ -3482,9 +3741,8 @@ Private Function Method_NormalizeStart( _
     'Reject or coerce out-of-range method values
         If (iMethod < cPM_MethodTimer) Or (iMethod > cPM_MethodNow) Then
             If m_StrictMode Then
-                Err.Raise ERR_CPM_INVALID_START_METHOD, _
-                          "cPerformanceManager.Method_NormalizeStart", _
-                          "Invalid timer method passed to StartTimer."
+                Err.Raise ERR_CPM_INVALID_START_METHOD, PROC_NAME, _
+                    "Invalid timer method passed to StartTimer."
             Else
                 iMethod = cPM_MethodQPC
             End If
@@ -3496,9 +3754,8 @@ Private Function Method_NormalizeStart( _
     'Reject or downgrade a QPC request when QPC is unavailable
         If iMethod = cPM_MethodQPC And Not m_QpcAvailable Then
             If m_StrictMode Then
-                Err.Raise ERR_CPM_QPC_UNAVAILABLE, _
-                          "cPerformanceManager.Method_NormalizeStart", _
-                          "QPC is unavailable on this system."
+                Err.Raise ERR_CPM_QPC_UNAVAILABLE, PROC_NAME, _
+                    "QPC is unavailable on this system."
             Else
                 iMethod = cPM_MethodTickCount
             End If
@@ -3509,14 +3766,15 @@ Private Function Method_NormalizeStart( _
 '------------------------------------------------------------------------------
     'Return the validated method
         Method_NormalizeStart = iMethod
+
 End Function
 
 Private Function Method_ResolveElapsed( _
     ByVal iMethod As cPM_TimerMethod) _
     As cPM_TimerMethod
 '
-'==============================================================================
-'                          RESOLVE ELAPSED METHOD
+'------------------------------------------------------------------------------
+'                            RESOLVE ELAPSED METHOD
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Resolves which timer method ElapsedSeconds should use:
@@ -3561,7 +3819,12 @@ Private Function Method_ResolveElapsed( _
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.Method_ResolveElapsed"
 
 '------------------------------------------------------------------------------
 ' VALIDATE ACTIVE SESSION
@@ -3569,9 +3832,8 @@ Private Function Method_ResolveElapsed( _
     'Reject elapsed-time reads before a session has been started
         If Not m_HasActiveSession Then
             If m_StrictMode Then
-                Err.Raise ERR_CPM_NO_ACTIVE_SESSION, _
-                          "cPerformanceManager.Method_ResolveElapsed", _
-                          "ElapsedSeconds called before StartTimer."
+                Err.Raise ERR_CPM_NO_ACTIVE_SESSION, PROC_NAME, _
+                    "ElapsedSeconds called before StartTimer."
             Else
                 Method_ResolveElapsed = 0
                 Exit Function
@@ -3593,9 +3855,8 @@ Private Function Method_ResolveElapsed( _
     'Reject out-of-range explicit method values
         If (iMethod < cPM_MethodTimer) Or (iMethod > cPM_MethodNow) Then
             If m_StrictMode Then
-                Err.Raise ERR_CPM_INVALID_ELAPSED_METHOD, _
-                          "cPerformanceManager.Method_ResolveElapsed", _
-                          "Invalid timer method passed to ElapsedSeconds."
+                Err.Raise ERR_CPM_INVALID_ELAPSED_METHOD, PROC_NAME, _
+                    "Invalid timer method passed to ElapsedSeconds."
             Else
                 Method_ResolveElapsed = m_ActiveMethodID
                 Exit Function
@@ -3608,9 +3869,8 @@ Private Function Method_ResolveElapsed( _
     'Reject explicit methods that do not match the active session method
         If iMethod <> m_ActiveMethodID Then
             If m_StrictMode Then
-                Err.Raise ERR_CPM_METHOD_MISMATCH, _
-                          "cPerformanceManager.Method_ResolveElapsed", _
-                          "ElapsedSeconds method does not match the active StartTimer method."
+                Err.Raise ERR_CPM_METHOD_MISMATCH, PROC_NAME, _
+                    "ElapsedSeconds method does not match the active StartTimer method."
             Else
                 Method_ResolveElapsed = m_ActiveMethodID
                 Exit Function
@@ -3622,12 +3882,14 @@ Private Function Method_ResolveElapsed( _
 '------------------------------------------------------------------------------
     'Return the validated method
         Method_ResolveElapsed = iMethod
+
 End Function
 
 Private Function TW_InstanceKey() As String
+
 '
-'==============================================================================
-'                               TW INSTANCE KEY
+'------------------------------------------------------------------------------
+'                             RESOLVE INSTANCE KEY
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns a stable per-instance key used by the shared TW scope manager.
@@ -3670,7 +3932,7 @@ Private Function TW_InstanceKey() As String
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ISSUE KEY ON FIRST USE
@@ -3700,8 +3962,8 @@ Private Function QPC_TryReadTick( _
     ByRef TickOut As Currency) _
     As Boolean
 '
-'==============================================================================
-'                              QPC TRY READ TICK
+'------------------------------------------------------------------------------
+'                              TRY READ QPC TICK
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Reads the current QueryPerformanceCounter tick and reports whether the read
@@ -3737,7 +3999,7 @@ Private Function QPC_TryReadTick( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
@@ -3772,11 +4034,11 @@ Private Function QPC_TryReadTick( _
 
 End Function
 
-
 Private Function QPC_GetFrequencyHz() As Double
+
 '
-'==============================================================================
-'                             QPC FREQUENCY HZ
+'------------------------------------------------------------------------------
+'                              READ QPC FREQUENCY
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the QPC frequency in true ticks/second.
@@ -3815,7 +4077,7 @@ Private Function QPC_GetFrequencyHz() As Double
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ROUTINE
@@ -3828,12 +4090,14 @@ Private Function QPC_GetFrequencyHz() As Double
 
     'Undo Currency scaling to obtain the true QPC frequency in Hz
         QPC_GetFrequencyHz = CDbl(m_qpcFreq) * 10000#
+
 End Function
 
 Private Function Get_TickCountSeconds() As Double
+
 '
-'==============================================================================
-'                              GET TICKCOUNT SECONDS
+'------------------------------------------------------------------------------
+'                           READ TICK COUNT SECONDS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the system uptime tick counter in seconds as a Double.
@@ -3867,6 +4131,12 @@ Private Function Get_TickCountSeconds() As Double
 '   - UInt32ToDouble
 '   - Conditional compilation symbols: VBA7, Win64
 '
+' NOTES
+'   Pre-VBA7 legacy source compatibility is retained on a best-effort basis.
+'   It is not execution-certified, nor is every older Office version promised.
+'   VBA7 Win32 evidence cannot certify this branch. No runtime family is
+'   removed in v1.4.1; any removal needs a separate compatibility decision.
+'
 ' BITNESS COVERAGE
 '   The 32-bit branches cannot execute during a 64-bit test run, so they were
 '   previously untestable in full. They no longer contain any arithmetic of
@@ -3878,32 +4148,27 @@ Private Function Get_TickCountSeconds() As Double
 '   it is not zero. Real-host evidence is required before claiming 32-bit
 '   certification; contributor-dependent #29 does not block v1.4.1.
 '
-' NOTES
-'   Pre-VBA7 legacy source compatibility is retained on a best-effort basis.
-'   It is not execution-certified, nor is every older Office version promised.
-'   VBA7 Win32 evidence cannot certify this branch. No runtime family is
-'   removed in v1.4.1; any removal needs a separate compatibility decision.
-'
 ' UPDATED
 '   2026-08-16
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ROUTINE
 '------------------------------------------------------------------------------
 #If VBA7 Then
     #If Win64 Then
-        '64-bit: GetTickCount64 returns a 64-bit millisecond counter; convert to seconds
-            Get_TickCountSeconds = CDbl(GetTickCount64()) / 1000#
+    '64-bit: GetTickCount64 returns a 64-bit millisecond counter; convert to seconds
+        Get_TickCountSeconds = CDbl(GetTickCount64()) / 1000#
     #Else
-        '32-bit: GetTickCount returns a DWORD in a signed Long, so reinterpret
-        'it through the shared helper rather than repeating the correction here
-            Get_TickCountSeconds = UInt32ToDouble(GetTickCount()) / 1000#
+    '32-bit: GetTickCount returns a DWORD in a signed Long, so reinterpret
+    'it through the shared helper rather than repeating the correction here
+        Get_TickCountSeconds = UInt32ToDouble(GetTickCount()) / 1000#
     #End If
 #Else
-        'Pre-VBA7: 32-bit only; identical reinterpretation
-            Get_TickCountSeconds = UInt32ToDouble(GetTickCount()) / 1000#
+    'Pre-VBA7: 32-bit only; identical reinterpretation
+        Get_TickCountSeconds = UInt32ToDouble(GetTickCount()) / 1000#
 #End If
+
 End Function
 
 Private Function SystemTime_TryReadMs( _
@@ -3911,8 +4176,8 @@ Private Function SystemTime_TryReadMs( _
     ByRef StatusOut As cPM_ReadStatus) _
     As Boolean
 '
-'==============================================================================
-'                           SYSTEM TIME TRY READ MS
+'------------------------------------------------------------------------------
+'                             TRY READ SYSTEM TIME
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Reads the timeGetSystemTime millisecond counter and reports whether the read
@@ -3953,13 +4218,18 @@ Private Function SystemTime_TryReadMs( _
 '   - timeGetSystemTime
 '   - UInt32ToDouble
 '
+' NOTES
+'   None
+'
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.SystemTime_TryReadMs"
+
     Dim RC As Long    'Return code from timeGetSystemTime
 
 '------------------------------------------------------------------------------
@@ -4026,13 +4296,12 @@ Private Function SystemTime_TryReadMs( _
 
 End Function
 
-
 Friend Function RolloverSeconds( _
     ByVal iMethod As cPM_TimerMethod) _
     As Double
 '
-'==============================================================================
-'                              ROLLOVER SECONDS
+'------------------------------------------------------------------------------
+'                             RETURN ROLLOVER SPAN
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the rollover period (in seconds) for the selected timing backend.
@@ -4078,34 +4347,36 @@ Friend Function RolloverSeconds( _
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ROUTINE
 '------------------------------------------------------------------------------
-    Select Case iMethod
-        Case cPM_MethodTickCount
+    'Return the rollover period of the selected backend
+        Select Case iMethod
+            Case cPM_MethodTickCount
             #If VBA7 Then
                 #If Win64 Then
-                        RolloverSeconds = 0#
+                RolloverSeconds = 0#
                 #Else
-                        RolloverSeconds = 4294967296# / 1000#
+                RolloverSeconds = 4294967296# / 1000#
                 #End If
             #Else
-                    RolloverSeconds = 4294967296# / 1000#
-            #End If
-        Case cPM_MethodTimeGetTime, cPM_MethodSystemTime
                 RolloverSeconds = 4294967296# / 1000#
-        Case Else
+            #End If
+            Case cPM_MethodTimeGetTime, cPM_MethodSystemTime
+                RolloverSeconds = 4294967296# / 1000#
+            Case Else
                 RolloverSeconds = 0#
+        End Select
 
-    End Select
 End Function
 
 Private Sub EnsureTimerResolution1ms()
+
 '
-'==============================================================================
-'                        ENSURE TIMER RESOLUTION 1MS
+'------------------------------------------------------------------------------
+'                         ENSURE 1 MS TIMER RESOLUTION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Requests 1ms multimedia timer resolution exactly once for this instance
@@ -4120,7 +4391,7 @@ Private Sub EnsureTimerResolution1ms()
 '   None.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   - If 1ms timer resolution has not yet been requested by this instance,
@@ -4146,11 +4417,13 @@ Private Sub EnsureTimerResolution1ms()
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.EnsureTimerResolution1ms"
+
     Dim RC As Long    'Return code from timeBeginPeriod
 
 '------------------------------------------------------------------------------
@@ -4163,9 +4436,8 @@ Private Sub EnsureTimerResolution1ms()
     'Handle request failure explicitly
         If RC <> 0 Then
             If m_StrictMode Then
-                Err.Raise ERR_CPM_TIMEBEGINPERIOD_FAILED, _
-                          "cPerformanceManager.EnsureTimerResolution1ms", _
-                          "timeBeginPeriod(1) failed."
+                Err.Raise ERR_CPM_TIMEBEGINPERIOD_FAILED, PROC_NAME, _
+                    "timeBeginPeriod(1) failed."
             End If
             Exit Sub
         End If
@@ -4180,8 +4452,8 @@ Private Function Timestamp_TryGetCurrentSeconds( _
     ByRef StatusOut As cPM_ReadStatus) _
     As Boolean
 '
-'==============================================================================
-'                      TIMESTAMP TRY GET CURRENT SECONDS
+'------------------------------------------------------------------------------
+'                          TRY READ CURRENT TIMESTAMP
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the current timestamp in seconds for a non-QPC backend, reporting
@@ -4208,17 +4480,24 @@ Private Function Timestamp_TryGetCurrentSeconds( _
 ' ERROR POLICY
 '   Never raises.
 '
+' DEPENDENCIES
+'   - Get_TickCountSeconds
+'   - EnsureTimerResolution1ms / timeGetTime / UInt32ToDouble
+'   - SystemTime_TryReadMs
+'
 ' NOTES
 '   Method 5 is not handled here. QPC has its own dedicated capture path because
 '   it works in Currency ticks rather than seconds.
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.Timestamp_TryGetCurrentSeconds"
+
     Dim Ms As Double    'Raw millisecond value for backend 4
 
 '------------------------------------------------------------------------------
@@ -4230,22 +4509,23 @@ Private Function Timestamp_TryGetCurrentSeconds( _
 '------------------------------------------------------------------------------
 ' DISPATCH
 '------------------------------------------------------------------------------
-    Select Case iMethod
+    'Read the selected backend
+        Select Case iMethod
 
-        Case cPM_MethodTimer
+            Case cPM_MethodTimer
                 ValueOut = Timer
                 Timestamp_TryGetCurrentSeconds = True
 
-        Case cPM_MethodTickCount
+            Case cPM_MethodTickCount
                 ValueOut = Get_TickCountSeconds()
                 Timestamp_TryGetCurrentSeconds = True
 
-        Case cPM_MethodTimeGetTime
+            Case cPM_MethodTimeGetTime
                 EnsureTimerResolution1ms
                 ValueOut = UInt32ToDouble(timeGetTime()) / 1000#
                 Timestamp_TryGetCurrentSeconds = True
 
-        Case cPM_MethodSystemTime
+            Case cPM_MethodSystemTime
                 'The only non-QPC backend with a real failure path
                 If Not SystemTime_TryReadMs(Ms, StatusOut) Then
                     Timestamp_TryGetCurrentSeconds = False
@@ -4254,18 +4534,17 @@ Private Function Timestamp_TryGetCurrentSeconds( _
                 ValueOut = Ms / 1000#
                 Timestamp_TryGetCurrentSeconds = True
 
-        Case cPM_MethodNow
+            Case cPM_MethodNow
                 ValueOut = Now() * 86400#
                 Timestamp_TryGetCurrentSeconds = True
 
-        Case Else
+            Case Else
                 ValueOut = Timer
                 Timestamp_TryGetCurrentSeconds = True
 
-    End Select
+        End Select
 
 End Function
-
 
 Private Function Timestamp_TryGetNextSeconds( _
     ByVal iMethod As cPM_TimerMethod, _
@@ -4273,12 +4552,16 @@ Private Function Timestamp_TryGetNextSeconds( _
     ByRef StatusOut As cPM_ReadStatus) _
     As Boolean
 '
-'==============================================================================
-'                       TIMESTAMP TRY GET NEXT SECONDS
+'------------------------------------------------------------------------------
+'                         TRY READ NEXT-TICK TIMESTAMP
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Aligns to the next observable tick for a non-QPC backend, reporting whether
 '   the underlying reads succeeded.
+'
+' WHY THIS EXISTS
+'   StartTimer with AlignToNextTick waits for the next observable tick of the
+'   selected backend before capturing the start timestamp.
 '
 ' INPUTS
 '   iMethod    - non-QPC backend selector
@@ -4300,6 +4583,13 @@ Private Function Timestamp_TryGetNextSeconds( _
 '   - Falls back to a current timestamp in non-strict mode.
 '   - A failed READ is reported through the return value, not by raising.
 '
+' DEPENDENCIES
+'   - Get_TickCountSeconds
+'   - EnsureTimerResolution1ms / timeGetTime / UInt32ToDouble
+'   - SystemTime_TryReadMs
+'   - Timestamp_TryGetCurrentSeconds
+'   - Align_TestTimeoutArmed / Align_TestLoopReadFailureArmed
+'
 ' NOTES
 '   Alignment failure and read failure are deliberately different outcomes. A
 '   spin-guard timeout means the clock did not advance in time; a read failure
@@ -4307,11 +4597,13 @@ Private Function Timestamp_TryGetNextSeconds( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.Timestamp_TryGetNextSeconds"
+
     Dim A           As Double   'Initial observed value
     Dim B           As Double   'Next observed value
     Dim SpinCount   As Long     'Finite-loop guard counter
@@ -4325,9 +4617,10 @@ Private Function Timestamp_TryGetNextSeconds( _
 '------------------------------------------------------------------------------
 ' DISPATCH
 '------------------------------------------------------------------------------
-    Select Case iMethod
+    'Spin on the selected backend until it advances
+        Select Case iMethod
 
-        Case cPM_MethodTimer
+            Case cPM_MethodTimer
                 A = Timer
                 If Align_TestTimeoutArmed() Then GoTo SpinGuardExhausted
                 Do
@@ -4340,7 +4633,7 @@ Private Function Timestamp_TryGetNextSeconds( _
                     End If
                 Loop Until SpinCount >= CPM_ALIGN_MAX_SPINS
 
-        Case cPM_MethodTickCount
+            Case cPM_MethodTickCount
                 A = Get_TickCountSeconds()
                 If Align_TestTimeoutArmed() Then GoTo SpinGuardExhausted
                 Do
@@ -4353,7 +4646,7 @@ Private Function Timestamp_TryGetNextSeconds( _
                     End If
                 Loop Until SpinCount >= CPM_ALIGN_MAX_SPINS
 
-        Case cPM_MethodTimeGetTime
+            Case cPM_MethodTimeGetTime
                 EnsureTimerResolution1ms
                 A = UInt32ToDouble(timeGetTime())
                 If Align_TestTimeoutArmed() Then GoTo SpinGuardExhausted
@@ -4367,7 +4660,7 @@ Private Function Timestamp_TryGetNextSeconds( _
                     End If
                 Loop Until SpinCount >= CPM_ALIGN_MAX_SPINS
 
-        Case cPM_MethodSystemTime
+            Case cPM_MethodSystemTime
                 'Abandon alignment entirely if the initial read fails
                 If Not SystemTime_TryReadMs(A, StatusOut) Then
                     Timestamp_TryGetNextSeconds = False
@@ -4390,29 +4683,28 @@ Private Function Timestamp_TryGetNextSeconds( _
                     End If
                 Loop Until SpinCount >= CPM_ALIGN_MAX_SPINS
 
-        Case cPM_MethodNow
+            Case cPM_MethodNow
                 'Now() cannot be meaningfully aligned at this granularity
                 ValueOut = Now() * 86400#
                 Timestamp_TryGetNextSeconds = True
                 Exit Function
 
-        Case Else
+            Case Else
                 Timestamp_TryGetNextSeconds = _
                     Timestamp_TryGetCurrentSeconds(iMethod, ValueOut, StatusOut)
                 Exit Function
 
-    End Select
+        End Select
 
-SpinGuardExhausted:
 '------------------------------------------------------------------------------
 ' ALIGNMENT FAILURE
 '------------------------------------------------------------------------------
+SpinGuardExhausted:
     'The clock did not advance within the spin guard, or the regression suite
     'forced that outcome with Test_ForceNextAlignmentTimeout
         If m_StrictMode Then
-            Err.Raise ERR_CPM_ALIGN_TICK_TIMEOUT, _
-                      "cPerformanceManager.Timestamp_TryGetNextSeconds", _
-                      "Next-tick alignment did not complete within the spin guard."
+            Err.Raise ERR_CPM_ALIGN_TICK_TIMEOUT, PROC_NAME, _
+                "Next-tick alignment did not complete within the spin guard."
         End If
 
     'Non-strict: settle for a current timestamp
@@ -4421,11 +4713,11 @@ SpinGuardExhausted:
 
 End Function
 
-
 Private Function Align_TestTimeoutArmed() As Boolean
+
 '
-'==============================================================================
-'                         ALIGN TEST TIMEOUT ARMED
+'------------------------------------------------------------------------------
+'                        CONSUME ALIGNMENT TIMEOUT SEAM
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Consumes the one-shot forced alignment timeout armed by the regression
@@ -4447,7 +4739,7 @@ Private Function Align_TestTimeoutArmed() As Boolean
 '
 ' UPDATED
 '   2026-11-03
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Consume the one-shot flag
         If m_TestForceNextAlignTimeout Then
@@ -4457,11 +4749,11 @@ Private Function Align_TestTimeoutArmed() As Boolean
 
 End Function
 
-
 Private Function Align_TestLoopReadFailureArmed() As Boolean
+
 '
-'==============================================================================
-'                    ALIGN TEST LOOP READ FAILURE ARMED
+'------------------------------------------------------------------------------
+'                     CONSUME ALIGNMENT READ FAILURE SEAM
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Consumes the one-shot forced loop-read failure armed by the regression
@@ -4483,7 +4775,7 @@ Private Function Align_TestLoopReadFailureArmed() As Boolean
 '
 ' UPDATED
 '   2026-11-11
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Consume the one-shot flag
         If m_TestForceNextAlignLoopReadFailure Then
@@ -4493,17 +4785,20 @@ Private Function Align_TestLoopReadFailureArmed() As Boolean
 
 End Function
 
-
 Private Function QPC_TryGetNextTick( _
     ByRef TickOut As Currency) _
     As Boolean
 '
-'==============================================================================
-'                           QPC TRY GET NEXT TICK
+'------------------------------------------------------------------------------
+'                            TRY READ NEXT QPC TICK
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Aligns to the next QueryPerformanceCounter tick, reporting whether the reads
 '   succeeded.
+'
+' WHY THIS EXISTS
+'   StartTimer with AlignToNextTick on method 5 waits for a fresh QPC tick
+'   before capturing the start tick.
 '
 ' INPUTS
 '   TickOut
@@ -4526,13 +4821,22 @@ Private Function QPC_TryGetNextTick( _
 '   - A failed READ is reported through the return value, not by raising, so the
 '     caller can fall back to another backend before committing any state.
 '
+' DEPENDENCIES
+'   - QPC_TryReadTick
+'   - Align_TestTimeoutArmed / Align_TestLoopReadFailureArmed
+'
+' NOTES
+'   None
+'
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.QPC_TryGetNextTick"
+
     Dim TickA       As Currency     'Initial tick
     Dim TickB       As Currency     'Next tick
     Dim SpinCount   As Long         'Finite-loop guard counter
@@ -4567,16 +4871,15 @@ Private Function QPC_TryGetNextTick( _
             End If
         Loop Until SpinCount >= CPM_ALIGN_MAX_SPINS
 
-SpinGuardExhausted:
 '------------------------------------------------------------------------------
 ' ALIGNMENT FAILURE
 '------------------------------------------------------------------------------
+SpinGuardExhausted:
     'The counter did not advance within the spin guard, or the regression suite
     'forced that outcome with Test_ForceNextAlignmentTimeout
         If m_StrictMode Then
-            Err.Raise ERR_CPM_ALIGN_TICK_TIMEOUT, _
-                      "cPerformanceManager.QPC_TryGetNextTick", _
-                      "QPC next-tick alignment did not complete within the spin guard."
+            Err.Raise ERR_CPM_ALIGN_TICK_TIMEOUT, PROC_NAME, _
+                "QPC next-tick alignment did not complete within the spin guard."
         End If
 
     'Non-strict: the initial tick is still a valid reading
@@ -4584,7 +4887,6 @@ SpinGuardExhausted:
         QPC_TryGetNextTick = True
 
 End Function
-
 
 '
 '------------------------------------------------------------------------------
@@ -4595,9 +4897,10 @@ End Function
 '
 
 Private Sub Checkpoint_ClearState()
+
 '
-'==============================================================================
-'                           CHECKPOINT CLEAR STATE
+'------------------------------------------------------------------------------
+'                            CLEAR CHECKPOINT STATE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Resets the structured checkpoint state for a fresh timing session
@@ -4613,7 +4916,7 @@ Private Sub Checkpoint_ClearState()
 '   None
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - Clears the current run label
@@ -4631,7 +4934,7 @@ Private Sub Checkpoint_ClearState()
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' RESET STATE
@@ -4650,8 +4953,8 @@ End Sub
 Private Sub Checkpoint_EnsureCapacity( _
     ByVal RequiredCount As Long)
 '
-'==============================================================================
-'                        CHECKPOINT ENSURE CAPACITY
+'------------------------------------------------------------------------------
+'                          ENSURE CHECKPOINT CAPACITY
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Ensures that checkpoint storage can hold the requested number of rows
@@ -4665,7 +4968,7 @@ Private Sub Checkpoint_EnsureCapacity( _
 '     Minimum required checkpoint capacity
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - Leaves storage unchanged when current capacity is already sufficient
@@ -4681,7 +4984,7 @@ Private Sub Checkpoint_EnsureCapacity( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
@@ -4725,8 +5028,8 @@ Private Function Checkpoint_DefaultName( _
     ByVal Seq As Long) _
     As String
 '
-'==============================================================================
-'                         CHECKPOINT DEFAULT NAME
+'------------------------------------------------------------------------------
+'                        BUILD DEFAULT CHECKPOINT NAME
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns a generated fallback checkpoint name for blank checkpoint labels
@@ -4748,7 +5051,7 @@ Private Function Checkpoint_DefaultName( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -4789,7 +5092,7 @@ Public Function MeasureProcedure( _
     Optional ByRef RejectedSamplesOut As Long) _
     As Double()
 '
-'==============================================================================
+'------------------------------------------------------------------------------
 '                              MEASURE PROCEDURE
 '------------------------------------------------------------------------------
 ' PURPOSE
@@ -4846,6 +5149,32 @@ Public Function MeasureProcedure( _
 '     retained, whether because every read failed or every cycle was rejected
 '   - Propagates any error raised by the measured procedure, after cleanup
 '   - Timer validation is delegated to Method_NormalizeStart
+'
+' DEPENDENCIES
+'   - Method_NormalizeStart
+'   - Application.Run
+'   - StartTimer
+'   - ElapsedSeconds
+'   - ResetEnvironment
+'
+' NOTES
+'   - Application.Run only reaches Public procedures in standard modules. It
+'     cannot call Private procedures, class methods, or procedures in a module
+'     declared Option Private Module
+'   - Application.Run adds a dispatch cost to every sample. Measure it on the
+'     target machine rather than assuming a figure; it varies by Excel version,
+'     bitness and load. This harness suits procedures measured in milliseconds
+'     or longer
+'   - MeasureOverhead_Samples measures the backend timing cycle only and does
+'     NOT dispatch through Application.Run, so it is not a matched baseline for
+'     this routine. For a matched baseline, run MeasureProcedure against an
+'     empty Public Sub
+'   - Measurement runs on an isolated worker instance, so the caller's session
+'     and checkpoint state are untouched
+'   - The trap this routine fell into is open to any caller. LastReadStatus
+'     describes the most recent read operation and is reset by each one, so a
+'     start fallback is gone as soon as ElapsedSeconds runs. ActiveMethodID is
+'     the durable indicator: compare it against the backend you asked for
 '
 ' MEASURED-CYCLE CLASSIFICATION
 '   Every measured cycle ends in exactly one of three states.
@@ -4932,13 +5261,6 @@ Public Function MeasureProcedure( _
 '       it every time. Executing a workload whose observation cannot be kept
 '       buys nothing and costs both time and those side effects.
 '
-' DEPENDENCIES
-'   - Method_NormalizeStart
-'   - Application.Run
-'   - StartTimer
-'   - ElapsedSeconds
-'   - ResetEnvironment
-'
 ' TRUSTED INPUT
 '   ProcedureName is passed to Application.Run, which executes it. Supplying a
 '   name that came from a worksheet cell, a configuration sheet, a file or any
@@ -4953,36 +5275,19 @@ Public Function MeasureProcedure( _
 '
 '   Pass literals, or names your own code controls.
 '
-' NOTES
-'   - Application.Run only reaches Public procedures in standard modules. It
-'     cannot call Private procedures, class methods, or procedures in a module
-'     declared Option Private Module
-'   - Application.Run adds a dispatch cost to every sample. Measure it on the
-'     target machine rather than assuming a figure; it varies by Excel version,
-'     bitness and load. This harness suits procedures measured in milliseconds
-'     or longer
-'   - MeasureOverhead_Samples measures the backend timing cycle only and does
-'     NOT dispatch through Application.Run, so it is not a matched baseline for
-'     this routine. For a matched baseline, run MeasureProcedure against an
-'     empty Public Sub
-'   - Measurement runs on an isolated worker instance, so the caller's session
-'     and checkpoint state are untouched
-'   - The trap this routine fell into is open to any caller. LastReadStatus
-'     describes the most recent read operation and is reset by each one, so a
-'     start fallback is gone as soon as ElapsedSeconds runs. ActiveMethodID is
-'     the durable indicator: compare it against the backend you asked for
-'
 ' UPDATED
 '   2026-08-30
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME         As String = "cPerformanceManager.MeasureProcedure"
+
     Dim Samples()           As Double                'Per-run elapsed seconds
     Dim K                   As Long                  'Loop counter
     Dim ResolvedMethod      As cPM_TimerMethod       'Validated timer method
-    Dim cPM_Work            As cPerformanceManager   'Isolated worker instance
+    Dim Worker              As cPerformanceManager   'Isolated worker instance
     Dim DiscardedElapsedS   As Double                'Throwaway warm-up value
     Dim RunTarget           As String                'Workbook-qualified procedure name
     Dim FailedReads         As Long                  'Native read failures, warm-up included
@@ -4998,13 +5303,13 @@ Public Function MeasureProcedure( _
     Dim ErrDescription      As String                'Captured error description
 
 '------------------------------------------------------------------------------
-' SENTINEL THE OUTPUTS
+' INITIALIZE
 '------------------------------------------------------------------------------
-    'Mark the optional outputs as NOT PUBLISHED before anything below can raise.
-    'A run that ends before its cycles are classified must not leave the caller
-    'reading zeros, which are indistinguishable from a flawless run. A negative
-    'count says this run never reached its publication point, and Err carries
-    'the diagnosis instead.
+    'Sentinel the outputs: mark the optional outputs as NOT PUBLISHED before
+    'anything below can raise. A run that ends before its cycles are classified
+    'must not leave the caller reading zeros, which are indistinguishable from a
+    'flawless run. A negative count says this run never reached its publication
+    'point, and Err carries the diagnosis instead.
     '
     'This has to precede the validation below, or a blank-name raise would leave
     'zeros, or whatever the caller's variables happened to hold already
@@ -5012,17 +5317,16 @@ Public Function MeasureProcedure( _
         RejectedSamplesOut = -1
         LastFailureStatusOut = cPM_ReadOK
 
-'------------------------------------------------------------------------------
-' VALIDATE
-'------------------------------------------------------------------------------
     'Include validation raises in seam cleanup while preserving their original error
         On Error GoTo Err_Handler
 
+'------------------------------------------------------------------------------
+' VALIDATE
+'------------------------------------------------------------------------------
     'Reject a blank procedure name
         If Len(Trim$(ProcedureName)) = 0 Then
-            Err.Raise ERR_CPM_MEASURE_BLANK_PROC, _
-                      "cPerformanceManager.MeasureProcedure", _
-                      "ProcedureName cannot be blank."
+            Err.Raise ERR_CPM_MEASURE_BLANK_PROC, PROC_NAME, _
+                "ProcedureName cannot be blank."
         End If
 
     'Coerce the loop counts into a usable range
@@ -5030,7 +5334,7 @@ Public Function MeasureProcedure( _
         If WarmupIterations < 0 Then WarmupIterations = 0
 
 '------------------------------------------------------------------------------
-' INITIALIZE
+' PREPARE RUN
 '------------------------------------------------------------------------------
     'The outputs stay sentinelled until classification completes. Only the two
     'publication points below overwrite them: the normal return, and the
@@ -5051,26 +5355,26 @@ Public Function MeasureProcedure( _
 ' INITIALIZE ISOLATED WORKER
 '------------------------------------------------------------------------------
     'Create an isolated worker instance
-        Set cPM_Work = New cPerformanceManager
+        Set Worker = New cPerformanceManager
     'Mirror the current strict-mode policy into the isolated worker
-        cPM_Work.StrictMode = m_StrictMode
+        Worker.StrictMode = m_StrictMode
 
 '------------------------------------------------------------------------------
 ' WARM UP
 '------------------------------------------------------------------------------
     'Run and discard the warm-up iterations
         For K = 1 To WarmupIterations
-            cPM_Work.StartTimer ResolvedMethod, False
+            Worker.StartTimer ResolvedMethod, False
             Application.Run RunTarget
-            DiscardedElapsedS = cPM_Work.ElapsedSeconds()
+            DiscardedElapsedS = Worker.ElapsedSeconds()
 
             'A warm-up read that fails is still evidence the host cannot be
             'measured reliably, so it is counted even though its value is
             'discarded either way
-                If cPM_Work.LastReadStatus <> cPM_ReadOK Then
-                    FailedReads = FailedReads + 1
-                    LastFailure = cPM_Work.LastReadStatus
-                End If
+            If Worker.LastReadStatus <> cPM_ReadOK Then
+                FailedReads = FailedReads + 1
+                LastFailure = Worker.LastReadStatus
+            End If
         Next K
 
 '------------------------------------------------------------------------------
@@ -5081,16 +5385,16 @@ Public Function MeasureProcedure( _
 
             'Arm a forced start failure before the session opens, so the
             'fallback it produces is the one this cycle is classified on
-                Measure_ArmWorkerStartFault cPM_Work, ResolvedMethod
+            Measure_ArmWorkerStartFault Worker, ResolvedMethod
 
-            cPM_Work.StartTimer ResolvedMethod, False
+            Worker.StartTimer ResolvedMethod, False
 
             'Capture the whole start transaction before anything can overwrite
             'it. ElapsedSeconds resets LastReadStatus on entry, so reading the
             'start status afterwards reports the endpoint's outcome and loses
             'the fallback entirely. That erasure is the v1.3.0 defect
-                StartStatus = cPM_Work.LastReadStatus
-                StartedMethod = cPM_Work.ActiveMethodID
+            StartStatus = Worker.LastReadStatus
+            StartedMethod = Worker.ActiveMethodID
 
             If StartStatus = cPM_ReadFallbackToMethod2 Then
 
@@ -5099,8 +5403,8 @@ Public Function MeasureProcedure( _
                 'homogeneous, so the cycle is rejected rather than failed. No
                 'workload runs: an observation that cannot be kept is not worth
                 'the time or the side effects of producing it
-                    RejectedSamples = RejectedSamples + 1
-                    LastFailure = StartStatus
+                RejectedSamples = RejectedSamples + 1
+                LastFailure = StartStatus
 
             ElseIf StartedMethod <> ResolvedMethod Then
 
@@ -5109,11 +5413,10 @@ Public Function MeasureProcedure( _
                 'If it is ever reached the session is not what it claims to be,
                 'and no cPM_ReadStatus describes that truthfully. Raise rather
                 'than invent a rejection status
-                    Err.Raise ERR_CPM_METHOD_MISMATCH, _
-                              "cPerformanceManager.MeasureProcedure", _
-                              "Internal invariant violated: StartTimer reported success but " & _
-                              "bound method " & CLng(StartedMethod) & _
-                              " instead of expected method " & CLng(ResolvedMethod) & "."
+                Err.Raise ERR_CPM_METHOD_MISMATCH, PROC_NAME, _
+                    "Internal invariant violated: StartTimer reported success but " & _
+                    "bound method " & CLng(StartedMethod) & _
+                    " instead of expected method " & CLng(ResolvedMethod) & "."
 
             Else
 
@@ -5121,10 +5424,10 @@ Public Function MeasureProcedure( _
 
                 'Arm a forced endpoint failure only after the workload returns,
                 'so the injected fault lands on the measured read
-                    Measure_ArmWorkerEndpointFault cPM_Work, ResolvedMethod
+                Measure_ArmWorkerEndpointFault Worker, ResolvedMethod
 
-                ThisSample = cPM_Work.ElapsedSeconds()
-                EndpointStatus = cPM_Work.LastReadStatus
+                ThisSample = Worker.ElapsedSeconds()
+                EndpointStatus = Worker.LastReadStatus
 
                 'A failed read returns zero in non-strict mode. Storing that
                 'zero would make the failure look like the fastest run in the
@@ -5132,13 +5435,13 @@ Public Function MeasureProcedure( _
                 '
                 'Strict mode never reaches here: the worker mirrors the caller's
                 'policy and raises, which propagates through Err_Handler
-                    If EndpointStatus <> cPM_ReadOK Then
-                        FailedReads = FailedReads + 1
-                        LastFailure = EndpointStatus
-                    Else
-                        ValidCount = ValidCount + 1
-                        Samples(ValidCount) = ThisSample
-                    End If
+                If EndpointStatus <> cPM_ReadOK Then
+                    FailedReads = FailedReads + 1
+                    LastFailure = EndpointStatus
+                Else
+                    ValidCount = ValidCount + 1
+                    Samples(ValidCount) = ThisSample
+                End If
 
             End If
         Next K
@@ -5155,10 +5458,9 @@ Public Function MeasureProcedure( _
             RejectedSamplesOut = RejectedSamples
             m_TestWorkerStartFailures = 0
             m_TestWorkerEndpointFailures = 0
-            Err.Raise ERR_CPM_MEASURE_NO_VALID_SAMPLES, _
-                      "cPerformanceManager.MeasureProcedure", _
-                      Measure_NoValidSamplesText(Iterations, RejectedSamples, _
-                                                 ResolvedMethod, LastFailure)
+            Err.Raise ERR_CPM_MEASURE_NO_VALID_SAMPLES, PROC_NAME, _
+                Measure_NoValidSamplesText(Iterations, RejectedSamples, _
+                ResolvedMethod, LastFailure)
         End If
 
     'Trim to the readings actually obtained
@@ -5182,33 +5484,28 @@ Public Function MeasureProcedure( _
         MeasureProcedure = Samples
 
 '------------------------------------------------------------------------------
-' CLEAN UP
+' EXIT PROCEDURE
 '------------------------------------------------------------------------------
     'Release the isolated worker instance
         On Error Resume Next
-        If Not cPM_Work Is Nothing Then cPM_Work.ResetEnvironment
-        Set cPM_Work = Nothing
+        If Not Worker Is Nothing Then Worker.ResetEnvironment
+        Set Worker = Nothing
         On Error GoTo 0
         Exit Function
 
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
 Err_Handler:
-'------------------------------------------------------------------------------
-' CAPTURE ORIGINAL ERROR
-'------------------------------------------------------------------------------
     'Capture the original error before cleanup
         ErrNumber = Err.Number
         ErrSource = Err.Source
         ErrDescription = Err.Description
-
-'------------------------------------------------------------------------------
-' CLEAN UP AFTER FAILURE
-'------------------------------------------------------------------------------
     'Cleanup must be best-effort so that we can preserve the original error
         On Error Resume Next
-        If Not cPM_Work Is Nothing Then cPM_Work.ResetEnvironment
-        Set cPM_Work = Nothing
+        If Not Worker Is Nothing Then Worker.ResetEnvironment
+        Set Worker = Nothing
         On Error GoTo 0
-
     'Disarm on the error path as well, or a forced failure armed for this run
     'leaks into the next one and produces a result nobody asked for. The
     'optional outputs are deliberately NOT written here: at this point they hold
@@ -5216,12 +5513,8 @@ Err_Handler:
     'nothing failed
         m_TestWorkerStartFailures = 0
         m_TestWorkerEndpointFailures = 0
-
-'------------------------------------------------------------------------------
-' RE-RAISE ORIGINAL ERROR
-'------------------------------------------------------------------------------
-    'Re-raise the original error
-        Err.Raise ErrNumber, ErrSource, ErrDescription
+    'Re-raise the original error with its own source
+        Err.Raise ErrNumber, ErrSource, ErrDescription ' style-ignore: RaiseSource
 
 End Function
 
@@ -5235,8 +5528,8 @@ Public Function MeasureBaseline( _
     Optional ByRef RejectedSamplesOut As Long) _
     As Double()
 '
-'==============================================================================
-'                              MEASURE BASELINE
+'------------------------------------------------------------------------------
+'                               MEASURE BASELINE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Measures the cost of the harness itself, through the same dispatch path that
@@ -5274,6 +5567,19 @@ Public Function MeasureBaseline( _
 '   Raises ERR_CPM_MEASURE_NO_BASELINE on a blank procedure name, with a message
 '   naming what to create. Everything else propagates from MeasureProcedure,
 '   including ERR_CPM_MEASURE_NO_VALID_SAMPLES when no baseline cycle survived
+'
+' DEPENDENCIES
+'   - MeasureProcedure
+'
+' NOTES
+'   Subtract medians, not means. Both vectors are right-skewed, and subtracting
+'   two means compounds the contamination in each
+'
+'   The baseline is machine-specific and worth re-measuring on each host
+'
+'   Measure the baseline on the same backend as the workload. A baseline
+'   rejected for fallback while the workload was not, or the reverse, is not a
+'   matched pair no matter how close the medians look
 '
 ' EVIDENCE
 '   Before v1.4.0 this routine exposed no failure evidence at all. A caller
@@ -5314,19 +5620,14 @@ Public Function MeasureBaseline( _
 '
 '       Debug.Print "Net: " & (cPM.Stats_Median(Work) - cPM.Stats_Median(Base))
 '
-' NOTES
-'   Subtract medians, not means. Both vectors are right-skewed, and subtracting
-'   two means compounds the contamination in each
-'
-'   The baseline is machine-specific and worth re-measuring on each host
-'
-'   Measure the baseline on the same backend as the workload. A baseline
-'   rejected for fallback while the workload was not, or the reverse, is not a
-'   matched pair no matter how close the medians look
-'
 ' UPDATED
 '   2026-08-30
-'==============================================================================
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.MeasureBaseline"
 
 '------------------------------------------------------------------------------
 ' VALIDATE
@@ -5344,11 +5645,10 @@ Public Function MeasureBaseline( _
             'This validation occurs before delegation: disarm both worker seams here
             m_TestWorkerStartFailures = 0
             m_TestWorkerEndpointFailures = 0
-            Err.Raise ERR_CPM_MEASURE_NO_BASELINE, _
-                      "cPerformanceManager.MeasureBaseline", _
-                      "EmptyProcedureName cannot be blank. Add an empty Public Sub to " & _
-                      "a standard module and pass its name, for example: " & _
-                      "Public Sub cPM_BaselineEmpty() / End Sub"
+            Err.Raise ERR_CPM_MEASURE_NO_BASELINE, PROC_NAME, _
+                "EmptyProcedureName cannot be blank. Add an empty Public Sub to " & _
+                "a standard module and pass its name, for example: " & _
+                "Public Sub cPM_BaselineEmpty() / End Sub"
         End If
 
 '------------------------------------------------------------------------------
@@ -5359,9 +5659,9 @@ Public Function MeasureBaseline( _
     'vector was shortened but not whether the baseline it is being compared
     'against was shortened for the same reason
         MeasureBaseline = MeasureProcedure(EmptyProcedureName, Iterations, _
-                                           WarmupIterations, iMethod, _
-                                           FailedReadsOut, LastFailureStatusOut, _
-                                           RejectedSamplesOut)
+            WarmupIterations, iMethod, _
+            FailedReadsOut, LastFailureStatusOut, _
+            RejectedSamplesOut)
 
 End Function
 
@@ -5374,8 +5674,8 @@ Public Function MeasureOverhead_Samples( _
     Optional ByRef RejectedSamplesOut As Long) _
     As Double()
 '
-'==============================================================================
-'                          MEASURE OVERHEAD SAMPLES
+'------------------------------------------------------------------------------
+'                           MEASURE OVERHEAD SAMPLES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the per-run near-empty measurement overhead as a sample vector
@@ -5426,6 +5726,17 @@ Public Function MeasureOverhead_Samples( _
 '   Raises ERR_CPM_MEASURE_NO_VALID_SAMPLES when no measured cycle survives,
 '   publishing the optional outputs first
 '
+' DEPENDENCIES
+'   - Method_NormalizeStart
+'   - StartTimer
+'   - ElapsedSeconds
+'   - ResetEnvironment
+'
+' NOTES
+'   This is the distribution-aware companion to OverheadMeasurement_Seconds.
+'   The warm-up default is 10 rather than 1, because a single discarded cycle is
+'   not enough to settle code paths and caches
+'
 ' MEASURED-CYCLE CLASSIFICATION
 '   Identical to MeasureProcedure, minus the workload. Every measured cycle ends
 '   in exactly one of three states.
@@ -5472,28 +5783,19 @@ Public Function MeasureOverhead_Samples( _
 '   A non-strict run on a host that cannot start the requested backend now
 '   returns a shorter vector, or raises, where v1.3.0 returned method-2 numbers.
 '
-' DEPENDENCIES
-'   - Method_NormalizeStart
-'   - StartTimer
-'   - ElapsedSeconds
-'   - ResetEnvironment
-'
-' NOTES
-'   This is the distribution-aware companion to OverheadMeasurement_Seconds.
-'   The warm-up default is 10 rather than 1, because a single discarded cycle is
-'   not enough to settle code paths and caches
-'
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME         As String = "cPerformanceManager.MeasureOverhead_Samples"
+
     Dim Samples()           As Double                'Per-cycle overhead in seconds
     Dim K                   As Long                  'Loop counter
-    Dim ResolvedMethod      As cPM_TimerMethod               'Validated timer method
-    Dim cPM_Work            As cPerformanceManager   'Isolated worker instance
+    Dim ResolvedMethod      As cPM_TimerMethod       'Validated timer method
+    Dim Worker              As cPerformanceManager   'Isolated worker instance
     Dim DiscardedElapsedS   As Double                'Throwaway warm-up value
     Dim ValidCount          As Long                  'Measured cycles that produced a value
     Dim FailedReads         As Long                  'Native read failures, warm-up included
@@ -5508,27 +5810,21 @@ Public Function MeasureOverhead_Samples( _
     Dim ErrDescription      As String                'Captured error description
 
 '------------------------------------------------------------------------------
-' SENTINEL THE OUTPUTS
+' INITIALIZE
 '------------------------------------------------------------------------------
-    'Mark the optional outputs as NOT PUBLISHED before anything below can raise.
-    'A run that ends before its cycles are classified must not leave the caller
-    'reading zeros, which are indistinguishable from a flawless run. A negative
-    'count says this run never reached its publication point, and Err carries
-    'the diagnosis instead
+    'Sentinel the outputs: mark the optional outputs as NOT PUBLISHED before
+    'anything below can raise. A run that ends before its cycles are classified
+    'must not leave the caller reading zeros, which are indistinguishable from a
+    'flawless run. A negative count says this run never reached its publication
+    'point, and Err carries the diagnosis instead
         FailedReadsOut = -1
         RejectedSamplesOut = -1
         LastFailureStatusOut = cPM_ReadOK
 
-'------------------------------------------------------------------------------
-' VALIDATE
-'------------------------------------------------------------------------------
     'Coerce the loop counts into a usable range
         If Iterations < 1 Then Iterations = 1
         If WarmupIterations < 0 Then WarmupIterations = 0
 
-'------------------------------------------------------------------------------
-' INITIALIZE
-'------------------------------------------------------------------------------
     'Route runtime failures through cleanup
         On Error GoTo Err_Handler
 
@@ -5542,9 +5838,9 @@ Public Function MeasureOverhead_Samples( _
 ' INITIALIZE ISOLATED WORKER
 '------------------------------------------------------------------------------
     'Create an isolated worker instance
-        Set cPM_Work = New cPerformanceManager
+        Set Worker = New cPerformanceManager
     'Mirror the current strict-mode policy into the isolated worker
-        cPM_Work.StrictMode = m_StrictMode
+        Worker.StrictMode = m_StrictMode
 
 '------------------------------------------------------------------------------
 ' WARM UP
@@ -5552,18 +5848,18 @@ Public Function MeasureOverhead_Samples( _
     'Run and discard the warm-up cycles. Neither deterministic seam is armed
     'here, so a forced failure always lands on a measured cycle
         For K = 1 To WarmupIterations
-            cPM_Work.StartTimer ResolvedMethod, False
-            DiscardedElapsedS = cPM_Work.ElapsedSeconds()
+            Worker.StartTimer ResolvedMethod, False
+            DiscardedElapsedS = Worker.ElapsedSeconds()
 
             'A warm-up read that fails is still evidence the host cannot be
             'measured reliably, so it is counted even though its value is
             'discarded either way. A warm-up FALLBACK is not counted: every
             'measured cycle starts and validates a session of its own, so it
             'determines no returned observation
-                If cPM_Work.LastReadStatus <> cPM_ReadOK Then
-                    FailedReads = FailedReads + 1
-                    LastFailure = cPM_Work.LastReadStatus
-                End If
+            If Worker.LastReadStatus <> cPM_ReadOK Then
+                FailedReads = FailedReads + 1
+                LastFailure = Worker.LastReadStatus
+            End If
         Next K
 
 '------------------------------------------------------------------------------
@@ -5574,16 +5870,16 @@ Public Function MeasureOverhead_Samples( _
 
             'Arm a forced start failure before the session opens, so the
             'fallback it produces is the one this cycle is classified on
-                Measure_ArmWorkerStartFault cPM_Work, ResolvedMethod
+            Measure_ArmWorkerStartFault Worker, ResolvedMethod
 
-            cPM_Work.StartTimer ResolvedMethod, False
+            Worker.StartTimer ResolvedMethod, False
 
             'Capture the whole start transaction before anything can overwrite
             'it. ElapsedSeconds resets LastReadStatus on entry, so reading the
             'start status afterwards reports the endpoint's outcome and loses
             'the fallback entirely
-                StartStatus = cPM_Work.LastReadStatus
-                StartedMethod = cPM_Work.ActiveMethodID
+            StartStatus = Worker.LastReadStatus
+            StartedMethod = Worker.ActiveMethodID
 
             If StartStatus = cPM_ReadFallbackToMethod2 Then
 
@@ -5592,8 +5888,8 @@ Public Function MeasureOverhead_Samples( _
                 'cost of the backend that was asked for, so the cycle is
                 'rejected. No endpoint read is taken: there is no workload to
                 'dispatch and a wrong-backend endpoint serves no purpose
-                    RejectedSamples = RejectedSamples + 1
-                    LastFailure = StartStatus
+                RejectedSamples = RejectedSamples + 1
+                LastFailure = StartStatus
 
             ElseIf StartedMethod <> ResolvedMethod Then
 
@@ -5601,31 +5897,30 @@ Public Function MeasureOverhead_Samples( _
                 'binds the requested backend, falls back and says so, or raises.
                 'No cPM_ReadStatus describes this truthfully, so raise rather
                 'than invent a rejection status
-                    Err.Raise ERR_CPM_METHOD_MISMATCH, _
-                              "cPerformanceManager.MeasureOverhead_Samples", _
-                              "Internal invariant violated: StartTimer reported success but " & _
-                              "bound method " & CLng(StartedMethod) & _
-                              " instead of expected method " & CLng(ResolvedMethod) & "."
+                Err.Raise ERR_CPM_METHOD_MISMATCH, PROC_NAME, _
+                    "Internal invariant violated: StartTimer reported success but " & _
+                    "bound method " & CLng(StartedMethod) & _
+                    " instead of expected method " & CLng(ResolvedMethod) & "."
 
             Else
 
                 'Arm a forced endpoint failure only after the session is open,
                 'so the injected fault lands on the measured read
-                    Measure_ArmWorkerEndpointFault cPM_Work, ResolvedMethod
+                Measure_ArmWorkerEndpointFault Worker, ResolvedMethod
 
-                ThisSample = cPM_Work.ElapsedSeconds()
-                EndpointStatus = cPM_Work.LastReadStatus
+                ThisSample = Worker.ElapsedSeconds()
+                EndpointStatus = Worker.LastReadStatus
 
                 'Exclude a failed read rather than storing its zero, which would
                 'otherwise become the minimum and be read as the observed
                 'empty-cycle floor
-                    If EndpointStatus <> cPM_ReadOK Then
-                        FailedReads = FailedReads + 1
-                        LastFailure = EndpointStatus
-                    Else
-                        ValidCount = ValidCount + 1
-                        Samples(ValidCount) = ThisSample
-                    End If
+                If EndpointStatus <> cPM_ReadOK Then
+                    FailedReads = FailedReads + 1
+                    LastFailure = EndpointStatus
+                Else
+                    ValidCount = ValidCount + 1
+                    Samples(ValidCount) = ThisSample
+                End If
 
             End If
         Next K
@@ -5639,10 +5934,9 @@ Public Function MeasureOverhead_Samples( _
             RejectedSamplesOut = RejectedSamples
             m_TestWorkerStartFailures = 0
             m_TestWorkerEndpointFailures = 0
-            Err.Raise ERR_CPM_MEASURE_NO_VALID_SAMPLES, _
-                      "cPerformanceManager.MeasureOverhead_Samples", _
-                      Measure_NoValidSamplesText(Iterations, RejectedSamples, _
-                                                 ResolvedMethod, LastFailure, "cycle")
+            Err.Raise ERR_CPM_MEASURE_NO_VALID_SAMPLES, PROC_NAME, _
+                Measure_NoValidSamplesText(Iterations, RejectedSamples, _
+                ResolvedMethod, LastFailure, "cycle")
         End If
 
     'Trim to the cycles actually obtained
@@ -5666,45 +5960,36 @@ Public Function MeasureOverhead_Samples( _
         MeasureOverhead_Samples = Samples
 
 '------------------------------------------------------------------------------
-' CLEAN UP
+' EXIT PROCEDURE
 '------------------------------------------------------------------------------
     'Release the isolated worker instance
         On Error Resume Next
-        If Not cPM_Work Is Nothing Then cPM_Work.ResetEnvironment
-        Set cPM_Work = Nothing
+        If Not Worker Is Nothing Then Worker.ResetEnvironment
+        Set Worker = Nothing
         On Error GoTo 0
         Exit Function
 
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
 Err_Handler:
-'------------------------------------------------------------------------------
-' CAPTURE ORIGINAL ERROR
-'------------------------------------------------------------------------------
     'Capture the original error before cleanup
         ErrNumber = Err.Number
         ErrSource = Err.Source
         ErrDescription = Err.Description
-
-'------------------------------------------------------------------------------
-' CLEAN UP AFTER FAILURE
-'------------------------------------------------------------------------------
     'Cleanup must be best-effort so that we can preserve the original error
         On Error Resume Next
-        If Not cPM_Work Is Nothing Then cPM_Work.ResetEnvironment
-        Set cPM_Work = Nothing
+        If Not Worker Is Nothing Then Worker.ResetEnvironment
+        Set Worker = Nothing
         On Error GoTo 0
-
     'Disarm on the error path as well, or a forced failure armed for this run
     'leaks into the next one. The optional outputs are deliberately NOT written
     'here: at this point they hold nothing the caller could act on, and
     'publishing zeros would say that nothing failed
         m_TestWorkerStartFailures = 0
         m_TestWorkerEndpointFailures = 0
-
-'------------------------------------------------------------------------------
-' RE-RAISE ORIGINAL ERROR
-'------------------------------------------------------------------------------
-    'Re-raise the original error
-        Err.Raise ErrNumber, ErrSource, ErrDescription
+    'Re-raise the original error with its own source
+        Err.Raise ErrNumber, ErrSource, ErrDescription ' style-ignore: RaiseSource
 
 End Function
 
@@ -5712,8 +5997,8 @@ Public Function Stats_Count( _
     ByRef Samples() As Double) _
     As Long
 '
-'==============================================================================
-'                                 STATS COUNT
+'------------------------------------------------------------------------------
+'                                COUNT SAMPLES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the number of elements in a sample vector, or 0 when uninitialized
@@ -5737,13 +6022,16 @@ Public Function Stats_Count( _
 ' ERROR POLICY
 '   Does not raise errors
 '
+' DEPENDENCIES
+'   None
+'
 ' NOTES
 '   This is the only routine in the statistics set that tolerates an
 '   uninitialized array. All others raise through Stats_RequireSamples
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ROUTINE
@@ -5763,8 +6051,8 @@ Public Function Stats_Min( _
     ByRef Samples() As Double) _
     As Double
 '
-'==============================================================================
-'                                  STATS MIN
+'------------------------------------------------------------------------------
+'                             FIND MINIMUM SAMPLE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the smallest value in a sample vector
@@ -5782,21 +6070,30 @@ Public Function Stats_Min( _
 '   Double
 '     Smallest observed value
 '
+' BEHAVIOR
+'   - Validates the samples through Stats_RequireSamples
+'   - Scans every element and keeps the smallest
+'
 ' ERROR POLICY
 '   Raises on an empty sample vector
 '
 ' DEPENDENCIES
 '   - Stats_RequireSamples
 '
+' NOTES
+'   None
+'
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim i       As Long     'Loop index
-    Dim Lo      As Double   'Running minimum
+    Const PROC_NAME As String = "cPerformanceManager.Stats_Min"
+
+    Dim SampleIndex As Long     'Loop index
+    Dim Lo          As Double   'Running minimum
 
 '------------------------------------------------------------------------------
 ' VALIDATE
@@ -5811,9 +6108,9 @@ Public Function Stats_Min( _
         Lo = Samples(LBound(Samples))
 
     'Retain the smallest observed value
-        For i = LBound(Samples) To UBound(Samples)
-            If Samples(i) < Lo Then Lo = Samples(i)
-        Next i
+        For SampleIndex = LBound(Samples) To UBound(Samples)
+            If Samples(SampleIndex) < Lo Then Lo = Samples(SampleIndex)
+        Next SampleIndex
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -5827,8 +6124,8 @@ Public Function Stats_Max( _
     ByRef Samples() As Double) _
     As Double
 '
-'==============================================================================
-'                                  STATS MAX
+'------------------------------------------------------------------------------
+'                             FIND MAXIMUM SAMPLE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the largest value in a sample vector
@@ -5845,21 +6142,30 @@ Public Function Stats_Max( _
 '   Double
 '     Largest observed value
 '
+' BEHAVIOR
+'   - Validates the samples through Stats_RequireSamples
+'   - Scans every element and keeps the largest
+'
 ' ERROR POLICY
 '   Raises on an empty sample vector
 '
 ' DEPENDENCIES
 '   - Stats_RequireSamples
 '
+' NOTES
+'   None
+'
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim i       As Long     'Loop index
-    Dim Hi      As Double   'Running maximum
+    Const PROC_NAME As String = "cPerformanceManager.Stats_Max"
+
+    Dim SampleIndex As Long     'Loop index
+    Dim Hi          As Double   'Running maximum
 
 '------------------------------------------------------------------------------
 ' VALIDATE
@@ -5874,9 +6180,9 @@ Public Function Stats_Max( _
         Hi = Samples(LBound(Samples))
 
     'Retain the largest observed value
-        For i = LBound(Samples) To UBound(Samples)
-            If Samples(i) > Hi Then Hi = Samples(i)
-        Next i
+        For SampleIndex = LBound(Samples) To UBound(Samples)
+            If Samples(SampleIndex) > Hi Then Hi = Samples(SampleIndex)
+        Next SampleIndex
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -5890,8 +6196,8 @@ Public Function Stats_Mean( _
     ByRef Samples() As Double) _
     As Double
 '
-'==============================================================================
-'                                  STATS MEAN
+'------------------------------------------------------------------------------
+'                             COMPUTE SAMPLE MEAN
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the arithmetic mean of a sample vector
@@ -5908,6 +6214,10 @@ Public Function Stats_Mean( _
 '   Double
 '     Arithmetic mean
 '
+' BEHAVIOR
+'   - Validates the samples through Stats_RequireSamples
+'   - Sums every element and divides by Stats_Count
+'
 ' ERROR POLICY
 '   Raises on an empty sample vector
 '
@@ -5920,13 +6230,15 @@ Public Function Stats_Mean( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim i       As Long     'Loop index
-    Dim Total   As Double   'Accumulated sum
+    Const PROC_NAME As String = "cPerformanceManager.Stats_Mean"
+
+    Dim SampleIndex As Long     'Loop index
+    Dim Total       As Double   'Accumulated sum
 
 '------------------------------------------------------------------------------
 ' VALIDATE
@@ -5938,9 +6250,9 @@ Public Function Stats_Mean( _
 ' ACCUMULATE
 '------------------------------------------------------------------------------
     'Sum every sample
-        For i = LBound(Samples) To UBound(Samples)
-            Total = Total + Samples(i)
-        Next i
+        For SampleIndex = LBound(Samples) To UBound(Samples)
+            Total = Total + Samples(SampleIndex)
+        Next SampleIndex
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -5954,8 +6266,8 @@ Public Function Stats_Median( _
     ByRef Samples() As Double) _
     As Double
 '
-'==============================================================================
-'                                STATS MEDIAN
+'------------------------------------------------------------------------------
+'                            COMPUTE SAMPLE MEDIAN
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the median of a sample vector
@@ -5990,11 +6302,13 @@ Public Function Stats_Median( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.Stats_Median"
+
     Dim Sorted()    As Double   'Sorted working copy
     Dim N           As Long     'Element count
     Dim Mid         As Long     'Central index
@@ -6031,8 +6345,8 @@ Public Function Stats_Percentile( _
     ByVal Percent As Double) _
     As Double
 '
-'==============================================================================
-'                              STATS PERCENTILE
+'------------------------------------------------------------------------------
+'                          COMPUTE SAMPLE PERCENTILE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the nearest-rank percentile of a sample vector
@@ -6072,11 +6386,13 @@ Public Function Stats_Percentile( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.Stats_Percentile"
+
     Dim Sorted()    As Double   'Sorted working copy
     Dim N           As Long     'Element count
     Dim Rank        As Long     'Nearest rank index
@@ -6089,9 +6405,8 @@ Public Function Stats_Percentile( _
 
     'Reject an out-of-range percentile
         If (Percent < 0#) Or (Percent > 100#) Then
-            Err.Raise ERR_CPM_STATS_BAD_PERCENTILE, _
-                      "cPerformanceManager.Stats_Percentile", _
-                      "Percent must be between 0 and 100."
+            Err.Raise ERR_CPM_STATS_BAD_PERCENTILE, PROC_NAME, _
+                "Percent must be between 0 and 100."
         End If
 
 '------------------------------------------------------------------------------
@@ -6123,8 +6438,8 @@ Public Function Stats_StdDev( _
     ByRef Samples() As Double) _
     As Double
 '
-'==============================================================================
-'                                STATS STDDEV
+'------------------------------------------------------------------------------
+'                          COMPUTE STANDARD DEVIATION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the sample standard deviation of a sample vector
@@ -6160,12 +6475,14 @@ Public Function Stats_StdDev( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim i           As Long     'Loop index
+    Const PROC_NAME As String = "cPerformanceManager.Stats_StdDev"
+
+    Dim SampleIndex As Long     'Loop index
     Dim N           As Long     'Element count
     Dim Avg         As Double   'Arithmetic mean
     Dim SumSq       As Double   'Accumulated squared deviations
@@ -6191,10 +6508,10 @@ Public Function Stats_StdDev( _
         Avg = Stats_Mean(Samples)
 
     'Sum the squared deviations from the mean
-        For i = LBound(Samples) To UBound(Samples)
-            Deviation = Samples(i) - Avg
+        For SampleIndex = LBound(Samples) To UBound(Samples)
+            Deviation = Samples(SampleIndex) - Avg
             SumSq = SumSq + (Deviation * Deviation)
-        Next i
+        Next SampleIndex
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -6208,8 +6525,8 @@ Public Function Stats_CoefficientOfVariation( _
     ByRef Samples() As Double) _
     As Double
 '
-'==============================================================================
-'                     STATS COEFFICIENT OF VARIATION
+'------------------------------------------------------------------------------
+'                       COMPUTE COEFFICIENT OF VARIATION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the coefficient of variation: standard deviation divided by mean
@@ -6235,14 +6552,6 @@ Public Function Stats_CoefficientOfVariation( _
 '   - Raises on an empty sample vector
 '   - Raises ERR_CPM_STATS_UNDEFINED_CV when the mean is not strictly positive
 '
-' BEHAVIOURAL CORRECTION IN 1.3.0
-'   Earlier releases returned 0 when the mean was zero. For non-negative timing
-'   data a zero mean means every sample was zero, which is what a run of failed
-'   non-strict reads produces. Returning 0 then made Stats_IsContaminated report
-'   that run as perfectly stable - certifying a failed measurement as clean.
-'
-'   The quantity is undefined here, so the routine now says so.
-'
 ' DEPENDENCIES
 '   - Stats_RequireSamples
 '   - Stats_TryCoefficientOfVariation
@@ -6252,13 +6561,23 @@ Public Function Stats_CoefficientOfVariation( _
 '   CPM_CV_CONTAMINATION_THRESHOLD the result should not be trusted without
 '   re-running on a quieter machine
 '
+' BEHAVIOURAL CORRECTION IN 1.3.0
+'   Earlier releases returned 0 when the mean was zero. For non-negative timing
+'   data a zero mean means every sample was zero, which is what a run of failed
+'   non-strict reads produces. Returning 0 then made Stats_IsContaminated report
+'   that run as perfectly stable - certifying a failed measurement as clean.
+'
+'   The quantity is undefined here, so the routine now says so.
+'
 ' UPDATED
 '   2026-08-16
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.Stats_CoefficientOfVariation"
+
     Dim Cv      As Double   'Computed coefficient of variation
 
 '------------------------------------------------------------------------------
@@ -6272,12 +6591,11 @@ Public Function Stats_CoefficientOfVariation( _
 '------------------------------------------------------------------------------
     'Reject a sample set for which the quantity is not defined
         If Not Stats_TryCoefficientOfVariation(Samples, Cv) Then
-            Err.Raise ERR_CPM_STATS_UNDEFINED_CV, _
-                      "cPerformanceManager.Stats_CoefficientOfVariation", _
-                      "The coefficient of variation is undefined because the sample " & _
-                      "mean is not strictly positive. For timing data this means every " & _
-                      "observation was zero, which usually indicates failed reads " & _
-                      "rather than a fast operation."
+            Err.Raise ERR_CPM_STATS_UNDEFINED_CV, PROC_NAME, _
+                "The coefficient of variation is undefined because the sample " & _
+                "mean is not strictly positive. For timing data this means every " & _
+                "observation was zero, which usually indicates failed reads " & _
+                "rather than a fast operation."
         End If
 
 '------------------------------------------------------------------------------
@@ -6293,8 +6611,8 @@ Public Function Stats_IsContaminated( _
     Optional ByVal CvThreshold As Double = CPM_CV_CONTAMINATION_THRESHOLD) _
     As Boolean
 '
-'==============================================================================
-'                            STATS IS CONTAMINATED
+'------------------------------------------------------------------------------
+'                          CHECK SAMPLE CONTAMINATION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE when a sample vector is too noisy to be trusted
@@ -6327,6 +6645,14 @@ Public Function Stats_IsContaminated( _
 '   - Raises ERR_CPM_STATS_BAD_CV_THRESHOLD on a negative threshold
 '   - Does NOT raise when the coefficient of variation is undefined
 '
+' DEPENDENCIES
+'   - Stats_RequireSamples
+'   - Stats_TryCoefficientOfVariation
+'
+' NOTES
+'   This is a heuristic, not a statistical test. It flags runs worth repeating;
+'   it does not prove a result is wrong
+'
 ' FAIL-SAFE POLICY
 '   This routine deliberately differs from Stats_CoefficientOfVariation. That
 '   function answers a mathematical question and raises when the answer does not
@@ -6337,21 +6663,15 @@ Public Function Stats_IsContaminated( _
 '   Reporting FALSE there would certify a failed measurement as clean, which is
 '   the defect this correction removes.
 '
-' DEPENDENCIES
-'   - Stats_RequireSamples
-'   - Stats_TryCoefficientOfVariation
-'
-' NOTES
-'   This is a heuristic, not a statistical test. It flags runs worth repeating;
-'   it does not prove a result is wrong
-'
 ' UPDATED
 '   2026-08-16
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.Stats_IsContaminated"
+
     Dim Cv      As Double   'Computed coefficient of variation
 
 '------------------------------------------------------------------------------
@@ -6364,9 +6684,8 @@ Public Function Stats_IsContaminated( _
     'sample set as contaminated, since the coefficient of variation is never
     'negative, which is a silently useless answer rather than an error
         If CvThreshold < 0# Then
-            Err.Raise ERR_CPM_STATS_BAD_CV_THRESHOLD, _
-                      "cPerformanceManager.Stats_IsContaminated", _
-                      "CvThreshold cannot be negative."
+            Err.Raise ERR_CPM_STATS_BAD_CV_THRESHOLD, PROC_NAME, _
+                "CvThreshold cannot be negative."
         End If
 
 '------------------------------------------------------------------------------
@@ -6391,8 +6710,8 @@ Public Function Stats_Text( _
     Optional ByVal Caption As String = vbNullString) _
     As String
 '
-'==============================================================================
-'                                 STATS TEXT
+'------------------------------------------------------------------------------
+'                           FORMAT SAMPLE STATISTICS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns a readable multiline summary of a sample vector
@@ -6428,11 +6747,13 @@ Public Function Stats_Text( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.Stats_Text"
+
     Dim S       As String   'Accumulated summary text
     Dim Cv      As Double   'Computed coefficient of variation
 
@@ -6483,7 +6804,7 @@ Public Function Stats_Text( _
     'distinguish "noisy" from "not demonstrably valid at all"
         If Not Stats_TryCoefficientOfVariation(Samples, Cv) Then
             S = S & vbCrLf & "WARNING           : sample validity cannot be established; " & _
-                             "inspect the observations."
+                "inspect the observations."
         ElseIf Cv > CPM_CV_CONTAMINATION_THRESHOLD Then
             S = S & vbCrLf & "WARNING           : high variance; re-run on a quieter machine."
         End If
@@ -6511,8 +6832,8 @@ Private Function Elapsed_ComputeSeconds( _
     ByRef StatusOut As cPM_ReadStatus) _
     As Double
 '
-'==============================================================================
-'                          ELAPSED COMPUTE SECONDS
+'------------------------------------------------------------------------------
+'                           COMPUTE ELAPSED SECONDS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Computes elapsed seconds for an already resolved backend, without writing to
@@ -6533,14 +6854,12 @@ Private Function Elapsed_ComputeSeconds( _
 '   Double
 '     Elapsed seconds, or 0 when the read failed in non-strict mode.
 '
-' CRITICAL INVARIANT
-'   A failed read NEVER enters timestamp arithmetic.
-'
-'   The previous implementation let a failed method-4 read return 0, which then
-'   produced a negative delta and had the 32-bit rollover period added to it -
-'   turning a failure into a large positive duration that passed validation.
-'
-'   Every read is now checked before any subtraction or rollover correction.
+' BEHAVIOR
+'   - Reads the end timestamp of the resolved backend
+'   - Methods 1 to 4 correct a negative delta as one rollover; every method
+'     except 5 then passes the value through Elapsed_Validate
+'   - Returns 0 when a read failed or the value was clamped; EndStampOut is
+'     written only for a valid result
 '
 ' ERROR POLICY
 '   - NEVER raises for a read failure. A failed read is reported through
@@ -6552,6 +6871,28 @@ Private Function Elapsed_ComputeSeconds( _
 '     cPM_ReadElapsedInvalid through StatusOut, like a failed read.
 '   - Never applies rollover correction to a failed read.
 '
+' DEPENDENCIES
+'   - Get_TickCountSeconds
+'   - EnsureTimerResolution1ms / timeGetTime / UInt32ToDouble
+'   - SystemTime_TryReadMs
+'   - QPC_TryReadTick
+'   - RolloverSeconds
+'   - Elapsed_Validate
+'   - m_T1 / m_qpcStart / m_qpcFreq
+'
+' NOTES
+'   Method 5 deliberately skips Elapsed_Validate. QPC is monotonic and method 5
+'   is the default hot path.
+'
+' CRITICAL INVARIANT
+'   A failed read NEVER enters timestamp arithmetic.
+'
+'   The previous implementation let a failed method-4 read return 0, which then
+'   produced a negative delta and had the 32-bit rollover period added to it -
+'   turning a failure into a large positive duration that passed validation.
+'
+'   Every read is now checked before any subtraction or rollover correction.
+'
 ' WHY THE READ POLICY LIVES IN THE CALLER
 '   Strict mode previously raised from here, before StatusOut could be returned.
 '   The public operation had already reset LastReadStatus to OK, so a caller who
@@ -6562,17 +6903,15 @@ Private Function Elapsed_ComputeSeconds( _
 '   surfaces - Err and LastReadStatus - in agreement. StartTimer already works
 '   this way through Start_TryCapture.
 '
-' NOTES
-'   Method 5 deliberately skips Elapsed_Validate. QPC is monotonic and method 5
-'   is the default hot path.
-'
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "cPerformanceManager.Elapsed_ComputeSeconds"
+
     Dim QpcNow      As Currency     'Raw QPC tick for the current read
     Dim EndStamp    As Double       'Raw end timestamp for the current read
     Dim Ms          As Double       'Raw millisecond value for backend 4
@@ -6587,31 +6926,32 @@ Private Function Elapsed_ComputeSeconds( _
 '------------------------------------------------------------------------------
 ' DISPATCH - READ FIRST, ARITHMETIC ONLY AFTER A VALID READ
 '------------------------------------------------------------------------------
-    Select Case ResolvedMethod
+    'Read the resolved backend and compute its elapsed value
+        Select Case ResolvedMethod
 
-        Case cPM_MethodTimer
+            Case cPM_MethodTimer
                 EndStamp = Timer
                 Seconds = EndStamp - m_T1
                 'Correct midnight rollover for Timer()
-                    If Seconds < 0# Then Seconds = Seconds + 86400#
+                If Seconds < 0# Then Seconds = Seconds + 86400#
                 Seconds = Elapsed_Validate(Seconds, StatusOut)
 
-        Case cPM_MethodTickCount
+            Case cPM_MethodTickCount
                 EndStamp = Get_TickCountSeconds()
                 Seconds = EndStamp - m_T1
                 'Correct 32-bit millisecond-counter rollover where applicable
-                    If Seconds < 0# Then Seconds = Seconds + RolloverSeconds(cPM_MethodTickCount)
+                If Seconds < 0# Then Seconds = Seconds + RolloverSeconds(cPM_MethodTickCount)
                 Seconds = Elapsed_Validate(Seconds, StatusOut)
 
-        Case cPM_MethodTimeGetTime
+            Case cPM_MethodTimeGetTime
                 EnsureTimerResolution1ms
                 EndStamp = UInt32ToDouble(timeGetTime()) / 1000#
                 Seconds = EndStamp - m_T1
                 'Correct 32-bit millisecond-counter rollover
-                    If Seconds < 0# Then Seconds = Seconds + RolloverSeconds(cPM_MethodTimeGetTime)
+                If Seconds < 0# Then Seconds = Seconds + RolloverSeconds(cPM_MethodTimeGetTime)
                 Seconds = Elapsed_Validate(Seconds, StatusOut)
 
-        Case cPM_MethodSystemTime
+            Case cPM_MethodSystemTime
                 'Validate the read BEFORE any arithmetic touches it.
                 'The status is returned rather than raised, so the caller can
                 'publish it before deciding whether to fail.
@@ -6623,10 +6963,10 @@ Private Function Elapsed_ComputeSeconds( _
                 EndStamp = Ms / 1000#
                 Seconds = EndStamp - m_T1
                 'Correct 32-bit millisecond-counter rollover
-                    If Seconds < 0# Then Seconds = Seconds + RolloverSeconds(cPM_MethodSystemTime)
+                If Seconds < 0# Then Seconds = Seconds + RolloverSeconds(cPM_MethodSystemTime)
                 Seconds = Elapsed_Validate(Seconds, StatusOut)
 
-        Case cPM_MethodQPC
+            Case cPM_MethodQPC
                 'Validate the read BEFORE any arithmetic touches it.
                 'The status is returned rather than raised, so the caller can
                 'publish it before deciding whether to fail.
@@ -6641,21 +6981,20 @@ Private Function Elapsed_ComputeSeconds( _
                 EndStamp = CDbl(QpcNow)
                 QpcEndOut = QpcNow
 
-        Case cPM_MethodNow
+            Case cPM_MethodNow
                 EndStamp = Now() * 86400#
                 Seconds = EndStamp - m_T1
                 Seconds = Elapsed_Validate(Seconds, StatusOut)
 
-        Case Else
+            Case Else
                 If m_StrictMode Then
-                    Err.Raise ERR_CPM_RESOLVED_METHOD_INVALID, _
-                              "cPerformanceManager.Elapsed_ComputeSeconds", _
-                              "Resolved timer method is invalid."
+                    Err.Raise ERR_CPM_RESOLVED_METHOD_INVALID, PROC_NAME, _
+                        "Resolved timer method is invalid."
                 End If
                 Elapsed_ComputeSeconds = 0#
                 Exit Function
 
-    End Select
+        End Select
 
 '------------------------------------------------------------------------------
 ' PUBLISH ENDPOINT AND RESULT
@@ -6673,37 +7012,18 @@ Private Function Elapsed_ComputeSeconds( _
 
 End Function
 
-
 Private Sub Stats_RequireSamples( _
     ByRef Samples() As Double, _
     ByVal SourceProc As String)
 '
-'==============================================================================
-'                           STATS REQUIRE SAMPLES
+'------------------------------------------------------------------------------
+'                               VALIDATE SAMPLES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Rejects a sample vector that lies outside the supported domain
 '
 ' WHY THIS EXISTS
 '   Every statistics routine needs the same guard, so it lives here once.
-'
-' SUPPORTED DOMAIN
-'   Non-negative timing observations up to CPM_MAX_TIMING_SECONDS (1E+15
-'   seconds, about 31.7 million years).
-'
-'   The bound is what makes every public Stats_* routine safe without special
-'   arithmetic: a sum of n accepted values stays below n * 1E+15, a squared
-'   deviation below 1E+30, and a midpoint below 1E+15, all far from Double
-'   overflow. A larger value used to pass validation and could overflow
-'   Stats_StdDev (#32).
-'
-'   The statistics exist to describe elapsed times, which cannot be negative.
-'   A negative value means the vector is not a timing vector, and every figure
-'   computed from it would then describe something the caller did not intend.
-'
-'   The objection that Stats_Min works perfectly well on negative numbers is
-'   true and beside the point: returning a confident answer over data that
-'   should not have reached the routine is the failure this rejects.
 '
 ' INPUTS
 '   Samples
@@ -6713,7 +7033,12 @@ Private Sub Stats_RequireSamples( _
 '     Name of the calling procedure, used in the raised error source
 '
 ' RETURNS
-'   None
+'   Nothing
+'
+' BEHAVIOR
+'   - Checks the vector size first, then scans every sample once
+'   - Raises on the first sample outside the domain; the error source is
+'     "cPerformanceManager." & SourceProc, so it names the public statistic
 '
 ' ERROR POLICY
 '   - Raises ERR_CPM_STATS_NO_SAMPLES on an empty or uninitialized vector
@@ -6736,15 +7061,33 @@ Private Sub Stats_RequireSamples( _
 '   or an API round-trip. NaN is caught by the self-inequality test; infinity
 '   is caught by the upper bound.
 '
+' SUPPORTED DOMAIN
+'   Non-negative timing observations up to CPM_MAX_TIMING_SECONDS (1E+15
+'   seconds, about 31.7 million years).
+'
+'   The bound is what makes every public Stats_* routine safe without special
+'   arithmetic: a sum of n accepted values stays below n * 1E+15, a squared
+'   deviation below 1E+30, and a midpoint below 1E+15, all far from Double
+'   overflow. A larger value used to pass validation and could overflow
+'   Stats_StdDev (#32).
+'
+'   The statistics exist to describe elapsed times, which cannot be negative.
+'   A negative value means the vector is not a timing vector, and every figure
+'   computed from it would then describe something the caller did not intend.
+'
+'   The objection that Stats_Min works perfectly well on negative numbers is
+'   true and beside the point: returning a confident answer over data that
+'   should not have reached the routine is the failure this rejects.
+'
 ' UPDATED
 '   2026-11-11
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim i       As Long     'Sample index
-    Dim v       As Double   'Sample under inspection
+    Dim SampleIndex       As Long     'Sample index ' style-ignore: ProcName
+    Dim SampleValue       As Double   'Sample under inspection
 
 '------------------------------------------------------------------------------
 ' VALIDATE SIZE
@@ -6752,42 +7095,42 @@ Private Sub Stats_RequireSamples( _
     'Reject an empty or uninitialized sample vector
         If Stats_Count(Samples) < 1 Then
             Err.Raise ERR_CPM_STATS_NO_SAMPLES, _
-                      "cPerformanceManager." & SourceProc, _
-                      "Statistics require at least one sample."
+                "cPerformanceManager." & SourceProc, _
+                "Statistics require at least one sample."
         End If
 
 '------------------------------------------------------------------------------
 ' VALIDATE DOMAIN
 '------------------------------------------------------------------------------
     'Reject anything that is not a finite, non-negative timing observation
-        For i = LBound(Samples) To UBound(Samples)
-            v = Samples(i)
+        For SampleIndex = LBound(Samples) To UBound(Samples)
+            SampleValue = Samples(SampleIndex)
 
             'NaN is the only value that is not equal to itself
-                If v <> v Then
-                    Err.Raise ERR_CPM_STATS_OUT_OF_DOMAIN, _
-                              "cPerformanceManager." & SourceProc, _
-                              "Sample " & CStr(i) & " is not a number. Statistics " & _
-                              "accept finite, non-negative timing observations."
-                End If
+            If SampleValue <> SampleValue Then
+                Err.Raise ERR_CPM_STATS_OUT_OF_DOMAIN, _
+                    "cPerformanceManager." & SourceProc, _
+                    "Sample " & CStr(SampleIndex) & " is not a number. Statistics " & _
+                    "accept finite, non-negative timing observations."
+            End If
 
             'A negative elapsed time is not a timing observation
-                If v < 0# Then
-                    Err.Raise ERR_CPM_STATS_OUT_OF_DOMAIN, _
-                              "cPerformanceManager." & SourceProc, _
-                              "Sample " & CStr(i) & " is negative (" & CStr(v) & "). " & _
-                              "Statistics accept finite, non-negative timing observations."
-                End If
+            If SampleValue < 0# Then
+                Err.Raise ERR_CPM_STATS_OUT_OF_DOMAIN, _
+                    "cPerformanceManager." & SourceProc, _
+                    "Sample " & CStr(SampleIndex) & " is negative (" & CStr(SampleValue) & "). " & _
+                    "Statistics accept finite, non-negative timing observations."
+            End If
 
             'Above the supported timing magnitude (this also rejects infinity)
-                If v > CPM_MAX_TIMING_SECONDS Then
-                    Err.Raise ERR_CPM_STATS_OUT_OF_DOMAIN, _
-                              "cPerformanceManager." & SourceProc, _
-                              "Sample " & CStr(i) & " (" & CStr(v) & ") exceeds the " & _
-                              "supported maximum of 1E+15 seconds. Statistics accept " & _
-                              "non-negative timing observations up to that bound."
-                End If
-        Next i
+            If SampleValue > CPM_MAX_TIMING_SECONDS Then
+                Err.Raise ERR_CPM_STATS_OUT_OF_DOMAIN, _
+                    "cPerformanceManager." & SourceProc, _
+                    "Sample " & CStr(SampleIndex) & " (" & CStr(SampleValue) & ") exceeds the " & _
+                    "supported maximum of 1E+15 seconds. Statistics accept " & _
+                    "non-negative timing observations up to that bound."
+            End If
+        Next SampleIndex
 
 End Sub
 
@@ -6796,8 +7139,8 @@ Private Function Stats_TryCoefficientOfVariation( _
     ByRef CvOut As Double) _
     As Boolean
 '
-'==============================================================================
-'                  STATS TRY COEFFICIENT OF VARIATION
+'------------------------------------------------------------------------------
+'                     TRY COMPUTE COEFFICIENT OF VARIATION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Computes the coefficient of variation and reports whether it is defined
@@ -6840,7 +7183,7 @@ Private Function Stats_TryCoefficientOfVariation( _
 '
 ' UPDATED
 '   2026-08-16
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
@@ -6875,8 +7218,8 @@ Private Function Stats_SortedCopy( _
     ByRef Samples() As Double) _
     As Double()
 '
-'==============================================================================
-'                              STATS SORTED COPY
+'------------------------------------------------------------------------------
+'                            COPY AND SORT SAMPLES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns an ascending-sorted 1-based copy of a sample vector
@@ -6909,14 +7252,14 @@ Private Function Stats_SortedCopy( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim Copy()  As Double   'Working copy
-    Dim i       As Long     'Source index
-    Dim N       As Long     'Element count
+    Dim Copy()      As Double   'Working copy
+    Dim SampleIndex As Long     'Source index
+    Dim N           As Long     'Element count
 
 '------------------------------------------------------------------------------
 ' COPY
@@ -6925,9 +7268,9 @@ Private Function Stats_SortedCopy( _
         N = UBound(Samples) - LBound(Samples) + 1
         ReDim Copy(1 To N)
 
-        For i = 1 To N
-            Copy(i) = Samples(LBound(Samples) + i - 1)
-        Next i
+        For SampleIndex = 1 To N
+            Copy(SampleIndex) = Samples(LBound(Samples) + SampleIndex - 1)
+        Next SampleIndex
 
 '------------------------------------------------------------------------------
 ' SORT
@@ -6950,8 +7293,8 @@ Private Sub Stats_QuickSort( _
     ByVal FirstIdx As Long, _
     ByVal LastIdx As Long)
 '
-'==============================================================================
-'                              STATS QUICKSORT
+'------------------------------------------------------------------------------
+'                            SORT SAMPLES IN PLACE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Sorts a Double array ascending, in place, between the supplied bounds
@@ -6972,7 +7315,7 @@ Private Sub Stats_QuickSort( _
 '     Upper bound of the partition
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   - Partitions around the middle element
@@ -6981,44 +7324,49 @@ Private Sub Stats_QuickSort( _
 ' ERROR POLICY
 '   Raises errors normally
 '
+' DEPENDENCIES
+'   None
+'
 ' NOTES
 '   Recursion depth stays near log2(N), so even a million samples reaches only
 '   about twenty frames
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim i       As Long     'Ascending scan index
-    Dim j       As Long     'Descending scan index
-    Dim Pivot   As Double   'Partition pivot value
-    Dim Swap    As Double   'Temporary used during exchange
+    Const PROC_NAME As String = "cPerformanceManager.Stats_QuickSort"
+
+    Dim LowIndex    As Long     'Ascending scan index
+    Dim HighIndex   As Long     'Descending scan index
+    Dim Pivot       As Double   'Partition pivot value
+    Dim Swap        As Double   'Temporary used during exchange
 
 '------------------------------------------------------------------------------
 ' PARTITION
 '------------------------------------------------------------------------------
     'Seed the scan indices and pivot
-        i = FirstIdx
-        j = LastIdx
+        LowIndex = FirstIdx
+        HighIndex = LastIdx
         Pivot = A((FirstIdx + LastIdx) \ 2)
 
     'Exchange out-of-place pairs until the scans cross
-        Do While i <= j
-            Do While A(i) < Pivot
-                i = i + 1
+        Do While LowIndex <= HighIndex
+            Do While A(LowIndex) < Pivot
+                LowIndex = LowIndex + 1
             Loop
-            Do While A(j) > Pivot
-                j = j - 1
+            Do While A(HighIndex) > Pivot
+                HighIndex = HighIndex - 1
             Loop
-            If i <= j Then
-                Swap = A(i)
-                A(i) = A(j)
-                A(j) = Swap
-                i = i + 1
-                j = j - 1
+            If LowIndex <= HighIndex Then
+                Swap = A(LowIndex)
+                A(LowIndex) = A(HighIndex)
+                A(HighIndex) = Swap
+                LowIndex = LowIndex + 1
+                HighIndex = HighIndex - 1
             End If
         Loop
 
@@ -7026,20 +7374,21 @@ Private Sub Stats_QuickSort( _
 ' RECURSE
 '------------------------------------------------------------------------------
     'Sort the lower partition
-        If FirstIdx < j Then
-            Stats_QuickSort A, FirstIdx, j
+        If FirstIdx < HighIndex Then
+            Stats_QuickSort A, FirstIdx, HighIndex
         End If
     'Sort the upper partition
-        If i < LastIdx Then
-            Stats_QuickSort A, i, LastIdx
+        If LowIndex < LastIdx Then
+            Stats_QuickSort A, LowIndex, LastIdx
         End If
 
 End Sub
 
 Public Property Get LastReadStatus() As cPM_ReadStatus
+
 '
-'==============================================================================
-'                              LAST READ STATUS
+'------------------------------------------------------------------------------
+'                           RETURN LAST READ STATUS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the outcome of the most recent timing read and elapsed validation.
@@ -7078,7 +7427,7 @@ Public Property Get LastReadStatus() As cPM_ReadStatus
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -7088,13 +7437,12 @@ Public Property Get LastReadStatus() As cPM_ReadStatus
 
 End Property
 
-
 Private Function Read_StatusToErrorNumber( _
     ByVal Status As cPM_ReadStatus) _
     As Long
 '
-'==============================================================================
-'                        READ STATUS TO ERROR NUMBER
+'------------------------------------------------------------------------------
+'                       MAP READ STATUS TO ERROR NUMBER
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Maps a read status onto the error number raised for it in strict mode.
@@ -7114,7 +7462,7 @@ Private Function Read_StatusToErrorNumber( _
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' MAP
@@ -7135,29 +7483,43 @@ Private Function Read_StatusToErrorNumber( _
 
 End Function
 
-
 Private Function Read_StatusToText( _
     ByVal Status As cPM_ReadStatus) _
     As String
 '
-'==============================================================================
-'                            READ STATUS TO TEXT
+'------------------------------------------------------------------------------
+'                             DESCRIBE READ STATUS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns a human-readable description of a read status, for error messages.
 '
+' WHY THIS EXISTS
+'   Error messages that report a failed read need the same wording for each
+'   status, so the mapping lives here once.
+'
 ' INPUTS
-'   Status - the read status to describe
+'   Status
+'     The read status to describe
 '
 ' RETURNS
 '   String - a readable description
 '
+' BEHAVIOR
+'   - Maps each known cPM_ReadStatus value to a fixed sentence
+'   - Any other value maps to a generic read-failure sentence
+'
 ' ERROR POLICY
 '   Does not raise.
 '
+' DEPENDENCIES
+'   - cPM_ReadStatus enumeration
+'
+' NOTES
+'   None
+'
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' MAP
@@ -7176,20 +7538,19 @@ Private Function Read_StatusToText( _
                 Read_StatusToText = "The requested backend was unreadable; method 2 was bound."
             Case cPM_ReadElapsedInvalid
                 Read_StatusToText = "Elapsed time was negative after rollover correction; " & _
-                                    "the timing source moved backwards."
+                    "the timing source moved backwards."
             Case Else
                 Read_StatusToText = "The timing read failed."
         End Select
 
 End Function
 
-
 Private Sub Measure_ArmWorkerStartFault( _
     ByRef WorkerInstance As cPerformanceManager, _
     ByVal ExpectedMethod As cPM_TimerMethod)
 '
-'==============================================================================
-'                       MEASURE ARM WORKER START FAULT
+'------------------------------------------------------------------------------
+'                            ARM WORKER START FAULT
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Arms one forced native read failure on the worker's next start capture, if
@@ -7211,7 +7572,7 @@ Private Sub Measure_ArmWorkerStartFault( _
 '     The backend the cycle intends to bind, which selects the fault
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   Consumes one armed start failure and forwards it to the matching low-level
@@ -7229,7 +7590,7 @@ Private Sub Measure_ArmWorkerStartFault( _
 '
 ' UPDATED
 '   2026-08-30
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ROUTINE
@@ -7242,7 +7603,7 @@ Private Sub Measure_ArmWorkerStartFault( _
         m_TestWorkerStartFailures = m_TestWorkerStartFailures - 1
 
     'Select the fault the requested backend can actually suffer
-        Select Case ExpectedMethod
+        Select Case ExpectedMethod ' style-ignore: CaseElse
             Case cPM_MethodQPC
                 WorkerInstance.Test_ForceNextQPCReadFailure
             Case cPM_MethodSystemTime
@@ -7251,13 +7612,12 @@ Private Sub Measure_ArmWorkerStartFault( _
 
 End Sub
 
-
 Private Sub Measure_ArmWorkerEndpointFault( _
     ByRef WorkerInstance As cPerformanceManager, _
     ByVal ExpectedMethod As cPM_TimerMethod)
 '
-'==============================================================================
-'                      MEASURE ARM WORKER ENDPOINT FAULT
+'------------------------------------------------------------------------------
+'                          ARM WORKER ENDPOINT FAULT
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Arms one forced native read failure on the worker's next endpoint read, if
@@ -7275,7 +7635,7 @@ Private Sub Measure_ArmWorkerEndpointFault( _
 '     The backend bound by this cycle, which selects the fault
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   Consumes one armed endpoint failure and forwards it to the matching
@@ -7292,7 +7652,7 @@ Private Sub Measure_ArmWorkerEndpointFault( _
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ROUTINE
@@ -7304,7 +7664,7 @@ Private Sub Measure_ArmWorkerEndpointFault( _
         m_TestWorkerEndpointFailures = m_TestWorkerEndpointFailures - 1
 
     'Select the fault the bound backend can actually suffer
-        Select Case ExpectedMethod
+        Select Case ExpectedMethod ' style-ignore: CaseElse
             Case cPM_MethodQPC
                 WorkerInstance.Test_ForceNextQPCReadFailure
             Case cPM_MethodSystemTime
@@ -7312,7 +7672,6 @@ Private Sub Measure_ArmWorkerEndpointFault( _
         End Select
 
 End Sub
-
 
 Private Function Measure_NoValidSamplesText( _
     ByVal Iterations As Long, _
@@ -7322,8 +7681,8 @@ Private Function Measure_NoValidSamplesText( _
     Optional ByVal UnitNoun As String = "iteration") _
     As String
 '
-'==============================================================================
-'                       MEASURE NO VALID SAMPLES TEXT
+'------------------------------------------------------------------------------
+'                        DESCRIBE MISSING VALID SAMPLES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Builds the description for ERR_CPM_MEASURE_NO_VALID_SAMPLES, naming the
@@ -7359,6 +7718,10 @@ Private Function Measure_NoValidSamplesText( _
 ' ERROR POLICY
 '   Does not raise
 '
+' DEPENDENCIES
+'   - MethodName
+'   - Read_StatusToText
+'
 ' NOTES
 '   The error number is unchanged. At the aggregate level it remains accurate:
 '   there is no valid requested-backend sample to return. Only the explanation
@@ -7366,7 +7729,7 @@ Private Function Measure_NoValidSamplesText( _
 '
 ' UPDATED
 '   2026-08-30
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ROUTINE
@@ -7401,14 +7764,13 @@ Private Function Measure_NoValidSamplesText( _
 
 End Function
 
-
 Private Function Measure_BuildQualifiedTarget( _
     ByVal WorkbookName As String, _
     ByVal ProcedureName As String) _
     As String
 '
-'==============================================================================
-'                      MEASURE BUILD QUALIFIED TARGET
+'------------------------------------------------------------------------------
+'                          BUILD QUALIFIED RUN TARGET
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Builds the string Application.Run should be given, from an explicit
@@ -7465,7 +7827,7 @@ Private Function Measure_BuildQualifiedTarget( _
 '
 ' UPDATED
 '   2026-08-27
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
@@ -7483,7 +7845,7 @@ Private Function Measure_BuildQualifiedTarget( _
 ' ROUTINE
 '------------------------------------------------------------------------------
     'An explicit qualification always wins; the caller owns its own quoting
-        If InStr(1, NormalizedName, "!") > 0 Then
+        If InStr(1, NormalizedName, "!", vbBinaryCompare) > 0 Then
             Measure_BuildQualifiedTarget = NormalizedName
             Exit Function
         End If
@@ -7496,13 +7858,12 @@ Private Function Measure_BuildQualifiedTarget( _
 
 End Function
 
-
 Private Function Measure_QualifyProcedureName( _
     ByVal ProcedureName As String) _
     As String
 '
-'==============================================================================
-'                      MEASURE QUALIFY PROCEDURE NAME
+'------------------------------------------------------------------------------
+'                            QUALIFY PROCEDURE NAME
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns a workbook-qualified name for Application.Run
@@ -7538,7 +7899,7 @@ Private Function Measure_QualifyProcedureName( _
 '
 ' UPDATED
 '   2026-08-27
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ROUTINE
@@ -7554,8 +7915,8 @@ Friend Function Test_QualifyProcedureNameFor( _
     ByVal ProcedureName As String) _
     As String
 '
-'==============================================================================
-'                     TEST QUALIFY PROCEDURE NAME FOR
+'------------------------------------------------------------------------------
+'                      QUALIFY PROCEDURE NAME FOR A TEST
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies the qualification rule to a caller-supplied workbook name
@@ -7592,7 +7953,7 @@ Friend Function Test_QualifyProcedureNameFor( _
 '
 ' UPDATED
 '   2026-08-27
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Expose the rule for inspection with an arbitrary workbook name
         Test_QualifyProcedureNameFor = _
@@ -7600,11 +7961,11 @@ Friend Function Test_QualifyProcedureNameFor( _
 
 End Function
 
-
 Friend Sub Test_ForceNextNegativeElapsed()
+
 '
-'==============================================================================
-'                      TEST FORCE NEXT NEGATIVE ELAPSED
+'------------------------------------------------------------------------------
+'                         FORCE NEXT NEGATIVE ELAPSED
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Arms a ONE-SHOT forced backward-clock condition on the next validated
@@ -7621,7 +7982,7 @@ Friend Sub Test_ForceNextNegativeElapsed()
 '   None.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   The next call to Elapsed_Validate treats its input as negative, and clears
@@ -7629,6 +7990,9 @@ Friend Sub Test_ForceNextNegativeElapsed()
 '
 ' ERROR POLICY
 '   Does not raise.
+'
+' DEPENDENCIES
+'   - m_TestForceNextNegativeElapsed
 '
 ' NOTES
 '   Method 5 does not call Elapsed_Validate, so this seam has no effect on a QPC
@@ -7638,7 +8002,7 @@ Friend Sub Test_ForceNextNegativeElapsed()
 '
 ' UPDATED
 '   2026-08-16
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Arm a single forced backward-clock condition
         m_TestForceNextNegativeElapsed = True
@@ -7648,8 +8012,8 @@ End Sub
 Friend Sub Test_ForceWorkerReadFailures( _
     ByVal FailureCount As Long)
 '
-'==============================================================================
-'                     TEST FORCE WORKER READ FAILURES
+'------------------------------------------------------------------------------
+'                          FORCE WORKER READ FAILURES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Arms a number of forced read failures inside the isolated worker instance
@@ -7668,7 +8032,7 @@ Friend Sub Test_ForceWorkerReadFailures( _
 '     Number of measured reads to fail. Negative values are treated as zero
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   RETAINED AS A COMPATIBILITY ALIAS for Test_ForceWorkerEndpointReadFailures.
@@ -7683,13 +8047,16 @@ Friend Sub Test_ForceWorkerReadFailures( _
 ' ERROR POLICY
 '   Does not raise
 '
+' DEPENDENCIES
+'   - m_TestWorkerEndpointFailures
+'
 ' NOTES
 '   Warm-up iterations are not affected, so a forced failure lands on a measured
 '   sample rather than a discarded one
 '
 ' UPDATED
 '   2026-08-16
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Arm the requested number of forced worker endpoint read failures
         If FailureCount < 0 Then FailureCount = 0
@@ -7697,12 +8064,11 @@ Friend Sub Test_ForceWorkerReadFailures( _
 
 End Sub
 
-
 Friend Sub Test_ForceWorkerStartReadFailures( _
     ByVal FailureCount As Long)
 '
-'==============================================================================
-'                    TEST FORCE WORKER START READ FAILURES
+'------------------------------------------------------------------------------
+'                       FORCE WORKER START READ FAILURES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Arms forced native read failures on the START capture of the next measured
@@ -7724,7 +8090,7 @@ Friend Sub Test_ForceWorkerStartReadFailures( _
 '     as zero
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   Each armed count is consumed by one measured cycle, before StartTimer. The
@@ -7734,6 +8100,9 @@ Friend Sub Test_ForceWorkerStartReadFailures( _
 '
 ' ERROR POLICY
 '   Does not raise
+'
+' DEPENDENCIES
+'   - m_TestWorkerStartFailures
 '
 ' NOTES
 '   Warm-up cycles are not affected, so a forced failure lands on a measured
@@ -7745,7 +8114,7 @@ Friend Sub Test_ForceWorkerStartReadFailures( _
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Arm the requested number of forced worker start read failures
         If FailureCount < 0 Then FailureCount = 0
@@ -7753,12 +8122,11 @@ Friend Sub Test_ForceWorkerStartReadFailures( _
 
 End Sub
 
-
 Friend Sub Test_ForceWorkerEndpointReadFailures( _
     ByVal FailureCount As Long)
 '
-'==============================================================================
-'                  TEST FORCE WORKER ENDPOINT READ FAILURES
+'------------------------------------------------------------------------------
+'                     FORCE WORKER ENDPOINT READ FAILURES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Arms forced native read failures on the ENDPOINT read of the next measured
@@ -7775,7 +8143,7 @@ Friend Sub Test_ForceWorkerEndpointReadFailures( _
 '     as zero
 '
 ' RETURNS
-'   None
+'   Nothing
 '
 ' BEHAVIOR
 '   Each armed count is consumed by one measured cycle, before ElapsedSeconds:
@@ -7786,6 +8154,9 @@ Friend Sub Test_ForceWorkerEndpointReadFailures( _
 ' ERROR POLICY
 '   Does not raise
 '
+' DEPENDENCIES
+'   - m_TestWorkerEndpointFailures
+'
 ' NOTES
 '   Test_ForceWorkerReadFailures is retained as a compatibility alias for this
 '   seam, since the endpoint read is the only thing it could ever reach
@@ -7795,7 +8166,7 @@ Friend Sub Test_ForceWorkerEndpointReadFailures( _
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Arm the requested number of forced worker endpoint read failures
         If FailureCount < 0 Then FailureCount = 0
@@ -7804,9 +8175,10 @@ Friend Sub Test_ForceWorkerEndpointReadFailures( _
 End Sub
 
 Friend Sub Test_ForceNextQPCReadFailure()
+
 '
-'==============================================================================
-'                       TEST FORCE NEXT QPC READ FAILURE
+'------------------------------------------------------------------------------
+'                         FORCE NEXT QPC READ FAILURE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Arms a ONE-SHOT forced failure of the next QueryPerformanceCounter read.
@@ -7824,13 +8196,16 @@ Friend Sub Test_ForceNextQPCReadFailure()
 '   None.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   The next call to QPC_TryReadTick returns FALSE and clears the flag.
 '
 ' ERROR POLICY
 '   Does not raise.
+'
+' DEPENDENCIES
+'   - m_TestFailNextQpcRead
 '
 ' NOTES
 '   The flag is deliberately ONE-SHOT and self-clearing. A sticky flag would
@@ -7842,18 +8217,18 @@ Friend Sub Test_ForceNextQPCReadFailure()
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Arm a single forced QPC read failure
         m_TestFailNextQpcRead = True
 
 End Sub
 
-
 Friend Sub Test_ForceNextAlignmentTimeout()
+
 '
-'==============================================================================
-'                     TEST FORCE NEXT ALIGNMENT TIMEOUT
+'------------------------------------------------------------------------------
+'                         FORCE NEXT ALIGNMENT TIMEOUT
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Arms a ONE-SHOT forced exhaustion of the next next-tick alignment spin guard.
@@ -7868,7 +8243,7 @@ Friend Sub Test_ForceNextAlignmentTimeout()
 '   None.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   The next aligned-start helper to run takes its spin-guard-exhausted path
@@ -7877,24 +8252,27 @@ Friend Sub Test_ForceNextAlignmentTimeout()
 ' ERROR POLICY
 '   Does not raise.
 '
+' DEPENDENCIES
+'   - m_TestForceNextAlignTimeout
+'
 ' NOTES
 '   One-shot and self-clearing, like the other read seams. Declared Friend, so
 '   it is reachable from the regression suite but invisible outside the project.
 '
 ' UPDATED
 '   2026-11-03
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Arm a single forced alignment timeout
         m_TestForceNextAlignTimeout = True
 
 End Sub
 
-
 Friend Sub Test_ForceNextAlignmentLoopReadFailure()
+
 '
-'==============================================================================
-'                TEST FORCE NEXT ALIGNMENT LOOP READ FAILURE
+'------------------------------------------------------------------------------
+'                    FORCE NEXT ALIGNMENT LOOP READ FAILURE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Arms a ONE-SHOT forced failure of the first read inside the next QPC or
@@ -7909,7 +8287,7 @@ Friend Sub Test_ForceNextAlignmentLoopReadFailure()
 '   None.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   The next QPC or method-4 aligned helper consumes the flag after its
@@ -7919,24 +8297,27 @@ Friend Sub Test_ForceNextAlignmentLoopReadFailure()
 ' ERROR POLICY
 '   Does not raise.
 '
+' DEPENDENCIES
+'   - m_TestForceNextAlignLoopReadFailure
+'
 ' NOTES
 '   One-shot and self-clearing, like the other read seams. Declared Friend, so
 '   it is reachable from the regression suite but invisible outside the project.
 '
 ' UPDATED
 '   2026-11-11
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Arm a single forced alignment-loop read failure
         m_TestForceNextAlignLoopReadFailure = True
 
 End Sub
 
-
 Friend Property Get Test_TimerPeriodHeld() As Boolean
+
 '
-'==============================================================================
-'                          TEST TIMER PERIOD HELD
+'------------------------------------------------------------------------------
+'                           REPORT TIMER PERIOD HELD
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Reports whether this instance currently holds the 1 ms multimedia timer
@@ -7947,26 +8328,32 @@ Friend Property Get Test_TimerPeriodHeld() As Boolean
 '   regression suite needs to see it to prove that a failed start releases
 '   only what it acquired, and that ResetEnvironment stays balanced (#31).
 '
+' INPUTS
+'   None.
+'
 ' RETURNS
 '   TRUE while the request is held.
+'
+' ERROR POLICY
+'   Does not raise.
 '
 ' NOTES
 '   Declared Friend: test-only, invisible outside the project.
 '
 ' UPDATED
 '   2026-11-03
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Report the instance's ownership flag
         Test_TimerPeriodHeld = m_TimePeriodOn
 
 End Property
 
-
 Friend Sub Test_ForceNextSystemTimeReadFailure()
+
 '
-'==============================================================================
-'                  TEST FORCE NEXT SYSTEM TIME READ FAILURE
+'------------------------------------------------------------------------------
+'                     FORCE NEXT SYSTEM TIME READ FAILURE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Arms a ONE-SHOT forced failure of the next timeGetSystemTime read.
@@ -7980,7 +8367,7 @@ Friend Sub Test_ForceNextSystemTimeReadFailure()
 '   None.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   The next call to SystemTime_TryReadMs returns FALSE with
@@ -7989,23 +8376,26 @@ Friend Sub Test_ForceNextSystemTimeReadFailure()
 ' ERROR POLICY
 '   Does not raise.
 '
+' DEPENDENCIES
+'   - m_TestFailNextSystemTimeRead
+'
 ' NOTES
 '   One-shot and self-clearing, for the same reasons as the QPC seam.
 '
 ' UPDATED
 '   2026-08-15
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Arm a single forced timeGetSystemTime read failure
         m_TestFailNextSystemTimeRead = True
 
 End Sub
 
-
 Friend Sub Test_ForceNextSystemTimeFormatInvalid()
+
 '
-'==============================================================================
-'              TEST FORCE NEXT SYSTEM TIME FORMAT INVALID
+'------------------------------------------------------------------------------
+'                     FORCE NEXT SYSTEM TIME FORMAT FAULT
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Arms a ONE-SHOT forced wrong-format result from the next timeGetSystemTime
@@ -8023,7 +8413,7 @@ Friend Sub Test_ForceNextSystemTimeFormatInvalid()
 '   None.
 '
 ' RETURNS
-'   None.
+'   Nothing
 '
 ' BEHAVIOR
 '   The next call to SystemTime_TryReadMs returns FALSE with
@@ -8031,6 +8421,9 @@ Friend Sub Test_ForceNextSystemTimeFormatInvalid()
 '
 ' ERROR POLICY
 '   Does not raise.
+'
+' DEPENDENCIES
+'   - m_TestForceNextSystemTimeFormatInvalid
 '
 ' NOTES
 '   One-shot and self-clearing, for the same reasons as the other seams: a
@@ -8042,7 +8435,7 @@ Friend Sub Test_ForceNextSystemTimeFormatInvalid()
 '
 ' UPDATED
 '   2026-08-16
-'==============================================================================
+'------------------------------------------------------------------------------
 
     'Arm a single forced wrong-format result
         m_TestForceNextSystemTimeFormatInvalid = True
@@ -8050,9 +8443,10 @@ Friend Sub Test_ForceNextSystemTimeFormatInvalid()
 End Sub
 
 Public Property Get TW_CalculationExempted() As Boolean
+
 '
-'==============================================================================
-'                          TW CALCULATION EXEMPTED
+'------------------------------------------------------------------------------
+'                         REPORT CALCULATION EXEMPTION
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE when Calculation control could not be honoured on this host and
@@ -8092,7 +8486,7 @@ Public Property Get TW_CalculationExempted() As Boolean
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' ASSIGN RESULT
