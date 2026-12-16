@@ -151,6 +151,14 @@ Use only the categories needed by a release.
   sections are marked. No public name, signature, error number, source or
   message changes; `cPM_Report_WriteToRange` now releases its output range
   before it returns (#228).
+- `cPerformanceManager` follows the VBA house style: the class header and every
+  procedure header hold the standard documentation fields, procedure titles are
+  centred, each error source is a `PROC_NAME` constant, and indentation,
+  declarations and section banners are regular. A few local variables were
+  renamed inside their own procedures. No public name, signature, error
+  number, error source or message changes; `Measure_BuildQualifiedTarget` now
+  passes `vbBinaryCompare` to `InStr`, which is the default it already used
+  (#228).
 - `tools/release_provenance.py` 3.3.0 reads its required and optional files
   from `tools/source-roles.json`, checks that manifest against the release tag
   like the sources it names, and records its digest and the source-inventory
