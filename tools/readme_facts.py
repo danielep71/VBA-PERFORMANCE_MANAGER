@@ -9,8 +9,9 @@ A rendered block sits between two markers in README.md:
 Two kinds of fact are kept apart:
 
 - Derived facts come from the current source and change with it: the version
-  in VERSION, the number of regression cases the test module invokes, and the
-  static gate's checks listed in tools/gate_checks.py.
+  in VERSION, the number of regression cases the test module invokes, the
+  static gate's checks listed in tools/gate_checks.py, and the public API,
+  module procedures and named values of tools/source_inventory.py (#42).
 - Certified facts are a published tag's Excel evidence: the commit, Excel build,
   bitness, cases, assertions, failures, workbook and manifest digests. They come
   only from tools/certified-evidence.json, one record per tag, which this tool
@@ -23,6 +24,11 @@ Blocks:
   the regression badge is the latest certified record, and says which tag.
 - ``source-cases``: the case count of the regression module in the source.
 - ``static-checks``: the gate's check count and numbered list.
+- ``api-surface``: the facade class's public member counts.
+- ``module-surface``: each shipped standard module's Public procedures by
+  exposure (supported, internal, test).
+- ``error-values``: the public enums, their value counts and the total of
+  named error values.
 - ``evidence:vX.Y.Z``: a tag's certified evidence table.
 - ``summary:vX.Y.Z``: a tag's one-sentence certification summary.
 
@@ -41,21 +47,22 @@ import sys
 import textwrap
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from gate_checks import CHECKS
+from source_inventory import build as build_inventory
+from source_inventory import load_manifest
+from vba_inventory import INVOKED_CASE, ROLES, TEST_MODULE, tracked_vba
 
 ROOT = Path(__file__).resolve().parent.parent
 README = "README.md"
 EVIDENCE = "tools/certified-evidence.json"
-TEST_MODULE = "test/M_cPM_Test.bas"
 REPO_URL = "https://github.com/danielep71/VBA-PERFORMANCE_MANAGER"
 CHECK = "README facts match their sources"
 
 MARKER = re.compile(r"^<!-- (/?)facts:([a-z0-9-]+(?::v\d+\.\d+\.\d+)?) -->[ \t]*$", re.M)
 VERSION_TEXT = re.compile(r"\d+\.\d+\.\d+")
-INVOKED_CASE = re.compile(r"^\s+(Test_[A-Za-z_0-9]+)\s*$", re.M)
 TAG = re.compile(r"v\d+\.\d+\.\d+")
 SHA1 = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -78,6 +85,7 @@ class Facts:
     cases: int
     checks: tuple[tuple[str, str], ...]
     releases: tuple[dict[str, Any], ...]
+    inventory: dict[str, Any]
 
 
 # --------------------------------------------------------------------------- #
@@ -153,9 +161,24 @@ def load_facts(root: Path) -> tuple[Facts | None, list[str]]:
     except (OSError, json.JSONDecodeError) as exc:
         return None, problems + [f"{EVIDENCE}: unreadable: {exc}"]
     problems += certified_problems(data)
+    # Any inventory problem can leave a count wrong (an enum value it cannot
+    # evaluate is left out, an unclassified procedure has no exposure), so the
+    # blocks are rendered only from an inventory that builds cleanly. Check 14
+    # reports the same problems.
+    try:
+        inventory, found = build_inventory(root, tracked_vba(root), load_manifest(root))
+    except (RuntimeError, OSError) as exc:
+        inventory, found = {}, [f"{exc}"]
+    if found or not inventory:
+        problems += [f"source inventory: {p}" for p in found or ["could not be built"]]
+    elif not any(c["component"] == ROLES["class"] for c in inventory["class_api"]):
+        problems.append(f"source inventory: no public API for {ROLES['class']}")
+    problems += [f"{README}: public enum {enum['name']} has no purpose in tools/readme_facts.py "
+                 "(ENUM_PURPOSE)" for enum in inventory.get("enums", [])
+                 if enum["name"] not in ENUM_PURPOSE]
     if problems:
         return None, problems
-    return Facts(version, cases, CHECKS, tuple(data["releases"])), []
+    return Facts(version, cases, CHECKS, tuple(data["releases"]), inventory), []
 
 
 # --------------------------------------------------------------------------- #
@@ -242,8 +265,63 @@ def summary(record: dict[str, Any]) -> str:
                  f"{static}.")
 
 
+# The purpose of each public enum, which the source cannot say. A new public
+# enum has no row until it is described here, and the block reports it.
+ENUM_PURPOSE = {
+    "TW_Enum": "Bitmask values for Application-state exemptions",
+    "cPM_TimerMethod": "Session sentinel plus six timing backends",
+    "cPM_PauseMethod": "Pause strategy names",
+    "cPM_ReadStatus": "Timing-read and fallback outcomes",
+    "cPM_Error": "Named class error values",
+    "cPM_TWError": "Named shared-state/reporting error values",
+}
+
+
+def _plural(count: int, one: str, many: str) -> str:
+    return f"{count} {one if count == 1 else many}"
+
+
+def api_surface(facts: Facts) -> str:
+    api = next(c for c in facts.inventory["class_api"] if c["component"] == ROLES["class"])
+    counts = api["counts"]
+    name = PurePosixPath(ROLES["class"]).stem
+    return _wrap(f"The `{name}` class exposes **{counts['members']} unique public members**: "
+                 f"{counts['subs_and_functions']} Subs/Functions and "
+                 f"{_plural(counts['properties'], 'property', 'properties')}.")
+
+
+def module_surface(facts: Facts) -> str:
+    components = {c["path"]: c for c in facts.inventory["components"]}
+    paragraphs = []
+    for path in dict.fromkeys(p["component"] for p in facts.inventory["module_procedures"]):
+        procedures = [p for p in facts.inventory["module_procedures"] if p["component"] == path]
+        by = {e: [p["name"] for p in procedures if p["exposure"] == e]
+              for e in ("supported", "internal", "test")}
+        supported = ", ".join(f"`{n}`" for n in sorted(by["supported"]))
+        private = " (`Option Private Module`)" if components[path].get("option_private_module") else ""
+        paragraphs.append(_wrap(
+            f"`{components[path]['name']}`{private} has "
+            f"**{_plural(len(procedures), 'Public procedure', 'Public procedures')}**: "
+            f"{_plural(len(by['supported']), 'supported entry point', 'supported entry points')}"
+            f"{f' ({supported})' if supported else ''}, "
+            f"{_plural(len(by['internal']), 'project-internal helper', 'project-internal helpers')}"
+            f" and {_plural(len(by['test']), 'test hook', 'test hooks')}."))
+    return "\n\n".join(paragraphs)
+
+
+def error_values(facts: Facts) -> str:
+    rows = ["| Enum | Values | Purpose |", "|---|---:|---|"]
+    for enum in facts.inventory["enums"]:
+        rows.append(f"| `{enum['name']}` | {len(enum['values'])} | {ENUM_PURPOSE[enum['name']]} |")
+    errors = facts.inventory["errors"]
+    return "\n".join(rows) + "\n\n" + _wrap(
+        f"The production source centralizes **{errors['count']} named error values** in "
+        f"{_plural(len(errors['enums']), 'error enum', 'error enums')}.")
+
+
 DERIVED: dict[str, Callable[[Facts], str]] = {
     "badges": badges, "source-cases": source_cases, "static-checks": static_checks,
+    "api-surface": api_surface, "module-surface": module_surface, "error-values": error_values,
 }
 CERTIFIED: dict[str, Callable[[dict[str, Any]], str]] = {"evidence": evidence, "summary": summary}
 
@@ -342,7 +420,7 @@ def fixture_problems() -> list[str]:
               "bitness": "64-bit", "cases": 3, "assertions": 9, "failures": 0,
               "static_checks": 2, "workbook": "w.xlsm", "workbook_sha256": "a" * 64,
               "manifest_sha256": "b" * 64}
-    facts = Facts("9.9.9", 3, (("a", "first"), ("b", "second")), (record,))
+    facts = Facts("9.9.9", 3, (("a", "first"), ("b", "second")), (record,), {})
     fresh = "<!-- facts:static-checks -->\n" + static_checks(facts) + "\n<!-- /facts:static-checks -->\n"
     stale = fresh.replace("**2 checks**", "**1 checks**")
     problems = []

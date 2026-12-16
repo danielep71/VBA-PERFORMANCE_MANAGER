@@ -13,7 +13,7 @@
 [![Windows](https://img.shields.io/badge/Platform-Windows_desktop-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#requirements)
 [![Version](https://img.shields.io/badge/Version-1.4.1-6f42c1?style=for-the-badge)](#release-status)
 [![Regression v1.4.1](https://img.shields.io/badge/Regression_v1.4.1-861_%2F_861-2ea44f?style=for-the-badge)](#regression-testing)
-[![Static checks](https://img.shields.io/badge/Static_checks-31_%2F_31-0969da?style=for-the-badge)](#static-source-analysis)
+[![Static checks](https://img.shields.io/badge/Static_checks-32_%2F_32-0969da?style=for-the-badge)](#static-source-analysis)
 [![License](https://img.shields.io/badge/License-Apache_2.0-2ea44f?style=for-the-badge)](LICENSE)
 <!-- /facts:badges -->
 
@@ -73,7 +73,7 @@
 > **The primary deployment model is source-first.** Import the exported VBA
 > source into the workbook or add-in that needs the component. For the current
 > `v1.4.1` release, the production package is
-> exactly two files, imported in the documented order.
+> the core files listed in [Quick start](#quick-start), imported in that order.
 >
 > The macro-enabled workbook published with GitHub Releases, inside the
 > release package with `LICENSE` and `NOTICE`, is a convenience artifact for
@@ -642,8 +642,12 @@ session in the VBA project, not merely one instance.
 
 The supported consumer facade is `cPerformanceManager`.
 
-The class exposes **44 unique public members**: 25 Subs/Functions and 19
-properties. The `StrictMode` Get/Let pair is one property, not two members.
+<!-- facts:api-surface -->
+The `cPerformanceManager` class exposes **44 unique public members**: 25
+Subs/Functions and 19 properties.
+<!-- /facts:api-surface -->
+
+The `StrictMode` Get/Let pair is one property, not two members.
 
 v1.4.0 adds no new public member. It widens three existing signatures with
 trailing optional parameters, so the count is unchanged and every v1.3.0 call
@@ -731,6 +735,7 @@ shape still compiles. v1.4.1 changes no public member or signature.
 
 ## Named enums and errors
 
+<!-- facts:error-values -->
 | Enum | Values | Purpose |
 |---|---:|---|
 | `TW_Enum` | 6 | Bitmask values for Application-state exemptions |
@@ -740,8 +745,11 @@ shape still compiles. v1.4.1 changes no public member or signature.
 | `cPM_Error` | 24 | Named class error values |
 | `cPM_TWError` | 7 | Named shared-state/reporting error values |
 
-The production source therefore centralizes **31 named error values**. No bare
-`vbObjectError + N` offsets appear in the shipped class or support module. The
+The production source centralizes **31 named error values** in 2 error enums.
+<!-- /facts:error-values -->
+
+No bare `vbObjectError + N` offsets appear in the shipped class or support
+module, and the static gate fails when two error values share a number. The
 seventh `cPM_TWError` value, `ERR_TW_KEY_SPACE_EXHAUSTED`, is new in v1.4.1
 (#35); v1.4.0 has 6 shared-state values and 30 in total.
 
@@ -753,6 +761,17 @@ underlying `Long` calling semantics.
 `M_cPM_TimeWasters` is declared `Option Private Module`. Its `Public`
 procedures are project-visible so the class and test/report infrastructure can
 call them, but they are not a second supported cross-project consumer facade.
+Only the supported entry points below are meant for callers in the same
+project; the others are plumbing for the class or hooks for the tests.
+
+<!-- facts:module-surface -->
+`M_cPM_TimeWasters` (`Option Private Module`) has **11 Public procedures**: 1
+supported entry point (`cPM_Report_WriteToRange`), 7 project-internal helpers
+and 3 test hooks.
+<!-- /facts:module-surface -->
+
+`tools/source-roles.json` records each procedure's exposure, and the static
+gate fails when a new Public procedure has none.
 
 This distinction matters: a stable public class can remain source-compatible
 even if a future release changes the physical set of internal modules that must
@@ -1074,7 +1093,7 @@ The published certifications above record the checks of their own tags and
 are not recertified by later additions.
 
 <!-- facts:static-checks -->
-The current development linter performs **31 checks**:
+The current development linter performs **32 checks**:
 
 1. no merge-conflict markers;
 2. balanced procedure blocks;
@@ -1089,7 +1108,7 @@ The current development linter performs **31 checks**:
 11. native APIs have a single call site;
 12. released CHANGELOG sections remain frozen against their tags;
 13. strict release-provenance fixtures;
-14. tracked VBA components are inventoried;
+14. tracked VBA components are inventoried, and the installation documents name the core sources in import order;
 15. error-handler labels resolve within their procedure;
 16. assigned identifiers are declared;
 17. workflow actions use immutable pins;
@@ -1106,7 +1125,8 @@ The current development linter performs **31 checks**:
 28. wiki input matches its pinned revision;
 29. wiki current-release badges agree with tags;
 30. current-status blocks agree with release evidence;
-31. README facts match their sources.
+31. tracked documentation, configuration and templates name no other repository, and name or refer to the maintainer only where `tools/wording-allowlist.json` allows it;
+32. README facts match their sources.
 <!-- /facts:static-checks -->
 
 The checks cover every tracked `.bas`, `.cls` and `.frm` export under `src/`,
@@ -1114,7 +1134,13 @@ The checks cover every tracked `.bas`, `.cls` and `.frm` export under `src/`,
 as soon as it is committed. Check 14 fails when a tracked export lies outside
 those directories, when a role file (class, time-waster module, regression
 module) is missing, or when release provenance does not hash exactly the
-tracked components.
+tracked components. It also builds the source inventory
+(`tools/source_inventory.py`) and fails when a component has no core or
+optional role in `tools/source-roles.json`, when a Public procedure of a
+shipped standard module has no exposure there, when two error values share a
+number, or when [INSTALLATION.md](INSTALLATION.md) and the quick start do not
+name the core sources in the manifest's import order. Release provenance reads
+its required and optional files from the same manifest.
 
 Check 18 treats a tracked file as binary when `.gitattributes` unsets `text`
 for it or it contains a NUL byte. Such a file passes only as a UserForm `.frx`
@@ -1128,7 +1154,9 @@ Check 19 resolves every relative link in the tracked Markdown files, and every
 workflow (`python tools/markdown_links.py --external`), and never block a merge.
 Dependabot proposes updates to the pinned actions and the hash-locked Python
 requirements, and an OpenSSF Scorecard workflow reports the default branch's
-supply-chain posture to code scanning.
+supply-chain posture to code scanning. A CodeQL workflow scans the workflows
+and the Python tooling on every pull request, whatever its base, on pushes to
+`main` and the release branches, and weekly.
 
 Checks 20–24 apply per-component source rules to every tracked export, in
 each conditional-compilation profile that checks 15 and 16 model (pre-VBA7,
@@ -1154,10 +1182,24 @@ one or two blank lines after each End. `python3 tools/vba_format.py --check`
 fails without writing; `--write` rewrites the files that differ, which are then
 re-imported into the VBE.
 
-Check 31 keeps this README's facts in rendered blocks, marked
+Check 31 reads every tracked text file except source code (Python,
+PowerShell, command scripts and VBA exports). It fails on a link to, or an
+`owner/repo#N` reference into, another repository, usually text copied from
+another project; on the maintainer's name or GitHub login, apart from this
+repository's own address; and on third-person wording such as "the
+maintainer" or "the owner". Legitimate uses are listed in
+`tools/wording-allowlist.json` by path, kind and, where it narrows the entry,
+a text the line must contain, each with a reason: attribution, notices, the
+security and conduct contacts, assignee configuration, frozen release records,
+and the documents written for contributors, where "the maintainer" names a
+role. An entry that excuses nothing fails, so the list stays current.
+
+Check 32 keeps this README's facts in rendered blocks, marked
 `<!-- facts:NAME -->`. Derived facts come from the source: the version in
-`VERSION`, the regression module's case count, and the check list in
-`tools/gate_checks.py`, which the gate must run exactly and in order.
+`VERSION`, the regression module's case count, the check list in
+`tools/gate_checks.py`, which the gate must run exactly and in order, and the
+public member, module procedure and named-value counts of the source
+inventory.
 Certified facts come only from `tools/certified-evidence.json`, one record per
 published tag, bound to the tag's commit. The tool never writes that file, so
 a source change cannot rewrite historical evidence. A stale block fails; run
@@ -1179,6 +1221,25 @@ milestone events and weekly. Each issue needs:
 - an open milestone;
 - a Schedule target date on or before the milestone's due date;
 - a Dependencies section whose `#` references exist.
+
+The same workflow runs `tools/maintenance_audit.py`, which checks the tracking
+state against evidence (#211):
+
+- a closed issue of an open milestone needs a closure reason, and, when closed
+  as completed, ticked acceptance criteria and closing evidence (a merged pull
+  request, a closing commit or a "Done in #N" line);
+- an open issue must not have every acceptance box ticked, a closed
+  dependency not marked as met, a `blocked` label without an open dependency,
+  a priority prefix in its title, or a link to a missing issue, pull request
+  or default-branch file of this repository;
+- no review thread may stay unresolved on a merged or closed pull request,
+  and no outdated thread on an open one may go unanswered.
+
+The checks that need judgement, such as whether criteria are really met,
+duplicates and notifications, are a manual procedure in
+[docs/MAINTENANCE_AUDIT.md](docs/MAINTENANCE_AUDIT.md), which also records
+each run. [RELEASING.md](RELEASING.md) requires a recorded run before each
+candidate is frozen.
 
 `tools/repository-settings.json` records the repository settings baseline:
 general options and merge methods, the security features, and the rulesets
@@ -1275,9 +1336,9 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ ISSUE_TEMPLATE/         # issue forms: bug, feature, documentation
 │  ├─ PULL_REQUEST_TEMPLATE.md
 │  ├─ dependabot.yml
-│  └─ workflows/              # static checks, issue triage, labels sync and
-│                             # drift, pull-request milestones, link check,
-│                             # Scorecard, daily traffic export
+│  └─ workflows/              # static checks, CodeQL, issue triage, labels
+│                             # sync and drift, pull-request milestones, link
+│                             # check, Scorecard, daily traffic export
 ├─ demo/
 │  ├─ M_DEMO_BUILDER.bas
 │  ├─ M_cPM_DEMO.bas
@@ -1288,6 +1349,7 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ COMPILE_SAFETY_CHECKS.md
 │  ├─ EXCEL_CERTIFICATION.md
 │  ├─ LOCAL_EXCEL_TOOLS.md
+│  ├─ MAINTENANCE_AUDIT.md
 │  ├─ RELEASE_STATE.md
 │  ├─ TEMPLATE_ADAPTATIONS.md
 │  ├─ TRAFFIC_HISTORY.md
@@ -1307,10 +1369,14 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ gate_checks.py          # the gate's ordered check list
 │  ├─ readme_facts.py         # renders this README's facts blocks
 │  ├─ release_provenance.py   # release package and manifest verifier
+│  ├─ source_inventory.py     # API, error, test and source-role inventory
+│  ├─ source-roles.json       # core/optional roles, module-procedure exposure
+│  ├─ maintenance_audit.py    # closed/open issue and review-thread audit
 │  ├─ Invoke-Excel*.ps1       # local real-Excel runner and batch runner
 │  ├─ *.cmd                   # double-click Excel certify/sync/export launchers
 │  ├─ labels.json             # issue labels: names, colours, descriptions
 │  ├─ binary-allowlist.json   # reviewed tracked binaries
+│  ├─ wording-allowlist.json  # allowed repository and maintainer wording
 │  ├─ requirements-*.txt      # hash-locked CI dependencies
 │  └─ test_*.py               # tool tests, run by unittest discovery
 ├─ .python-version
@@ -1519,6 +1585,7 @@ For fuller procedures, see
 | [Local Excel tools](docs/LOCAL_EXCEL_TOOLS.md) | Double-click certify, sync and export launchers |
 | [Excel certification](docs/EXCEL_CERTIFICATION.md) | Supervised local certification run and the timer-rollback negative control |
 | [Release-state checks](docs/RELEASE_STATE.md) | How the gate checks release claims against tags and the pinned wiki |
+| [Maintenance audit](docs/MAINTENANCE_AUDIT.md) | The pre-release audit of issues, review threads and wording, and its recorded runs |
 | [Project website](docs/WEBSITE.md) | The GitHub Pages landing page: publishing and maintenance |
 | [Traffic history](docs/TRAFFIC_HISTORY.md) | The daily traffic export behind the clones, visitors and visits badges |
 | [Regression suite](test/M_cPM_Test.bas) | Executable Excel/VBA behavioral verification |
@@ -1538,7 +1605,7 @@ are the immediate reference for changes made after its last reviewed baseline.
 <!-- release-state -->
 Latest release: v1.4.1
 Release status: published
-Development static checks: 31
+Development static checks: 32
 Execution evidence: 64-bit only
 32-bit follow-up: #29, v1.5.0, contributor-dependent
 <!-- /release-state -->

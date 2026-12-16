@@ -98,12 +98,65 @@ Use only the categories needed by a release.
 
 ### Added
 
+- `tools/maintenance_audit.py`, run by the issue-triage workflow, audits the
+  tracking state against evidence. Closed issues of an open milestone need a
+  closure reason and, when completed, ticked acceptance criteria and closing
+  evidence. Open issues may not have every box ticked, a closed dependency not
+  marked as met, a stale `blocked` label, a priority prefix in the title or a
+  link to a missing issue or file. Review threads may not stay unresolved on
+  merged or closed pull requests, or go unanswered on an outdated head (#211).
+- `docs/MAINTENANCE_AUDIT.md` defines the pre-release maintenance audit: its
+  rules, the automated and manual checks, and the coverage report each run
+  records. `RELEASING.md`'s readiness review requires a recorded run before
+  each candidate is frozen, and the first run, on 2026-12-12, is recorded
+  with no finding (#211).
+
 - The README shows the OpenSSF Best Practices badge. The project meets every
   criterion of the passing level (project 16603), which also answers the
   OpenSSF Scorecard CII-Best-Practices check.
+- `tools/source_inventory.py` writes a machine-readable inventory of the
+  component's source, without Excel, as deterministic JSON bound to the commit
+  it describes: components with their core or optional role, the class's
+  Public and Friend members, the standard modules' Public procedures with
+  their exposure (supported, internal or test), Public enums with their
+  numeric values, the regression cases, the static checks and the version
+  stamps. `tools/source-roles.json` records the roles and exposures, which the
+  source cannot state, and lists the core components in import order (#42).
+- The static gate's inventory check builds the source inventory: a tracked
+  component without a role, a Public module procedure without an exposure, or
+  two error values sharing a number fails it, as does an `INSTALLATION.md`
+  package table or README quick start that does not name the core sources in
+  import order. The README renders the class's public member counts, the
+  module procedures by exposure and the named enum and error counts from the
+  inventory, instead of stating them by hand (#42).
+- A new static check, the 31st of 32, reviews the tracked documentation,
+  configuration and templates for text copied from another project: a link to,
+  or an `owner/repo#N` reference into, another repository fails it, and so do
+  the maintainer's name or GitHub login and third-person wording such as "the
+  maintainer" or "the owner". `tools/wording-allowlist.json` lists the
+  legitimate uses, each with a reason: attribution, notices, the security and
+  conduct contacts, assignee configuration, frozen release records, and the
+  contributor-facing documents where "the maintainer" names a role. An entry
+  that excuses nothing fails too (#211).
+
+### Changed
+
+- CodeQL runs from `.github/workflows/codeql.yml` instead of GitHub's default
+  setup, on every pull request, on pushes to `main` and the release branches,
+  and weekly. Pull requests into a release branch are now scanned; default
+  setup skipped them (#219).
+- `tools/release_provenance.py` 3.3.0 reads its required and optional files
+  from `tools/source-roles.json`, checks that manifest against the release tag
+  like the sources it names, and records its digest and the source-inventory
+  generator in the provenance block and manifest (#42).
 
 ### Fixed
 
+- The Pull request milestones workflow runs again on pull request events.
+  GitHub now restricts `pull_request_target` on public repositories by
+  default, so every such run had failed at start-up since 2026-12-04. The
+  workflow uses `pull_request` instead; a pull request from a fork, whose
+  token cannot write, is skipped and left to the weekly sweep (#226).
 - `tools/release_provenance.py` 3.2.0 parses the workbook's XML parts instead
   of searching their text. A sensitivity label, document category, saved-from
   folder or print header or footer is refused whatever namespace prefix or
@@ -122,6 +175,12 @@ Use only the categories needed by a release.
 - The demo's Run Benchmark action reports the coefficient of variation as
   undefined, instead of failing, when every workload sample is zero, as a
   coarse clock such as `Now()` can produce (#213).
+- Every input cell of the demo's DEMO_cPM and DATA_cPM sheets shows a title
+  and help text when selected, and every restricted cell shows its own error
+  title and message on an invalid entry instead of Excel's generic alert. The
+  target-address and formula cells accept any entry and show help only.
+  `tools/Build-DemoWorkbook.ps1` fails a built workbook whose input cells lack
+  that text (#216).
 
 ## [1.4.1] — 2026-11-30
 

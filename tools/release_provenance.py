@@ -11,6 +11,9 @@ This emits a markdown block recording:
   * the commit the release was cut from
   * a SHA-256 for every shipped file, including the Release package and each
     file inside it
+  * the source-role manifest, tools/source-roles.json, that sorts the
+    shipped sources into required (core, in import order) and optional, and
+    the generator of the source inventory the commit determines (#42)
   * the environment the regression suite was certified on
 
 The Release asset is one ZIP package, VBA-Performance-Manager-vX.Y.Z.zip,
@@ -64,19 +67,18 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-TOOL_VERSION = "3.2.0"
+from vba_inventory import ROLES_FILE, source_roles
+
+TOOL_VERSION = "3.3.0"
 ROOT = Path(__file__).resolve().parent.parent
 
-REQUIRED = [
-    "src/modules/M_cPM_TIMEWASTERS.bas",
-    "src/classes/cPerformanceManager.cls",
-]
-OPTIONAL = [
-    "test/M_cPM_Test.bas",
-    "demo/M_cPM_DEMO.bas",
-    "demo/M_cPM_USAGE_EXAMPLES.bas",
-    "demo/M_DEMO_BUILDER.bas",
-]
+# The hashed sources come from tools/source-roles.json (#42): the core
+# components, in import order, then the optional ones. A manifest problem
+# leaves both lists empty and blocks the release in validate().
+REQUIRED, OPTIONAL, ROLES_PROBLEMS = source_roles(ROOT)
+# The source inventory is not built here: it is deterministic for a commit, so
+# the manifest references the generator and hashes the role policy it reads.
+INVENTORY_GENERATOR = "tools/source_inventory.py"
 VERSION_FILE = "VERSION"
 LICENSE_FILES = ("LICENSE", "NOTICE")
 WORKBOOK_SUFFIX = ".xlsm"
@@ -457,7 +459,7 @@ def tagged_version(tag: str) -> str | None:
 
 def protected_paths(asset: Path) -> set[Path]:
     paths = {asset, rooted_path(VERSION_FILE), Path(__file__).resolve()}
-    paths.update(rooted_path(rel) for rel in REQUIRED + OPTIONAL)
+    paths.update(rooted_path(rel) for rel in REQUIRED + OPTIONAL + [ROLES_FILE])
     return paths
 
 
@@ -561,7 +563,7 @@ def validate(args: argparse.Namespace) -> list[str]:  # noqa: C901 - one pass ov
                     "Check out the tag before generating provenance."
                 )
             else:
-                problems.extend(verify_against_tag(args.tag, REQUIRED + OPTIONAL))
+                problems.extend(verify_against_tag(args.tag, REQUIRED + OPTIONAL + [ROLES_FILE]))
 
             if version_valid:
                 source_version = tagged_version(args.tag)
@@ -580,6 +582,9 @@ def validate(args: argparse.Namespace) -> list[str]:  # noqa: C901 - one pass ov
             args.tag if tag_ok else None,
         ))
 
+    problems.extend(ROLES_PROBLEMS)
+    if not REQUIRED and not ROLES_PROBLEMS:
+        problems.append(f"{ROLES_FILE} names no core component")
     for rel in REQUIRED:
         if not (ROOT / rel).exists():
             problems.append(f"required source missing on disk: {rel}")
@@ -633,6 +638,17 @@ def build_markdown(args: argparse.Namespace, commit: str) -> str:
     out.append("| File | SHA-256 |")
     out.append("|---|---|")
     out.extend(rows(OPTIONAL))
+    out.append("")
+    out.append("**Source inventory**")
+    out.append("")
+    out.append("| File | SHA-256 |")
+    out.append("|---|---|")
+    out.extend(rows([ROLES_FILE]))
+    out.append("")
+    out.append(f"`{ROLES_FILE}` assigns the required and optional roles above. The full")
+    out.append("source inventory (public API, error values, regression cases, static")
+    out.append("checks, version stamps) is deterministic for the commit: run")
+    out.append(f"`python {INVENTORY_GENERATOR} --output source-inventory.json` at the tag.")
 
     asset_path = rooted_path(args.asset)
     out.append("")
@@ -662,6 +678,7 @@ def build_markdown(args: argparse.Namespace, commit: str) -> str:
     out.append("| Claim | Established by |")
     out.append("|---|---|")
     out.append("| The published source files are the tagged ones | comparison against the tag |")
+    out.append(f"| The required and optional roles are the tagged ones | `{ROLES_FILE}` against the tag |")
     out.append("| The manifest describes the tagged commit | `HEAD` equals the annotated tag target |")
     out.append(f"| The release version is the tagged source version | `{VERSION_FILE}` comparison |")
     out.append("| A downloaded file is the one published here | its SHA-256 |")
@@ -724,6 +741,14 @@ def build_manifest(args: argparse.Namespace, commit: str, tag_target: str) -> di
         },
         "sha256": {rel: sha256(ROOT / rel) for rel in REQUIRED + OPTIONAL
                    if (ROOT / rel).exists()},
+        "source_inventory": {
+            "roles": ROLES_FILE,
+            "roles_sha256": sha256(ROOT / ROLES_FILE),
+            "required": list(REQUIRED),
+            "optional": list(OPTIONAL),
+            "generator": INVENTORY_GENERATOR,
+            "commit": commit,
+        },
         "scope": {
             "source_files_match_tag": True,
             "head_equals_tag_target": commit == tag_target,
