@@ -167,6 +167,13 @@ Use only the categories needed by a release.
   names. No public name, signature, error number, error source or message
   changes; object variables are now released before the procedures that used
   them return (#228).
+- `M_cPM_Test` follows the VBA house style: the module and procedure headers
+  hold the standard documentation fields, titles are centred, each procedure
+  declares a `PROC_NAME` constant, the exit and error-handler sections are
+  marked, and indentation, continuation lines and local names are regular.
+  The case numbers, names and order, the log layout and every assertion are
+  unchanged; the constants that the runner and `tools/` read keep their names.
+  This is the last of the four steps of #228 (#228).
 - `tools/release_provenance.py` 3.3.0 reads its required and optional files
   from `tools/source-roles.json`, checks that manifest against the release tag
   like the sources it names, and records its digest and the source-inventory
