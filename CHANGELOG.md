@@ -141,6 +141,10 @@ Use only the categories needed by a release.
 
 ### Changed
 
+- CodeQL runs from `.github/workflows/codeql.yml` instead of GitHub's default
+  setup, on every pull request, on pushes to `main` and the release branches,
+  and weekly. Pull requests into a release branch are now scanned; default
+  setup skipped them (#219).
 - `M_cPM_TimeWasters` follows the VBA house style: the module header holds the
   standard documentation fields, every procedure has a centred title, each
   error source is a `PROC_NAME` constant, and the exit and error-handler

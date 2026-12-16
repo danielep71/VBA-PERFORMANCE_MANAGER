@@ -1154,7 +1154,9 @@ Check 19 resolves every relative link in the tracked Markdown files, and every
 workflow (`python tools/markdown_links.py --external`), and never block a merge.
 Dependabot proposes updates to the pinned actions and the hash-locked Python
 requirements, and an OpenSSF Scorecard workflow reports the default branch's
-supply-chain posture to code scanning.
+supply-chain posture to code scanning. A CodeQL workflow scans the workflows
+and the Python tooling on every pull request, whatever its base, on pushes to
+`main` and the release branches, and weekly.
 
 Checks 20–24 apply per-component source rules to every tracked export, in
 each conditional-compilation profile that checks 15 and 16 model (pre-VBA7,
@@ -1334,9 +1336,9 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ ISSUE_TEMPLATE/         # issue forms: bug, feature, documentation
 │  ├─ PULL_REQUEST_TEMPLATE.md
 │  ├─ dependabot.yml
-│  └─ workflows/              # static checks, issue triage, labels sync and
-│                             # drift, pull-request milestones, link check,
-│                             # Scorecard, daily traffic export
+│  └─ workflows/              # static checks, CodeQL, issue triage, labels
+│                             # sync and drift, pull-request milestones, link
+│                             # check, Scorecard, daily traffic export
 ├─ demo/
 │  ├─ M_DEMO_BUILDER.bas
 │  ├─ M_cPM_DEMO.bas
