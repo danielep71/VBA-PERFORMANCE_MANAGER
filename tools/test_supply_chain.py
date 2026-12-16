@@ -1,4 +1,4 @@
-"""Dependabot and OpenSSF Scorecard configuration invariants (#85).
+"""Dependabot, OpenSSF Scorecard and CodeQL configuration invariants (#85, #219).
 
 Read with the strict YAML loader of tools/workflow_controls.py; without
 PyYAML the tests are skipped locally and fail in GitHub Actions.
@@ -67,6 +67,34 @@ class ScorecardTests(unittest.TestCase):
                          ["actions/checkout", "ossf/scorecard-action", "actions/upload-artifact",
                           "github/codeql-action/upload-sarif"])
         self.assertIs(job["steps"][1]["with"]["publish_results"], True)
+
+    def test_codeql_scans_every_pull_request_and_the_release_branches(self) -> None:
+        # Default setup skipped pull requests into release/** (#219).
+        document = load(".github/workflows/codeql.yml")
+        on = document["on"]
+        self.assertEqual(on["push"]["branches"], ["main", "release/**"])
+        self.assertIsNone(on["pull_request"])
+        self.assertIn("schedule", on)
+        job = document["jobs"]["analyze"]
+        self.assertNotIn("if", job)
+        self.assertEqual(job["strategy"]["matrix"]["language"], ["actions", "python"])
+        self.assertEqual(job["permissions"]["security-events"], "write")
+        self.assertEqual([step["uses"].split("@")[0] for step in job["steps"]],
+                         ["actions/checkout", "github/codeql-action/init",
+                          "github/codeql-action/analyze"])
+        self.assertEqual(job["steps"][1]["with"]["build-mode"], "none")
+
+    def test_codeql_actions_share_one_pin(self) -> None:
+        # init, analyze and the Scorecard upload come from one codeql-action
+        # release, so Dependabot moves them together.
+        refs = {step["uses"].split("@")[1]
+                for step in load(".github/workflows/codeql.yml")["jobs"]["analyze"]["steps"]
+                if step["uses"].startswith("github/codeql-action/")}
+        refs |= {step["uses"].split("@")[1]
+                 for step in load(".github/workflows/scorecard.yml")["jobs"]["analysis"]["steps"]
+                 if step["uses"].startswith("github/codeql-action/")}
+        self.assertEqual(len(refs), 1, refs)
+        self.assertRegex(refs.pop(), r"^[0-9a-f]{40}$")
 
     def test_link_check_runs_weekly_and_never_on_pull_requests(self) -> None:
         document = load(".github/workflows/link-check.yml")
