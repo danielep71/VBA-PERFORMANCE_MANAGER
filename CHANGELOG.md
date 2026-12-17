@@ -178,6 +178,10 @@ Use only the categories needed by a release.
   80 columns wide, and each procedure header ends with `Author` and `Updated`
   lines in place of the `UPDATED` field. Only comments change; the executable
   code is identical (#237).
+- `cPerformanceManager` follows the updated VBA house style: comment banners are
+  80 columns wide, and each procedure header ends with `Author` and `Updated`
+  lines in place of the `UPDATED` field. Only comments change; the executable
+  code is identical (#237).
 - `tools/release_provenance.py` 3.3.0 reads its required and optional files
   from `tools/source-roles.json`, checks that manifest against the release tag
   like the sources it names, and records its digest and the source-inventory
