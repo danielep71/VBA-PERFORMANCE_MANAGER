@@ -4,9 +4,9 @@ Option Explicit
 Option Private Module
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' MODULE: M_cPM_DEMO
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Builds the cPerformanceManager demo workbook layout and provides the
 '   executable demo actions used by that layout
@@ -90,11 +90,11 @@ Option Private Module
 '
 ' UPDATED
 '   2026-11-27
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PRIVATE CONSTANTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'cPM_SHEET_*, cPM_TABLE_LOG, cPM_MEASURED_* and cPM_NAME_* keep their spelling
     'because tools/test_demo_build.py reads them from this file
 
@@ -139,18 +139,18 @@ Option Private Module
     Private Const cPM_NAME_FORMULAFILL      As String = "cPM_FormulaFill" ' style-ignore: ConstCase
     Private Const cPM_NAME_FORMULAFILLEXPR  As String = "cPM_FormulaFillExpr" ' style-ignore: ConstCase
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' MODULE STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Private m_Unattended                    As Boolean  'TRUE: report failures without a message box
     Private m_FailureCount                  As Long     'Demo actions that failed since the last reset
 
 Public Sub cPM_CreateDemoSheets()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                              CREATE DEMO SHEETS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Creates or rebuilds the demo sheets used to showcase cPerformanceManager
 '
@@ -191,13 +191,13 @@ Public Sub cPM_CreateDemoSheets()
 '   This routine rebuilds the three demo sheets and the Home start page, and
 '   activates Home as the user-facing landing sheet
 '
-' UPDATED
-'   2026-04-18
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-18
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_DEMO.cPM_CreateDemoSheets"
 
     Dim WB      As Workbook     'Target workbook
@@ -213,9 +213,9 @@ Public Sub cPM_CreateDemoSheets()
     Dim SavedErrSource      As String               'Captured error source
     Dim SavedErrDescription As String               'Captured error description
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo Clean_Fail
     'Target the workbook that contains this module
@@ -226,9 +226,9 @@ Public Sub cPM_CreateDemoSheets()
     'Show the wait cursor while rebuilding the demo workbook
         Application.Cursor = xlWait
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE GENERIC SHEETS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Build or rebuild the generic template for the main demo sheet
         DEMO_Build_DemoTemplate _
             cPM_SHEET_DEMO, _
@@ -245,9 +245,9 @@ Public Sub cPM_CreateDemoSheets()
             CPM_DEMO_TITLE, _
             CPM_SUBTITLE_HELP
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE PREPARED SHEETS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve the main demo sheet after template preparation
         Set WSDemo = WB.Worksheets(cPM_SHEET_DEMO)
     'Resolve the data sheet after template preparation
@@ -255,9 +255,9 @@ Public Sub cPM_CreateDemoSheets()
     'Resolve the help sheet after template preparation
         Set WSHelp = WB.Worksheets(cPM_SHEET_HELP)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD SHEET-SPECIFIC CONTENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Build the main demo / control sheet content
         cPM_BuildDemoSheet WB, WSDemo
     'Build the supporting data / benchmark sheet content
@@ -275,9 +275,9 @@ Public Sub cPM_CreateDemoSheets()
         WSHome.Move Before:=WB.Worksheets(1)
         WSHome.Activate
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 Clean_Exit:
     'Restore the normal cursor
         Application.Cursor = xlDefault
@@ -298,9 +298,9 @@ Clean_Exit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 Clean_Fail:
     'Capture the original error details before cleanup
         SavedErrNumber = Err.Number
@@ -314,9 +314,9 @@ End Sub
 Private Sub cPM_BuildDemoSheet(ByVal WB As Workbook, ByVal WS As Worksheet)
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               BUILD DEMO SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Builds the DEMO_cPM worksheet
 '
@@ -359,22 +359,22 @@ Private Sub cPM_BuildDemoSheet(ByVal WB As Workbook, ByVal WS As Worksheet)
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-28
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-28
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_DEMO.cPM_BuildDemoSheet"
 
     Dim Lo                  As ListObject       'Results log table
     Dim ButtonSpecs         As Variant          'Button name / caption / macro specification
     Dim LogHeaders          As Variant          'Results-log column captions
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ADJUST COLUMNS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Keep the sheet within one screen: narrow columns by default (#47)
         WS.Columns("C:M").ColumnWidth = 12
     'Widen the control-panel label column
@@ -391,9 +391,9 @@ Private Sub cPM_BuildDemoSheet(ByVal WB As Workbook, ByVal WS As Worksheet)
     'Widen the notes column
         WS.Columns("M").ColumnWidth = 30
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD CONTROL PANEL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     '--------------------------------------------------------------------------
     ' PREPARE SECTION FRAME
     '--------------------------------------------------------------------------
@@ -542,9 +542,9 @@ Private Sub cPM_BuildDemoSheet(ByVal WB As Workbook, ByVal WS As Worksheet)
     'Apply a border around the full control-panel area
         DEMO_Set_RangeBorder WS.Range("C4:D12")
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD ACTION BUTTONS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     '--------------------------------------------------------------------------
     ' PREPARE ACTION SECTION
     '--------------------------------------------------------------------------
@@ -598,9 +598,9 @@ Private Sub cPM_BuildDemoSheet(ByVal WB As Workbook, ByVal WS As Worksheet)
             WS.Range("K5:L5").Width - 12, 25, "Run_cPerformanceManager_RegressionSuite"
         DEMO_Set_RangeBorder WS.Range("K4:L6")
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD RESULTS LOG
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Define the ordered results-log headers
         LogHeaders = Array( _
             "Run ID", _
@@ -625,9 +625,9 @@ Private Sub cPM_BuildDemoSheet(ByVal WB As Workbook, ByVal WS As Worksheet)
             cPM_TABLE_LOG, _
             "TableStyleMedium6")
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY TABLE FORMATTING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply lightweight number formatting to the created log table
         On Error Resume Next
 
@@ -645,9 +645,9 @@ Private Sub cPM_BuildDemoSheet(ByVal WB As Workbook, ByVal WS As Worksheet)
 
         On Error GoTo 0
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the table reference
         Set Lo = Nothing
 
@@ -656,9 +656,9 @@ End Sub
 Private Sub cPM_BuildDataSheet(ByVal WB As Workbook, ByVal WS As Worksheet)
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               BUILD DATA SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Builds the DATA_cPM worksheet
 '
@@ -693,21 +693,21 @@ Private Sub cPM_BuildDataSheet(ByVal WB As Workbook, ByVal WS As Worksheet)
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ADDITIONAL FORMATTING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Adjust a few specific worksheet columns for the benchmark layout
         WS.Columns("E").ColumnWidth = 5
         WS.Columns("H").ColumnWidth = 5
         WS.Columns("I:J").HorizontalAlignment = xlCenter
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD VALUE-FILL TEST PANEL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     '--------------------------------------------------------------------------
     ' PREPARE SECTION FRAME
     '--------------------------------------------------------------------------
@@ -756,9 +756,9 @@ Private Sub cPM_BuildDataSheet(ByVal WB As Workbook, ByVal WS As Worksheet)
     'Apply a border around the full value-fill panel
         DEMO_Set_RangeBorder WS.Range("C4:D6")
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD FORMULA-FILL TEST PANEL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     '--------------------------------------------------------------------------
     ' PREPARE SECTION FRAME
     '--------------------------------------------------------------------------
@@ -803,9 +803,9 @@ Private Sub cPM_BuildDataSheet(ByVal WB As Workbook, ByVal WS As Worksheet)
     'Apply a border around the full formula-fill panel
         DEMO_Set_RangeBorder WS.Range("F4:G6")
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD BENCHMARK TARGET AREA
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     '--------------------------------------------------------------------------
     ' WRITE SECTION HEADER
     '--------------------------------------------------------------------------
@@ -843,9 +843,9 @@ End Sub
 Private Sub cPM_BuildHelpSheet(ByVal WS As Worksheet)
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               BUILD HELP SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Builds the HELP_cPM worksheet
 '
@@ -878,13 +878,13 @@ Private Sub cPM_BuildHelpSheet(ByVal WS As Worksheet)
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WHAT THIS WORKBOOK CONTAINS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C4:D4"), "WHAT THIS WORKBOOK CONTAINS", , , , , , False
 
@@ -894,9 +894,9 @@ Private Sub cPM_BuildHelpSheet(ByVal WS As Worksheet)
         WS.Range("D7").Value = "HELP_cPM is this guide; Home is the start page."
         WS.Range("D8").Value = "REGRESSION_cPM holds the regression-suite log once the maintainer has run it."
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RECOMMENDED FIRST STEPS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C9:D9"), "RECOMMENDED FIRST STEPS", , , , , , False
 
@@ -906,9 +906,9 @@ Private Sub cPM_BuildHelpSheet(ByVal WS As Worksheet)
         WS.Range("D12").Value = "3. Use the control panel to adjust AlignToNextTick, StrictMode, Pause Seconds, Pause Method, and TW Mode."
         WS.Range("D13").Value = "4. Use the demo buttons to run the benchmark actions."
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' METHOD MAP
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C15:D15"), "METHOD MAP", , , , , , False
 
@@ -920,9 +920,9 @@ Private Sub cPM_BuildHelpSheet(ByVal WS As Worksheet)
         WS.Range("D20").Value = "5 = QPC (recommended default)"
         WS.Range("D21").Value = "6 = Now() * 86400"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PAUSE METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C23:D23"), "PAUSE METHODS", , , , , , False
 
@@ -932,9 +932,9 @@ Private Sub cPM_BuildHelpSheet(ByVal WS As Worksheet)
         WS.Range("D26").Value = "3 = Application.Wait for coarse waits, bounded by the same elapsed check as the final guard; below about two seconds it behaves like method 2."
         WS.Range("D27").Value = "4 = Now + DoEvents loop: Date-based yielding wait; useful as a fallback / comparison path."
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' TW MODE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C29:D29"), "TW MODE", , , , , , False
 
@@ -943,9 +943,9 @@ Private Sub cPM_BuildHelpSheet(ByVal WS As Worksheet)
         WS.Range("D31").Value = "The demo control supports modes such as All Off and selected exemptions."
         WS.Range("D32").Value = "The current project design requires the companion module M_cPM_TIMEWASTERS.bas."
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' IMPORTANT NOTES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C34:D34"), "IMPORTANT NOTES", , , , , , False
 
@@ -954,9 +954,9 @@ Private Sub cPM_BuildHelpSheet(ByVal WS As Worksheet)
         WS.Range("D36").Value = "Use ElapsedSeconds for numeric comparisons and ElapsedTime for readable output."
         WS.Range("D37").Value = "Always call ResetEnvironment in real demo / benchmark macros."
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' MEASUREMENT AND EVIDENCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C39:D39"), "MEASUREMENT AND EVIDENCE", , , , , , False
     'Write the measurement-contract guidance lines
@@ -967,17 +967,17 @@ Private Sub cPM_BuildHelpSheet(ByVal WS As Worksheet)
         WS.Range("D44").Value = "Checkpoint, ReportAsArray and ReportAsText time named steps inside one session."
         WS.Range("D45").Value = "Run Benchmark on DEMO_cPM applies these rules: it measures a workload and a baseline, and logs the net median, P95 and CV only when every count is zero."
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' STRICT MODE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C47:D47"), "STRICT MODE", , , , , , False
     'Write the strict-mode guidance line
         WS.Range("D48").Value = "StrictMode = TRUE (the default) raises when a measurement is invalid; FALSE falls back and reports the reason in LastReadStatus."
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DEMO, EXAMPLES AND REGRESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C50:D50"), "DEMO, EXAMPLES AND REGRESSION", , , , , , False
     'Write the responsibility guidance lines
@@ -990,9 +990,9 @@ End Sub
 Private Sub cPM_BuildHomeSheet(ByVal WS As Worksheet)
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               BUILD HOME SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Builds the Home start page of the demo workbook
 '
@@ -1023,13 +1023,13 @@ Private Sub cPM_BuildHomeSheet(ByVal WS As Worksheet)
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' START HERE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C4:D4"), "START HERE", , , , , , False
     'Write the first steps
@@ -1037,9 +1037,9 @@ Private Sub cPM_BuildHomeSheet(ByVal WS As Worksheet)
         WS.Range("D6").Value = "2. Change the control panel (method, StrictMode, TW Mode) and run again; every run adds a row to the results log."
         WS.Range("D7").Value = "3. Read HELP_cPM for the timing methods, the pause methods and the measurement contract."
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WHAT THIS WORKBOOK IS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C9:D9"), "WHAT THIS WORKBOOK IS", , , , , , False
     'Write the scope lines
@@ -1047,17 +1047,17 @@ Private Sub cPM_BuildHomeSheet(ByVal WS As Worksheet)
         WS.Range("D11").Value = "The runtime is two source files; this workbook is a convenience copy. Where they disagree, the tagged source is right."
         WS.Range("D12").Value = "Demo actions show behaviour; the regression suite is the evidence, and REGRESSION_cPM holds its log."
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PLATFORM
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C14:D14"), "PLATFORM", , , , , , False
     'Write the execution-evidence boundary
         WS.Range("D15").Value = "Windows desktop Excel. Releases are executed and certified on 64-bit Excel; 32-bit Office is kept in the source but not execution-certified."
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' GO TO
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header
         DEMO_Write_BandHeader WS.Range("C17:D17"), "GO TO", , , , , , False
     'Link the demo and help sheets
@@ -1073,9 +1073,9 @@ End Sub
 Public Sub cPM_RunBasicTiming()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               RUN BASIC TIMING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Runs one basic worksheet-write timing scenario using the current control
 '   panel settings
@@ -1129,13 +1129,13 @@ Public Sub cPM_RunBasicTiming()
 '     - in-loop progress is shown only when Iterations >= 100
 '     - the status bar is updated periodically rather than on every iteration
 '
-' UPDATED
-'   2026-04-19
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-19
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_DEMO.cPM_RunBasicTiming"
 
     Dim PerfManager     As cPerformanceManager  'Timer instance
@@ -1156,9 +1156,9 @@ Public Sub cPM_RunBasicTiming()
     Dim SavedErrSource      As String                'Captured error source
     Dim SavedErrDescription As String                'Captured error description
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo CleanFail
     'Simulate a pressed button when the routine was launched by a shape
@@ -1178,9 +1178,9 @@ Public Sub cPM_RunBasicTiming()
     'Read the configured iteration count
         Iterations = cPM_Demo_GetIterations()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE PROGRESS POLICY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable in-loop progress only for sufficiently large iteration counts
         ProgressEnabled = (Iterations >= 100)
 
@@ -1192,15 +1192,15 @@ Public Sub cPM_RunBasicTiming()
             End If
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY OPTIONAL TW MODE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the selected TW mode before the measurement starts
         cPM_Demo_ApplyTWMode PerfManager, TWMode
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE WORKLOAD
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Clear the target range before starting the timed block
         Target.ClearContents
     'Write an initial status-bar message before timing starts when enabled
@@ -1208,9 +1208,9 @@ Public Sub cPM_RunBasicTiming()
             Demo_SB_SetProgress 0, Iterations, "Basic Timing - " & PerfManager.MethodName(MethodID)
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN WORKLOAD
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the timing session using the selected method and alignment
         PerfManager.StartTimer MethodID, AlignFlag
     'Repeat the value-fill workload for the configured number of iterations
@@ -1225,9 +1225,9 @@ Public Sub cPM_RunBasicTiming()
             End If
         Next LoopIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' READ RESULTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the numeric elapsed time
         ElapsedS = PerfManager.ElapsedSeconds()
     'Read the formatted elapsed time without taking a second timing sample
@@ -1239,9 +1239,9 @@ Public Sub cPM_RunBasicTiming()
             " | FillValue=" & CStr(FillValue) & _
             " | TW=" & TWMode
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' LOG RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Append one log row for the measured workload
         cPM_Demo_AppendLog "Basic Timing", _
             MethodID, _
@@ -1253,9 +1253,9 @@ Public Sub cPM_RunBasicTiming()
             PerfManager.ET, _
             Notes
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release environment changes deterministically
         If Not PerfManager Is Nothing Then
@@ -1276,9 +1276,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Capture the original error details before cleanup
         SavedErrNumber = Err.Number
@@ -1292,9 +1292,9 @@ End Sub
 Public Sub cPM_RunAllMethods()
 
 '
-'------------------------------------------------------------------------------
-'                               RUN ALL METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                RUN ALL METHODS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Runs the same worksheet-write workload across all six timing backends
 '
@@ -1345,13 +1345,13 @@ Public Sub cPM_RunAllMethods()
 '     - in-loop progress is shown only when Iterations >= 100
 '     - the status bar is updated periodically rather than on every iteration
 '
-' UPDATED
-'   2026-04-19
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-19
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME                 As String = "M_cPM_DEMO.cPM_RunAllMethods"
 
     Dim PerfManager                 As cPerformanceManager   'Timer instance
@@ -1377,9 +1377,9 @@ Public Sub cPM_RunAllMethods()
 
     Const TotalSteps As Long = 6                     'Total number of timing methods
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo CleanFail
     'Simulate a pressed button when the routine was launched by a shape
@@ -1395,9 +1395,9 @@ Public Sub cPM_RunAllMethods()
     'Read the selected TW mode once
         TWMode = cPM_Demo_GetTWMode()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE PROGRESS POLICY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable in-loop progress only for sufficiently large iteration counts
         ProgressEnabled = (Iterations >= 100)
     'Resolve the in-loop update interval only when progress is enabled
@@ -1411,9 +1411,9 @@ Public Sub cPM_RunAllMethods()
         CurrentStep = 0
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Preparing all-methods comparison"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN WORKLOADS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Loop through all documented timing backends
         For MethodID = 1 To 6
             'Advance method-level progress and update the Excel status bar
@@ -1472,9 +1472,9 @@ Public Sub cPM_RunAllMethods()
             Set PerfManager = Nothing
         Next MethodID
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release environment changes deterministically
         If Not PerfManager Is Nothing Then
@@ -1495,9 +1495,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Capture the original error details before cleanup
         SavedErrNumber = Err.Number
@@ -1512,9 +1512,9 @@ End Sub
 Public Sub cPM_RunAlignedDemo()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               RUN ALIGNED DEMO
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Compares non-aligned and aligned start timing for the currently selected
 '   timing backend
@@ -1569,13 +1569,13 @@ Public Sub cPM_RunAlignedDemo()
 '     - progress is shown only when Iterations >= 100
 '     - the status bar is updated periodically rather than on every iteration
 '
-' UPDATED
-'   2026-04-19
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-19
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME                 As String = "M_cPM_DEMO.cPM_RunAlignedDemo"
 
     Dim PerfManager                 As cPerformanceManager   'Timer instance
@@ -1595,9 +1595,9 @@ Public Sub cPM_RunAlignedDemo()
     Dim ProgressEvery   As Long     'Status-bar update frequency
     Dim ProgressEnabled As Boolean  'TRUE when in-loop progress should be shown
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo CleanFail
     'Simulate a pressed button when the routine was launched by a shape
@@ -1613,9 +1613,9 @@ Public Sub cPM_RunAlignedDemo()
     'Read the selected TW mode once
         TWMode = cPM_Demo_GetTWMode()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE PROGRESS POLICY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable in-loop progress only for sufficiently large iteration counts
         ProgressEnabled = (Iterations >= 100)
     'Resolve the status-bar update interval only when progress is enabled
@@ -1626,9 +1626,9 @@ Public Sub cPM_RunAlignedDemo()
             End If
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN NON-ALIGNED PASS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write an initial status-bar message for the non-aligned pass when enabled
         If ProgressEnabled Then
             Demo_SB_SetProgress 0, Iterations, _
@@ -1674,9 +1674,9 @@ Public Sub cPM_RunAlignedDemo()
         PerfManager.ResetEnvironment
         Set PerfManager = Nothing
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN ALIGNED PASS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write an initial status-bar message for the aligned pass when enabled
         If ProgressEnabled Then
             Demo_SB_SetProgress 0, Iterations, _
@@ -1719,9 +1719,9 @@ Public Sub cPM_RunAlignedDemo()
             "Iterations=" & CStr(Iterations) & _
             " | Align=True | FillValue=" & CStr(FillValue)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release environment changes deterministically
         If Not PerfManager Is Nothing Then
@@ -1742,9 +1742,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Capture the original error details before cleanup
         SavedErrNumber = Err.Number
@@ -1758,9 +1758,9 @@ End Sub
 Public Sub cPM_RunDiagnostics()
 
 '
-'------------------------------------------------------------------------------
-'                               RUN DIAGNOSTICS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                RUN DIAGNOSTICS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Logs the main diagnostic and informational properties of the current
 '   environment
@@ -1793,13 +1793,13 @@ Public Sub cPM_RunDiagnostics()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME                 As String = "M_cPM_DEMO.cPM_RunDiagnostics"
 
     Dim PerfManager                 As cPerformanceManager   'Timer instance
@@ -1808,9 +1808,9 @@ Public Sub cPM_RunDiagnostics()
     Dim SavedErrSource      As String                'Captured error source
     Dim SavedErrDescription As String                'Captured error description
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo CleanFail
     'Simulate a pressed button when the routine was launched by a shape
@@ -1818,9 +1818,9 @@ Public Sub cPM_RunDiagnostics()
     'Prepare a timer instance using the current strict-mode setting
         Set PerfManager = cPM_Demo_PrepareInstance()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' LOG DIAGNOSTICS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Append the nominal system tick interval
         cPM_Demo_AppendLog "Diagnostics", 0, "", 0#, "", 0#, 0#, 0#, _
             PerfManager.Get_SystemTickInterval
@@ -1834,9 +1834,9 @@ Public Sub cPM_RunDiagnostics()
         cPM_Demo_AppendLog "Diagnostics", 0, "", 0#, "", 0#, 0#, 0#, _
             "QPC Frequency Value = " & CStr(PerfManager.QPC_FrequencyPerSecond_Value)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release environment changes deterministically
         If Not PerfManager Is Nothing Then
@@ -1854,9 +1854,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Capture the original error details before cleanup
         SavedErrNumber = Err.Number
@@ -1871,9 +1871,9 @@ End Sub
 Public Sub cPM_RunOverheadDemo()
 
 '
-'------------------------------------------------------------------------------
-'                              RUN OVERHEAD DEMO
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                               RUN OVERHEAD DEMO
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Measures and logs benchmark-overhead information for the currently selected
 '   timing method
@@ -1918,13 +1918,13 @@ Public Sub cPM_RunOverheadDemo()
 '   No progress is shown inside the measured loop because that would distort the
 '   overhead measurement itself
 '
-' UPDATED
-'   2026-04-19
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-19
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME                 As String = "M_cPM_DEMO.cPM_RunOverheadDemo"
 
     Dim PerfManager                 As cPerformanceManager   'Timer instance
@@ -1941,9 +1941,9 @@ Public Sub cPM_RunOverheadDemo()
     Dim CurrentStep     As Long     'Current stage progress step
     Const TotalSteps    As Long = 3 'Total number of visible execution stages
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo CleanFail
     'Simulate a pressed button when the routine was launched by a shape
@@ -1958,9 +1958,9 @@ Public Sub cPM_RunOverheadDemo()
     'Prepare a timer instance using the current strict-mode setting
         Set PerfManager = cPM_Demo_PrepareInstance()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN NUMERIC MEASUREMENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Advance progress before numeric overhead measurement
         CurrentStep = 1
         Demo_SB_SetProgress CurrentStep, _
@@ -1969,9 +1969,9 @@ Public Sub cPM_RunOverheadDemo()
     'Measure numeric timing overhead once
         OverheadS = PerfManager.OverheadMeasurement_Seconds(MethodID, Iterations)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORMAT SAME MEASURED VALUE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Advance progress before text formatting
         CurrentStep = 2
         Demo_SB_SetProgress CurrentStep, _
@@ -1980,9 +1980,9 @@ Public Sub cPM_RunOverheadDemo()
     'Format the same measured numeric value without taking a second measurement
         OverheadTxt = PerfManager.OverheadMeasurement_Text(MethodID, Iterations, OverheadS)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' LOG RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Append one results row for the overhead demo
         cPM_Demo_AppendLog "Overhead Demo", _
             MethodID, _
@@ -2000,9 +2000,9 @@ Public Sub cPM_RunOverheadDemo()
             TotalSteps, _
             "Overhead demo complete - " & PerfManager.MethodName(MethodID)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release environment changes deterministically
         If Not PerfManager Is Nothing Then
@@ -2021,9 +2021,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Capture the original error details before cleanup
         SavedErrNumber = Err.Number
@@ -2038,9 +2038,9 @@ End Sub
 Public Sub cPM_RunPauseDemo()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                                RUN PAUSE DEMO
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Measures the requested Pause() scenario using QPC
 '
@@ -2081,13 +2081,13 @@ Public Sub cPM_RunPauseDemo()
 '   This routine cannot show true live pause progress because the waiting logic
 '   runs inside cPM.Pause
 '
-' UPDATED
-'   2026-04-19
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-19
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME                 As String = "M_cPM_DEMO.cPM_RunPauseDemo"
 
     Dim PerfManager                 As cPerformanceManager   'Timer instance
@@ -2104,9 +2104,9 @@ Public Sub cPM_RunPauseDemo()
     Dim CurrentStep     As Long     'Current stage progress step
     Const TotalSteps    As Long = 4 'Total number of visible execution stages
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo CleanFail
     'Simulate a pressed button when the routine was launched by a shape
@@ -2122,9 +2122,9 @@ Public Sub cPM_RunPauseDemo()
     'selected by the StartTimer call below
         Set PerfManager = cPM_Demo_PrepareInstance()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN PAUSE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Advance progress before starting the timing session
         CurrentStep = 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Starting QPC timing session"
@@ -2139,9 +2139,9 @@ Public Sub cPM_RunPauseDemo()
     'Run the selected pause scenario
         PerfManager.Pause PauseS, PauseMethod
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' READ RESULTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Advance progress before reading the results
         CurrentStep = 3
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Reading pause results"
@@ -2150,9 +2150,9 @@ Public Sub cPM_RunPauseDemo()
     'Read formatted elapsed time without taking a second timing sample
         ElapsedTxt = PerfManager.ElapsedTime(, ElapsedS)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' LOG RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Append one results row for the pause demo
         cPM_Demo_AppendLog "Pause Demo", _
             5, _
@@ -2167,9 +2167,9 @@ Public Sub cPM_RunPauseDemo()
         CurrentStep = 4
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Pause demo complete"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release environment changes deterministically
         If Not PerfManager Is Nothing Then
@@ -2188,9 +2188,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Capture the original error details before cleanup
         SavedErrNumber = Err.Number
@@ -2205,9 +2205,9 @@ End Sub
 Public Sub cPM_RunTWComparison()
 
 '
-'------------------------------------------------------------------------------
-'                              RUN TW COMPARISON
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                               RUN TW COMPARISON
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Compares the same worksheet workload with TW inactive and with the selected
 '   TW mode active
@@ -2274,13 +2274,13 @@ Public Sub cPM_RunTWComparison()
 '     - in-loop progress is shown only when Iterations >= 100
 '     - the status bar is updated periodically rather than on every iteration
 '
-' UPDATED
-'   2026-04-19
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-19
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_DEMO.cPM_RunTWComparison"
 
     Dim PerfManager     As cPerformanceManager  'Timer instance
@@ -2300,9 +2300,9 @@ Public Sub cPM_RunTWComparison()
     Dim SavedErrSource      As String                'Captured error source
     Dim SavedErrDescription As String                'Captured error description
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo CleanFail
     'Simulate a pressed button when the routine was launched by a shape
@@ -2320,9 +2320,9 @@ Public Sub cPM_RunTWComparison()
     'Read the configured iteration count
         Iterations = cPM_Demo_GetIterations()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE PROGRESS POLICY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable in-loop progress only for sufficiently large iteration counts
         ProgressEnabled = (Iterations >= 100)
     'Resolve the in-loop update interval only when progress is enabled
@@ -2333,9 +2333,9 @@ Public Sub cPM_RunTWComparison()
             End If
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN NORMAL PASS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write an initial status-bar message for the normal pass when enabled
         If ProgressEnabled Then
             Demo_SB_SetProgress 0, Iterations, _
@@ -2382,9 +2382,9 @@ Public Sub cPM_RunTWComparison()
         PerfManager.ResetEnvironment
         Set PerfManager = Nothing
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN TW PASS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write an initial status-bar message for the TW pass when enabled
         If ProgressEnabled Then
             Demo_SB_SetProgress 0, Iterations, _
@@ -2430,9 +2430,9 @@ Public Sub cPM_RunTWComparison()
             " | Formula=" & FormulaText & _
             " | TW=" & TWMode
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any remaining environment changes
         If Not PerfManager Is Nothing Then
@@ -2453,9 +2453,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Capture the original error details before cleanup
         SavedErrNumber = Err.Number
@@ -2469,9 +2469,9 @@ End Sub
 Public Sub cPM_RunMeasuredBenchmark()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                            RUN MEASURED BENCHMARK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Measures a fixed workload repeatedly, subtracts a dispatch-matched baseline
 '   and logs the distribution of the retained samples
@@ -2521,13 +2521,13 @@ Public Sub cPM_RunMeasuredBenchmark()
 '   A count below zero means the run published nothing, not that nothing
 '   failed, so the test is "not zero" rather than "greater than zero"
 '
-' UPDATED
-'   2026-11-28
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-28
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME                 As String = "M_cPM_DEMO.cPM_RunMeasuredBenchmark"
 
     Dim PerfManager                 As cPerformanceManager   'Timer instance
@@ -2561,9 +2561,9 @@ Public Sub cPM_RunMeasuredBenchmark()
     Const cMinRuns      As Long = 5     'Fewest measured runs
     Const cMaxRuns      As Long = 1000  'Most measured runs
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo CleanFail
     'Simulate a pressed button when the routine was launched by a shape
@@ -2580,9 +2580,9 @@ Public Sub cPM_RunMeasuredBenchmark()
     'Prepare a timer instance using the current strict-mode setting
         Set PerfManager = cPM_Demo_PrepareInstance()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' MEASURE WORKLOAD AND BASELINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Measure the workload
         CurrentStep = 1
         Demo_SB_SetProgress CurrentStep, _
@@ -2598,9 +2598,9 @@ Public Sub cPM_RunMeasuredBenchmark()
         Baseline = PerfManager.MeasureBaseline(cPM_MEASURED_BASELINE, Runs, cWarmupRuns, MethodID, _
             BaseFailed, BaseStatus, BaseRejected)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' LOG RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Describe the evidence first, as workload / baseline
         CurrentStep = 3
         Demo_SB_SetProgress CurrentStep, _
@@ -2662,9 +2662,9 @@ Public Sub cPM_RunMeasuredBenchmark()
             TotalSteps, _
             "Measured benchmark complete - " & PerfManager.MethodName(MethodID)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release environment changes deterministically
         If Not PerfManager Is Nothing Then
@@ -2683,9 +2683,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Capture the original error details before cleanup
         SavedErrNumber = Err.Number
@@ -2700,9 +2700,9 @@ End Sub
 Public Sub cPM_ClearResultsLog()
 
 '
-'------------------------------------------------------------------------------
-'                              CLEAR RESULTS LOG
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                               CLEAR RESULTS LOG
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Clears the data rows from tbl_cPM_Log while preserving the table structure
 '
@@ -2729,22 +2729,22 @@ Public Sub cPM_ClearResultsLog()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-28
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-28
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_DEMO.cPM_ClearResultsLog"
 
     Dim Lo                  As ListObject       'Results-log table
     Dim FirstRow            As Long             'First worksheet row of the log body
     Dim RowCount            As Long             'Log body rows before the clear
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo CleanFail
 
@@ -2754,9 +2754,9 @@ Public Sub cPM_ClearResultsLog()
     'Resolve the results-log table on the demo sheet
         Set Lo = ThisWorkbook.Worksheets(cPM_SHEET_DEMO).ListObjects(cPM_TABLE_LOG)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CLEAR BODY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Delete the table body when rows are present
         If Not Lo.DataBodyRange Is Nothing Then
             FirstRow = Lo.DataBodyRange.Row
@@ -2765,18 +2765,18 @@ Public Sub cPM_ClearResultsLog()
             Lo.Parent.Rows(FirstRow).Resize(RowCount).RowHeight = Lo.HeaderRowRange.RowHeight
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release the table reference
         Set Lo = Nothing
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Re-raise the original error
         Err.Raise Err.Number, Err.Source, Err.Description ' style-ignore: RaiseSource
@@ -2784,16 +2784,16 @@ CleanFail:
 End Sub
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                  PRIVATE: DEMO INSTANCE / CONTROL READERS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 
 Private Function cPM_Demo_MethodName(ByVal MethodID As Integer) As String
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               DEMO METHOD NAME
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the display name of one timing method for demo/status-bar use
 '
@@ -2822,13 +2822,13 @@ Private Function cPM_Demo_MethodName(ByVal MethodID As Integer) As String
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-04-18
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-18
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the human-readable method label
         Select Case MethodID
             Case 1
@@ -2852,9 +2852,9 @@ End Function
 Private Function cPM_Demo_PrepareInstance() As cPerformanceManager
 
 '
-'------------------------------------------------------------------------------
-'                            PREPARE DEMO INSTANCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                             PREPARE DEMO INSTANCE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Creates and configures one cPerformanceManager instance from the current
 '   control-panel settings
@@ -2877,34 +2877,34 @@ Private Function cPM_Demo_PrepareInstance() As cPerformanceManager
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME                 As String = "M_cPM_DEMO.cPM_Demo_PrepareInstance"
 
     Dim PerfManager                 As cPerformanceManager   'Configured class instance
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CREATE / CONFIGURE INSTANCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Create a fresh timer instance
         Set PerfManager = New cPerformanceManager
     'Apply the selected strict-mode flag
         PerfManager.StrictMode = cPM_Demo_GetStrictFlag()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the configured class instance
         Set cPM_Demo_PrepareInstance = PerfManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the local instance reference
         Set PerfManager = Nothing
 
@@ -2913,9 +2913,9 @@ End Function
 Private Function cPM_Demo_GetControlValue(ByVal NameText As String) As Variant
 
 '
-'------------------------------------------------------------------------------
-'                              GET CONTROL VALUE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                               GET CONTROL VALUE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the current value of one workbook-level named control cell
 '
@@ -2934,13 +2934,13 @@ Private Function cPM_Demo_GetControlValue(ByVal NameText As String) As Variant
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the value from the workbook-level named control cell
         cPM_Demo_GetControlValue = ThisWorkbook.Names(NameText).RefersToRange.Value
 
@@ -2949,9 +2949,9 @@ End Function
 Private Function cPM_Demo_GetMethodID() As Integer
 
 '
-'------------------------------------------------------------------------------
-'                                GET METHOD ID
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                 GET METHOD ID
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Reads and normalizes the selected timing method from the demo control panel
 '
@@ -2966,26 +2966,26 @@ Private Function cPM_Demo_GetMethodID() As Integer
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_DEMO.cPM_Demo_GetMethodID"
 
     Dim V                   As Variant          'Raw control value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the raw control value
         V = cPM_Demo_GetControlValue(cPM_NAME_METHOD)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' NORMALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Coerce the control value into the documented method range
         If Val(V) < 1 Then
             cPM_Demo_GetMethodID = 1
@@ -3000,9 +3000,9 @@ End Function
 Private Function cPM_Demo_GetAlignFlag() As Boolean
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                                GET ALIGN FLAG
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Reads the selected AlignToNextTick flag from the demo control panel
 '
@@ -3013,13 +3013,13 @@ Private Function cPM_Demo_GetAlignFlag() As Boolean
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Convert the control value into a Boolean flag
         cPM_Demo_GetAlignFlag = _
             (UCase$(Trim$(CStr(cPM_Demo_GetControlValue(cPM_NAME_ALIGN)))) = "TRUE")
@@ -3029,9 +3029,9 @@ End Function
 Private Function cPM_Demo_GetStrictFlag() As Boolean
 
 '
-'------------------------------------------------------------------------------
-'                               GET STRICT FLAG
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                GET STRICT FLAG
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Reads the selected StrictMode flag from the demo control panel
 '
@@ -3042,13 +3042,13 @@ Private Function cPM_Demo_GetStrictFlag() As Boolean
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Convert the control value into a Boolean flag
         cPM_Demo_GetStrictFlag = _
             (UCase$(Trim$(CStr(cPM_Demo_GetControlValue(cPM_NAME_STRICT)))) = "TRUE")
@@ -3058,9 +3058,9 @@ End Function
 Private Function cPM_Demo_GetPauseSeconds() As Double
 
 '
-'------------------------------------------------------------------------------
-'                              GET PAUSE SECONDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                               GET PAUSE SECONDS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Reads and normalizes the Pause Seconds control value
 '
@@ -3071,26 +3071,26 @@ Private Function cPM_Demo_GetPauseSeconds() As Double
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_DEMO.cPM_Demo_GetPauseSeconds"
 
     Dim V                   As Variant          'Raw control value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the raw control value
         V = cPM_Demo_GetControlValue(cPM_NAME_PAUSESEC)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' NORMALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Clamp negative values to zero
         If CDbl(V) < 0# Then
             cPM_Demo_GetPauseSeconds = 0#
@@ -3103,9 +3103,9 @@ End Function
 Private Function cPM_Demo_GetPauseMethod() As Integer
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               GET PAUSE METHOD
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Reads and normalizes the Pause Method control value
 '
@@ -3116,26 +3116,26 @@ Private Function cPM_Demo_GetPauseMethod() As Integer
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_DEMO.cPM_Demo_GetPauseMethod"
 
     Dim V                   As Variant          'Raw control value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the raw control value
         V = cPM_Demo_GetControlValue(cPM_NAME_PAUSEMETH)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' NORMALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Coerce the pause method into the documented range
         If Val(V) < 1 Then
             cPM_Demo_GetPauseMethod = 1
@@ -3150,9 +3150,9 @@ End Function
 Private Function cPM_Demo_GetIterations() As Long
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                                GET ITERATIONS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Reads and normalizes the Iterations control value
 '
@@ -3163,26 +3163,26 @@ Private Function cPM_Demo_GetIterations() As Long
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_DEMO.cPM_Demo_GetIterations"
 
     Dim V                   As Variant          'Raw control value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the raw control value
         V = cPM_Demo_GetControlValue(cPM_NAME_ITER)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' NORMALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Clamp the iteration count to a minimum of 1
         If CLng(V) < 1 Then
             cPM_Demo_GetIterations = 1
@@ -3195,9 +3195,9 @@ End Function
 Private Function cPM_Demo_GetRangeRows() As Long
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                                GET RANGE ROWS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Reads and normalizes the Range Rows control value
 '
@@ -3208,26 +3208,26 @@ Private Function cPM_Demo_GetRangeRows() As Long
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_DEMO.cPM_Demo_GetRangeRows"
 
     Dim V                   As Variant          'Raw control value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the raw control value
         V = cPM_Demo_GetControlValue(cPM_NAME_ROWS)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' NORMALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Clamp the row count to a minimum of 1
         If CLng(V) < 1 Then
             cPM_Demo_GetRangeRows = 1
@@ -3240,9 +3240,9 @@ End Function
 Private Function cPM_Demo_GetTWMode() As String
 
 '
-'------------------------------------------------------------------------------
-'                                 GET TW MODE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                  GET TW MODE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Reads the selected TW mode text from the demo control panel
 '
@@ -3253,29 +3253,29 @@ Private Function cPM_Demo_GetTWMode() As String
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the selected TW mode text
         cPM_Demo_GetTWMode = Trim$(CStr(cPM_Demo_GetControlValue(cPM_NAME_TWMODE)))
 
 End Function
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                 PRIVATE: TW DISPATCH / RANGE / VALUE HELPERS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 
 Private Sub cPM_Demo_ApplyTWMode(ByVal cPM As cPerformanceManager, ByVal TWMode As String)
 
 '
-'------------------------------------------------------------------------------
-'                                APPLY TW MODE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                 APPLY TW MODE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies the selected demo TW mode to one cPerformanceManager instance
 '
@@ -3296,13 +3296,13 @@ Private Sub cPM_Demo_ApplyTWMode(ByVal cPM As cPerformanceManager, ByVal TWMode 
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DISPATCH
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the TW setting that matches the selected mode
         Select Case UCase$(TWMode)
             Case "", "NONE"
@@ -3328,9 +3328,9 @@ End Sub
 Private Function cPM_Demo_GetValueTargetRange() As Range
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                            GET VALUE TARGET RANGE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Resolves the value-fill target range configured on DATA_cPM
 '
@@ -3349,13 +3349,13 @@ Private Function cPM_Demo_GetValueTargetRange() As Range
 ' DEPENDENCIES
 '   - cPM_Demo_GetConfiguredTargetRange
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve and return the configured value-fill target range
         Set cPM_Demo_GetValueTargetRange = cPM_Demo_GetConfiguredTargetRange(cPM_NAME_VALUEFILL)
 
@@ -3364,9 +3364,9 @@ End Function
 Private Function cPM_Demo_GetFormulaTargetRange() As Range
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                           GET FORMULA TARGET RANGE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Resolves the formula-fill target range configured on DATA_cPM
 '
@@ -3385,13 +3385,13 @@ Private Function cPM_Demo_GetFormulaTargetRange() As Range
 ' DEPENDENCIES
 '   - cPM_Demo_GetConfiguredTargetRange
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve and return the configured formula-fill target range
         Set cPM_Demo_GetFormulaTargetRange = cPM_Demo_GetConfiguredTargetRange(cPM_NAME_FORMULAFILL)
 
@@ -3400,9 +3400,9 @@ End Function
 Private Function cPM_Demo_GetConfiguredTargetRange(ByVal AddressNameText As String) As Range
 
 '
-'------------------------------------------------------------------------------
-'                         GET CONFIGURED TARGET RANGE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                          GET CONFIGURED TARGET RANGE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Resolves one configured DATA_cPM target range from a workbook-level named
 '   cell containing the text address of the workload anchor cell
@@ -3443,13 +3443,13 @@ Private Function cPM_Demo_GetConfiguredTargetRange(ByVal AddressNameText As Stri
 '   The error numbers are vbObjectError + 2100 (blank address), + 2101 (more than
 '   one cell), + 2102 (row limit exceeded) and + 2103 (address cannot be resolved)
 '
-' UPDATED
-'   2026-04-18
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-18
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "cPM_Demo_GetConfiguredTargetRange" ' style-ignore: ProcName
 
     Dim WSData          As Worksheet    'DATA worksheet
@@ -3458,15 +3458,15 @@ Private Function cPM_Demo_GetConfiguredTargetRange(ByVal AddressNameText As Stri
     Dim RowCount        As Long         'Requested target row count
     Dim LastRequiredRow As Long         'Last row required by the resized target
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve the DATA worksheet
         Set WSData = ThisWorkbook.Worksheets(cPM_SHEET_DATA)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' READ CONFIGURED TARGET ADDRESS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the text address stored in the workbook-level named input cell
         TargetAddress = _
             Trim$(CStr(ThisWorkbook.Names(AddressNameText).RefersToRange.Value))
@@ -3477,9 +3477,9 @@ Private Function cPM_Demo_GetConfiguredTargetRange(ByVal AddressNameText As Stri
                 AddressNameText & "'"
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE TARGET ANCHOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve the configured target anchor on DATA_cPM
         On Error GoTo InvalidAddress ' style-ignore: OnErrorInit
         Set AnchorCell = WSData.Range(TargetAddress)
@@ -3491,9 +3491,9 @@ Private Function cPM_Demo_GetConfiguredTargetRange(ByVal AddressNameText As Stri
                 & cPM_SHEET_DATA & "'"
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE REQUESTED SIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the requested target row count
         RowCount = cPM_Demo_GetRangeRows()
     'Resolve the last worksheet row required by the resized target
@@ -3504,24 +3504,24 @@ Private Function cPM_Demo_GetConfiguredTargetRange(ByVal AddressNameText As Stri
                 "The configured target range exceeds the available rows on '" & cPM_SHEET_DATA & "'"
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RETURN RESIZED RANGE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the target range resized to the requested number of rows
         Set cPM_Demo_GetConfiguredTargetRange = AnchorCell.Resize(RowCount, 1)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the worksheet and anchor references
         Set AnchorCell = Nothing
         Set WSData = Nothing
     'Exit before the error handler
         Exit Function
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 InvalidAddress:
     'Raise a clearer error when the configured address cannot be resolved
         Err.Raise vbObjectError + 2103, PROC_NAME, _
@@ -3532,9 +3532,9 @@ End Function
 Private Function cPM_Demo_GetValueFillValue() As Variant
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                             GET VALUE FILL VALUE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the configured value used by value-fill demo workloads
 '
@@ -3545,13 +3545,13 @@ Private Function cPM_Demo_GetValueFillValue() As Variant
 ' ERROR POLICY
 '   Raises errors normally
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the configured value-fill value
         cPM_Demo_GetValueFillValue = ThisWorkbook.Names(cPM_NAME_VALUEFILLVALUE).RefersToRange.Value
 
@@ -3560,9 +3560,9 @@ End Function
 Private Function cPM_Demo_GetFormulaFillExpr() As String
 
 '
-'------------------------------------------------------------------------------
-'                         GET FORMULA FILL EXPRESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                          GET FORMULA FILL EXPRESSION
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the configured formula text used by formula-fill demo workloads
 '
@@ -3585,29 +3585,29 @@ Private Function cPM_Demo_GetFormulaFillExpr() As String
 '   function names or locale-specific list separators in the configured formula
 '   text
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the configured formula-fill expression text
         cPM_Demo_GetFormulaFillExpr = CStr(ThisWorkbook.Names(cPM_NAME_FORMULAFILLEXPR).RefersToRange.Value)
 
 End Function
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                         PRIVATE: LOG APPEND HELPERS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 
 Public Sub cPM_Demo_SetUnattended(ByVal Unattended As Boolean)
 
 '
-'------------------------------------------------------------------------------
-'                             SET UNATTENDED MODE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                              SET UNATTENDED MODE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Switches failure reporting between a message box and the results log only
 '
@@ -3627,13 +3627,13 @@ Public Sub cPM_Demo_SetUnattended(ByVal Unattended As Boolean)
 ' ERROR POLICY
 '   Raises no errors
 '
-' UPDATED
-'   2026-11-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' STORE MODE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Store the reporting mode and start a new failure count
         m_Unattended = Unattended
         m_FailureCount = 0
@@ -3643,9 +3643,9 @@ End Sub
 Public Function cPM_Demo_FailureCount() As Long
 
 '
-'------------------------------------------------------------------------------
-'                                FAILURE COUNT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                 FAILURE COUNT
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the number of demo actions that failed since the last call to
 '   cPM_Demo_SetUnattended
@@ -3663,13 +3663,13 @@ Public Function cPM_Demo_FailureCount() As Long
 ' ERROR POLICY
 '   Raises no errors
 '
-' UPDATED
-'   2026-11-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RETURN FAILURE COUNT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the module-level failure count
         cPM_Demo_FailureCount = m_FailureCount
 
@@ -3681,9 +3681,9 @@ Private Sub cPM_Demo_ReportFailure( _
     ByVal ErrSource As String, _
     ByVal ErrDescription As String)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                                REPORT FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Reports a failed demo action on the results log and, when attended, in a
 '   message box
@@ -3714,20 +3714,20 @@ Private Sub cPM_Demo_ReportFailure( _
 ' DEPENDENCIES
 '   - cPM_Demo_AppendLog
 '
-' UPDATED
-'   2026-11-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_DEMO.cPM_Demo_ReportFailure"
 
     Dim Detail              As String           'Error text for the log and the message
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' REPORT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Count the failure and compose its description
         m_FailureCount = m_FailureCount + 1
         Detail = "Error " & CStr(ErrNumber) & " (" & ErrSource & "): " & ErrDescription
@@ -3755,9 +3755,9 @@ Private Sub cPM_Demo_AppendLog( _
     ByVal ETValue As Double, _
     ByVal NotesText As String)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                                APPEND LOG ROW
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Appends one result row to Tbl_cPM_Log on DEMO_cPM
 '
@@ -3812,22 +3812,22 @@ Private Sub cPM_Demo_AppendLog( _
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-28
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-28
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_DEMO.cPM_Demo_AppendLog"
 
     Dim Lo                  As ListObject       'Results-log table
     Dim LR                  As ListRow          'Newly added log row
     Dim RunID               As Long             'Sequential run ID
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve the results-log table on the demo sheet
         Set Lo = ThisWorkbook.Worksheets(cPM_SHEET_DEMO).ListObjects(cPM_TABLE_LOG)
     'Add one new row to the table
@@ -3835,9 +3835,9 @@ Private Sub cPM_Demo_AppendLog( _
     'Compute the sequential run ID from the current body-row count
         RunID = Lo.ListRows.Count
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WRITE LOG FIELDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the run ID
         LR.Range(1, 1).Value = RunID
         LR.Range(1, 1).HorizontalAlignment = xlCenter
@@ -3870,9 +3870,9 @@ Private Sub cPM_Demo_AppendLog( _
     'Write notes
         LR.Range(1, 11).Value = NotesText
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORMAT FIELDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Format the timestamp
         LR.Range(1, 2).NumberFormat = "yyyy-mm-dd hh:mm:ss"
     'Format the elapsed values with fixed precision
@@ -3895,9 +3895,9 @@ Private Sub cPM_Demo_AppendLog( _
             LR.Range.RowHeight = Lo.HeaderRowRange.RowHeight
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the table and row references
         Set LR = Nothing
         Set Lo = Nothing
