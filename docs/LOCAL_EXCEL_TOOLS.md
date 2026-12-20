@@ -91,7 +91,7 @@ The normal certification launcher still runs only the core suite.
 Sync requires a clean Git checkout and supports `.xlsm` only. It copies the
 input first and modifies only the copy. It replaces these named components:
 
-- `M_cPM_TIMEWASTERS`, `cPerformanceManager`;
+- `M_cPM_TIMEWASTERS`, `M_cPM_NATIVE_TIMING`, `cPerformanceManager`;
 - `M_DEMO_BUILDER`, `M_cPM_DEMO`, `M_cPM_USAGE_EXAMPLES`;
 - `M_cPM_Test`.
 

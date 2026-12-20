@@ -185,6 +185,7 @@ Import these files in this order:
 
 ```text
 src/modules/M_cPM_TIMEWASTERS.bas
+src/modules/M_cPM_NATIVE_TIMING.bas
 src/classes/cPerformanceManager.cls
 ```
 
@@ -195,9 +196,10 @@ VBA Editor → Debug → Compile VBAProject
 ```
 
 > [!WARNING]
-> Import `M_cPM_TIMEWASTERS.bas` **before** `cPerformanceManager.cls`. The class
-> calls project-internal support procedures in that module and is not a complete
-> installation by itself.
+> Import `M_cPM_TIMEWASTERS.bas` and `M_cPM_NATIVE_TIMING.bas` **before**
+> `cPerformanceManager.cls`. The class calls project-internal support procedures
+> and native declarations in those modules and is not a complete installation by
+> itself.
 
 For step-by-step installation, validation, upgrade, troubleshooting, and
 removal, see **[INSTALLATION.md](INSTALLATION.md)**.
@@ -765,6 +767,9 @@ Only the supported entry points below are meant for callers in the same
 project; the others are plumbing for the class or hooks for the tests.
 
 <!-- facts:module-surface -->
+`M_cPM_NATIVE_TIMING` (`Option Private Module`) has **3 Public procedures**: 0
+supported entry points, 3 project-internal helpers and 0 test hooks.
+
 `M_cPM_TimeWasters` (`Option Private Module`) has **11 Public procedures**: 1
 supported entry point (`cPM_Report_WriteToRange`), 7 project-internal helpers
 and 3 test hooks.
@@ -842,6 +847,7 @@ does exactly that, and reports rejections through `RejectedSamplesOut`.
 flowchart TD
     HOST[Workbook or add-in]
     CLASS[cPerformanceManager facade]
+    NT["M_cPM_NATIVE_TIMING"]
     WIN[Windows timing APIs]
     RUN["Trusted Application.Run target"]
     TW["M_cPM_TimeWasters"]
@@ -849,7 +855,8 @@ flowchart TD
     REPORT[Worksheet report output]
 
     HOST --> CLASS
-    CLASS --> WIN
+    CLASS --> NT
+    NT --> WIN
     CLASS --> RUN
     CLASS --> TW
     TW --> EXCEL
@@ -860,6 +867,7 @@ flowchart TD
 |---|---|
 | `cPerformanceManager.cls` | Public facade: timing, measurement, statistics, checkpoints, pauses, diagnostics, and per-instance state |
 | `M_cPM_TIMEWASTERS.bas` | Shared Excel Application-state ownership and project-internal worksheet report support |
+| `M_cPM_NATIVE_TIMING.bas` | Windows API declarations and stateless native-counter helpers used by the timing backends |
 | `M_cPM_Test.bas` | Interactive regression harness |
 | `M_DEMO_BUILDER.bas` | Worksheet/status-bar helpers required by the current regression runner |
 | `M_cPM_DEMO.bas` | Demo workbook construction and presentation |
@@ -880,6 +888,7 @@ Import the optional regression dependencies:
 
 ```text
 src/modules/M_cPM_TIMEWASTERS.bas
+src/modules/M_cPM_NATIVE_TIMING.bas
 src/classes/cPerformanceManager.cls
 demo/M_DEMO_BUILDER.bas
 test/M_cPM_Test.bas
@@ -1361,6 +1370,7 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ classes/
 │  │  └─ cPerformanceManager.cls
 │  └─ modules/
+│     ├─ M_cPM_NATIVE_TIMING.bas
 │     └─ M_cPM_TIMEWASTERS.bas
 ├─ test/
 │  └─ M_cPM_Test.bas

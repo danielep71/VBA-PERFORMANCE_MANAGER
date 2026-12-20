@@ -116,6 +116,7 @@ Update every applicable surface in one reviewable change:
 - `CHANGELOG.md`
 - `src/classes/cPerformanceManager.cls`
 - `src/modules/M_cPM_TIMEWASTERS.bas`
+- `src/modules/M_cPM_NATIVE_TIMING.bas`
 - test and demo version stamps
 - README release examples, and the README facts blocks rendered by
   `python3 tools/readme_facts.py --write` (the Version badge follows `VERSION`)

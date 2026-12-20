@@ -105,7 +105,8 @@ under the MIT licence; those assets are unchanged.
 | Order | Repository source | VBE component | Responsibility |
 |---:|---|---|---|
 | 1 | `src/modules/M_cPM_TIMEWASTERS.bas` | `M_cPM_TimeWasters` | Shared Excel-state ownership and checkpoint worksheet output |
-| 2 | `src/classes/cPerformanceManager.cls` | `cPerformanceManager` | Timing, measurement, statistics, checkpoints, pause, and execution control |
+| 2 | `src/modules/M_cPM_NATIVE_TIMING.bas` | `M_cPM_NATIVE_TIMING` | Windows API declarations and stateless native-counter helpers |
+| 3 | `src/classes/cPerformanceManager.cls` | `cPerformanceManager` | Timing, measurement, statistics, checkpoints, pause, and execution control |
 
 Optional material is not part of the normal runtime unless stated otherwise:
 
@@ -121,7 +122,8 @@ Optional material is not part of the normal runtime unless stated otherwise:
 ## 🚀 Fresh installation
 
 1. Back up the macro-enabled host and identify any older installed copy.
-2. Import `M_cPM_TIMEWASTERS.bas` before `cPerformanceManager.cls`.
+2. Import `M_cPM_TIMEWASTERS.bas` and `M_cPM_NATIVE_TIMING.bas` before
+   `cPerformanceManager.cls`.
 3. Compile the complete VBA project.
 4. Create a manager, run a basic QPC timing session, and inspect elapsed seconds/text.
 5. Exercise shared Excel-state suppression and restoration.
@@ -154,8 +156,9 @@ Run the regression suite in a disposable workbook, not in the production host:
 it writes a results worksheet and needs the demo helper module.
 
 1. In a new macro-enabled workbook, import `src/modules/M_cPM_TIMEWASTERS.bas`,
-   `src/classes/cPerformanceManager.cls`, `demo/M_DEMO_BUILDER.bas` and
-   `test/M_cPM_Test.bas` from the same tag or commit.
+   `src/modules/M_cPM_NATIVE_TIMING.bas`, `src/classes/cPerformanceManager.cls`,
+   `demo/M_DEMO_BUILDER.bas` and `test/M_cPM_Test.bas` from the same tag or
+   commit.
 2. Compile, then run `Run_cPerformanceManager_RegressionSuite`.
 
 On Windows with Git and desktop Excel, `tools/Certify-PerformanceManager.cmd`

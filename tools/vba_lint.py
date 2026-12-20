@@ -62,6 +62,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Role files, for the checks that inspect one specific component (#82).
 CLASS_FILE = ROOT / ROLES["class"]
 MODULE_FILE = ROOT / ROLES["module"]
+NATIVE_FILE = ROOT / ROLES["native"]
 TEST_FILE = ROOT / ROLES["test"]
 README_FILE = ROOT / "README.md"
 CHANGELOG_FILE = ROOT / "CHANGELOG.md"
@@ -279,7 +280,7 @@ def check_no_bare_error_numbers(rep: Report) -> None:
     than a failure, because they are not part of the distributed surface.
     """
     problems = []
-    for path in (CLASS_FILE, MODULE_FILE):
+    for path in (CLASS_FILE, MODULE_FILE, NATIVE_FILE):
         if not path.exists():
             continue
         for i, line in code_lines(read(path)):
@@ -372,7 +373,7 @@ def check_version_consistency(rep: Report) -> None:
         m = re.search(r"VERSION:\s*(\d+\.\d+\.\d+)", read(CLASS_FILE))
         if m:
             versions[CLASS_FILE.name] = m.group(1)
-    for path in (MODULE_FILE, TEST_FILE):
+    for path in (MODULE_FILE, NATIVE_FILE, TEST_FILE):
         if path.exists():
             m = re.search(r"^' VERSION\n'\s+(\d+\.\d+\.\d+)", read(path), re.M)
             if m:
@@ -556,17 +557,20 @@ def check_changelog_released_sections_frozen(rep: Report) -> None:  # noqa: C901
 def check_api_declarations(rep: Report) -> None:
     """QueryPerformanceCounter and timeGetSystemTime must each have one call site.
 
+    The declarations live in the native-timing module under the PM_NT_ prefix
+    (#37); the calls are counted across that module and the class together.
     Other native timing APIs (timeGetTime, GetTickCount) have several call
     sites by design and are not checked here.
     """
-    if not CLASS_FILE.exists():
-        rep.check("native APIs have a single call site", [f"{CLASS_FILE} not found"])
+    missing = [str(path) for path in (CLASS_FILE, NATIVE_FILE) if not path.exists()]
+    if missing:
+        rep.check("native APIs have a single call site", [f"{path} not found" for path in missing])
         return
-    text = "\n".join(code for _, code in code_lines(read(CLASS_FILE)))
+    text = "\n".join(code for path in (CLASS_FILE, NATIVE_FILE) for _, code in code_lines(read(path)))
     problems = []
-    for api in ("QueryPerformanceCounter", "timeGetSystemTime"):
-        # Declarations read "Name Lib \"kernel32\" (...)", so "Name(" only ever
-        # matches a genuine call site.
+    for api in ("PM_NT_QueryPerformanceCounter", "PM_NT_timeGetSystemTime"):
+        # Declarations read "Name Lib \"kernel32\" Alias ...", so "Name(" only
+        # ever matches a genuine call site.
         calls = len(re.findall(rf"\b{api}\(", text))
         if calls != 1:
             problems.append(f"{api}: {calls} call sites, expected exactly 1")
@@ -665,7 +669,7 @@ def main() -> int:
     if INVENTORY_ERROR:
         print(f"FAIL  {INVENTORY_ERROR}")
         return 1
-    missing = [p for p in (CLASS_FILE, MODULE_FILE, TEST_FILE) if not p.exists()]
+    missing = [p for p in (CLASS_FILE, MODULE_FILE, NATIVE_FILE, TEST_FILE) if not p.exists()]
     if missing:
         for p in missing:
             print(f"FAIL  source not found: {p}")

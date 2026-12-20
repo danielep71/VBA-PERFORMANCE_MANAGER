@@ -63,10 +63,11 @@ Option Explicit
 '     LastReadStatus
 '
 ' DEPENDENCIES
-'   - Windows API: kernel32 (QueryPerformanceCounter,
-'     QueryPerformanceFrequency, GetTickCount / GetTickCount64, Sleep,
-'     GetSystemTimeAdjustment) and winmm (timeGetTime, timeBeginPeriod,
-'     timeEndPeriod, timeGetSystemTime)
+'   - M_cPM_NATIVE_TIMING: the Windows API declarations, kernel32
+'     (QueryPerformanceCounter, QueryPerformanceFrequency, GetTickCount /
+'     GetTickCount64, Sleep, GetSystemTimeAdjustment) and winmm (timeGetTime,
+'     timeBeginPeriod, timeEndPeriod, timeGetSystemTime), each with the PM_NT_
+'     prefix, and the stateless counter helpers (#37)
 '   - M_cPM_TimeWasters (PM_TW_ procedures, cPM_Report_WriteToRange)
 '   - Excel Application object model (Run, Wait, Calculation)
 '
@@ -163,7 +164,7 @@ Option Explicit
 ' VERSION: 1.4.1
 '
 ' UPDATED
-'   2026-10-21
+'   2026-12-20
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -234,39 +235,6 @@ Option Explicit
 '-------------------------------------------------------------------------------
 ' PRIVATE TYPES
 '-------------------------------------------------------------------------------
-    'SMPTE is unused. It is kept only to document the native union's largest
-    'member; MMTIME below reproduces the 8-byte union with Units + Reserved and
-    'does not reference this type.
-        Private Type SMPTE
-            Hour        As Byte
-            Min         As Byte
-            Sec         As Byte
-            Frame       As Byte
-            Fps         As Byte
-            Dummy       As Byte
-            Pad(2)      As Byte
-        End Type
-
-    'MMTIME is used by timeGetSystemTime.
-    '
-    'The native Windows MMTIME structure contains:
-    '   wType As UINT
-    '   union { ms/sample/cb/ticks/smpte/midi }
-    '
-    'The union must occupy 8 bytes because its largest member is the SMPTE
-    'layout. VBA does not support C-style unions, so the safest compact mapping
-    'for TIME_MS is:
-    '   wType    => 4 bytes
-    '   Units    => 4 bytes, used as the TIME_MS millisecond value
-    '   Reserved => 4 bytes, pads the union to 8 bytes
-    '
-    'Total LenB(MMTIME) = 12 bytes.
-        Private Type MMTIME
-            wType       As Long     'Requested/returned time format
-            Units       As Long     'Milliseconds when wType = CPM_TIME_MS
-            Reserved    As Long     'Pads the native union to 8 bytes
-        End Type
-
     'Structured checkpoint row captured within one active timing session
         Private Type tCheckpointRow
             Seq                     As Long      'Checkpoint sequence number
@@ -279,146 +247,9 @@ Option Explicit
             RunLabelText            As String    'Optional run label
         End Type
 
-
-'
-'-------------------------------------------------------------------------------
-'
-'                               API DECLARATIONS
-'
-'-------------------------------------------------------------------------------
-'
-    'Win32 / Win64 API declarations used for:
-    '  - timing backends
-    '  - timer-resolution management
-    '  - coarse sleep / scheduler diagnostics
-    '
-    'Conditional compilation handles:
-    '  - VBA7 vs pre-VBA7
-    '  - Win64 vs Win32
-
-    '---------------------------------------------------------------------------
-    ' HIGH-RESOLUTION TIMING (KERNEL32)
-    '   QueryPerformanceFrequency / QueryPerformanceCounter
-    '---------------------------------------------------------------------------
-        'QPC provides a high-resolution monotonic counter:
-        ' - QueryPerformanceFrequency returns ticks per second
-        ' - QueryPerformanceCounter returns the current tick value
-        '
-        'Currency is used as efficient fixed-point 64-bit storage in VBA and is
-        'a common, stable representation for QPC values in VBA implementations.
-
-        #If VBA7 Then
-            Private Declare PtrSafe Function QueryPerformanceFrequency Lib _
-                "kernel32" (ByRef Frequency As Currency) As Long
-
-            Private Declare PtrSafe Function QueryPerformanceCounter Lib _
-                "kernel32" (ByRef Counter As Currency) As Long
-        #Else
-            Private Declare Function QueryPerformanceFrequency Lib _
-                "kernel32" (ByRef Frequency As Currency) As Long
-
-            Private Declare Function QueryPerformanceCounter Lib "kernel32" _
-                (ByRef Counter As Currency) As Long
-        #End If
-
-    '---------------------------------------------------------------------------
-    ' MILLISECOND UPTIME COUNTERS (KERNEL32)
-    '   GetTickCount / GetTickCount64
-    '---------------------------------------------------------------------------
-        'System uptime counter in milliseconds since boot:
-        ' - Win64: GetTickCount64 is effectively non-rolling for practical use
-        ' - Win32: GetTickCount has 32-bit rollover semantics
-
-        #If VBA7 Then
-            #If Win64 Then
-                Private Declare PtrSafe Function GetTickCount64 Lib _
-                    "kernel32" () As LongLong
-            #Else
-                Private Declare PtrSafe Function GetTickCount Lib "kernel32" _
-                    () As Long
-            #End If
-        #Else
-            Private Declare Function GetTickCount Lib "kernel32" () As Long
-        #End If
-
-    '---------------------------------------------------------------------------
-    ' SLEEP / SYSTEM CLOCK INFO (KERNEL32)
-    '   Sleep / GetSystemTimeAdjustment
-    '---------------------------------------------------------------------------
-        'Sleep suspends the current thread for the requested number of
-        'milliseconds and is used for pause/coarse-wait behavior.
-
-        #If VBA7 Then
-            Private Declare PtrSafe Sub Sleep Lib "kernel32" (ByVal _
-                dwMilliseconds As Long)
-        #Else
-            Private Declare Sub Sleep Lib "kernel32" (ByVal _
-                dwMilliseconds As Long)
-        #End If
-
-        'GetSystemTimeAdjustment exposes the nominal system clock increment.
-        'lpTimeIncrement is used for coarse tick-interval diagnostics.
-
-        #If VBA7 Then
-            Private Declare PtrSafe Function GetSystemTimeAdjustment Lib _
-                "kernel32" (lpTimeAdjustment As Long, lpTimeIncrement As Long, _
-                lpTimeAdjustmentDisabled As Long) As Long
-        #Else
-            Private Declare Function GetSystemTimeAdjustment Lib "kernel32" _
-                (lpTimeAdjustment As Long, lpTimeIncrement As Long, _
-                lpTimeAdjustmentDisabled As Long) As Long
-        #End If
-
-    '---------------------------------------------------------------------------
-    ' MULTIMEDIA TIMERS (WINMM)
-    '   timeGetTime / timeBeginPeriod / timeEndPeriod
-    '---------------------------------------------------------------------------
-        'Multimedia timer APIs:
-        ' - timeGetTime       : millisecond counter with 32-bit rollover semantics
-        ' - timeBeginPeriod(1): requests 1ms timer resolution (global effect)
-        ' - timeEndPeriod(1)  : releases the requested timer resolution
-
-        #If VBA7 Then
-            Private Declare PtrSafe Function timeGetTime Lib "winmm.dll" () _
-                As Long
-
-            Private Declare PtrSafe Function timeBeginPeriod Lib "winmm.dll" _
-                (ByVal uPeriod As Long) As Long
-
-            Private Declare PtrSafe Function timeEndPeriod Lib "winmm.dll" _
-                (ByVal uPeriod As Long) As Long
-        #Else
-            Private Declare Function timeGetTime Lib "winmm.dll" () As Long
-
-            Private Declare Function timeBeginPeriod Lib "winmm.dll" (ByVal _
-                uPeriod As Long) As Long
-
-            Private Declare Function timeEndPeriod Lib "winmm.dll" (ByVal _
-                uPeriod As Long) As Long
-        #End If
-
-    '---------------------------------------------------------------------------
-    ' MULTIMEDIA SYSTEM TIME (WINMM)
-    '   timeGetSystemTime using MMTIME
-    '---------------------------------------------------------------------------
-        'timeGetSystemTime returns its value through an MMTIME structure.
-        'The class configures wType = 1 (TIME_MS), so Units is interpreted as
-        'milliseconds.
-
-        #If VBA7 Then
-            Private Declare PtrSafe Function timeGetSystemTime Lib _
-                "winmm.dll" (lpTime As MMTIME, ByVal uSize As Long) As Long
-        #Else
-            Private Declare Function timeGetSystemTime Lib "winmm.dll" _
-                (lpTime As MMTIME, ByVal uSize As Long) As Long
-        #End If
-
 '-------------------------------------------------------------------------------
 ' HARDENING CONSTANTS
 '-------------------------------------------------------------------------------
-    'TIME_MS format identifier for MMTIME
-        Private Const CPM_TIME_MS                       As Long = 1
-
     'Finite-loop guard for tick-alignment polling
         Private Const CPM_ALIGN_MAX_SPINS               As Long = 1000000
 
@@ -517,7 +348,7 @@ Option Explicit
     ' MMTIME INSTANCE FOR timeGetSystemTime
     '--------------------------------------------------------------------------
         'Reusable structure configured once and reused for method 4.
-        Private m_Mmt               As MMTIME           'Method 4 MMTIME buffer
+        Private m_Mmt               As PM_NT_MMTIME     'Method 4 MMTIME buffer
 
     '--------------------------------------------------------------------------
     ' timeBeginPeriod(1) LIFECYCLE GUARD (METHOD 3)
@@ -622,8 +453,8 @@ Private Sub Class_Initialize()
 '   Instead, records availability in m_QpcAvailable for later validation.
 '
 ' DEPENDENCIES
-'   - QueryPerformanceFrequency
-'   - MMTIME
+'   - PM_NT_QueryPerformanceFrequency (M_cPM_NATIVE_TIMING)
+'   - PM_NT_MMTIME (M_cPM_NATIVE_TIMING)
 '   - TW_Enum
 '   - Checkpoint_ClearState
 '
@@ -650,10 +481,10 @@ Private Sub Class_Initialize()
 ' INITIALIZE (TIMING INFRASTRUCTURE)
 '-------------------------------------------------------------------------------
     'Capture the QPC frequency once and record backend availability
-        RC = QueryPerformanceFrequency(m_qpcFreq)
+        RC = PM_NT_QueryPerformanceFrequency(m_qpcFreq)
         m_QpcAvailable = (RC <> 0 And m_qpcFreq <> 0)
     'Configure the reusable MMTIME structure for millisecond output
-        m_Mmt.wType = CPM_TIME_MS
+        m_Mmt.wType = PM_NT_TIME_MS
 
     'Load the human-readable timing backend labels
         m_MethodName(cPM_MethodTimer) = "Timer"
@@ -987,7 +818,7 @@ Private Sub Start_ReleaseAcquiredPeriod(ByVal PeriodHeldBefore As Boolean)
         If PeriodHeldBefore Or Not m_TimePeriodOn Then Exit Sub
 
     'Release the request this attempt made
-        If timeEndPeriod(1) = 0 Then
+        If PM_NT_timeEndPeriod(1) = 0 Then
             m_TimePeriodOn = False
         End If
 
@@ -2099,7 +1930,7 @@ Public Property Get Get_SystemTickInterval() As String
 '   Returns a deterministic string when the underlying API call fails.
 '
 ' DEPENDENCIES
-'   - GetSystemTimeAdjustment
+'   - PM_NT_GetSystemTimeAdjustment (M_cPM_NATIVE_TIMING)
 '
 ' NOTES
 '   - lpTimeIncrement from GetSystemTimeAdjustment is expressed in
@@ -2125,7 +1956,7 @@ Public Property Get Get_SystemTickInterval() As String
 ' ROUTINE
 '-------------------------------------------------------------------------------
     'Query system time adjustment parameters.
-        RC = GetSystemTimeAdjustment(TimeAdjustment, TimeIncrement, AdjustmentDisabled)
+        RC = PM_NT_GetSystemTimeAdjustment(TimeAdjustment, TimeIncrement, AdjustmentDisabled)
 
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
@@ -2379,7 +2210,7 @@ Public Sub Pause( _
 '   no-op exits.
 '
 ' DEPENDENCIES
-'   - Sleep
+'   - PM_NT_Sleep (M_cPM_NATIVE_TIMING)
 '   - Timer
 '   - Application.Wait
 '   - Now
@@ -2454,7 +2285,7 @@ Public Sub Pause( _
                 Ms = CLng(PauseTime * 1000#)
 
                 'Sleep(0) yields the remainder of the thread's timeslice; allow it explicitly
-                Sleep Ms
+                PM_NT_Sleep Ms
 
             Case cPM_PauseTimerLoop
                 'Capture the Timer() start snapshot
@@ -2589,7 +2420,7 @@ Public Sub ResetEnvironment()
 '   Raises in strict mode if timeEndPeriod(1) fails.
 '
 ' DEPENDENCIES
-'   - timeEndPeriod
+'   - PM_NT_timeEndPeriod (M_cPM_NATIVE_TIMING)
 '   - PM_TW_EndSession
 '   - TW_InstanceKey
 '   - TW_Enum
@@ -2617,7 +2448,7 @@ Public Sub ResetEnvironment()
 '-------------------------------------------------------------------------------
     'Release the previously requested 1ms multimedia timer resolution
         If m_TimePeriodOn Then
-            RC = timeEndPeriod(1)
+            RC = PM_NT_timeEndPeriod(1)
             If RC = 0 Then
                 m_TimePeriodOn = False
             Else
@@ -3544,14 +3375,16 @@ Friend Function UInt32ToDouble( _
 '     Logical unsigned value in the range 0 to 4,294,967,295.
 '
 ' BEHAVIOR
-'   - Returns Value32 directly when nonnegative.
-'   - Adds 2^32 when Value32 is negative.
+'   - Returns PM_NT_UInt32ToDouble(Value32): Value32 directly when
+'     nonnegative, Value32 + 2^32 when negative.
+'   - Kept on the class as a Friend member so the regression suite can verify
+'     the conversion at its boundary values.
 '
 ' ERROR POLICY
 '   Does not raise errors.
 '
 ' DEPENDENCIES
-'   None.
+'   - PM_NT_UInt32ToDouble (M_cPM_NATIVE_TIMING)
 '
 ' NOTES
 '   4294967296# is exactly 2^32 represented as a Double literal.
@@ -3567,18 +3400,14 @@ Friend Function UInt32ToDouble( _
 '   is why the contract is stated rather than validated.
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-20
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
 ' ROUTINE
 '-------------------------------------------------------------------------------
-    'Map signed Long representation back to logical unsigned DWORD space
-        If Value32 < 0 Then
-            UInt32ToDouble = 4294967296# + CDbl(Value32)
-        Else
-            UInt32ToDouble = CDbl(Value32)
-        End If
+    'Delegate to the native-timing module, which owns the conversion
+        UInt32ToDouble = PM_NT_UInt32ToDouble(Value32)
 
 End Function
 
@@ -4020,7 +3849,7 @@ Private Function QPC_TryReadTick( _
 ' READ
 '-------------------------------------------------------------------------------
     'Report failure without touching the caller's variable
-        If QueryPerformanceCounter(Tick) = 0 Then
+        If PM_NT_QueryPerformanceCounter(Tick) = 0 Then
             QPC_TryReadTick = False
             Exit Function
         End If
@@ -4093,84 +3922,6 @@ Private Function QPC_GetFrequencyHz() As Double
 
 End Function
 
-Private Function Get_TickCountSeconds() As Double
-
-'
-'-------------------------------------------------------------------------------
-'                            READ TICK COUNT SECONDS
-'-------------------------------------------------------------------------------
-' PURPOSE
-'   Returns the system uptime tick counter in seconds as a Double.
-'
-'     - Win64: uses GetTickCount64 (no practical rollover)
-'     - Win32: uses GetTickCount (32-bit unsigned ms counter; wraps at 2^32 ms)
-'
-' WHY THIS EXISTS
-'   VBA Long is signed. On 32-bit, GetTickCount returns a signed Long even
-'   though the underlying counter is logically unsigned, so once the high bit is
-'   set the returned value reads as negative.
-'
-' INPUTS
-'   None.
-'
-' RETURNS
-'   Double
-'     Seconds since boot (subject to rollover on 32-bit).
-'
-' BEHAVIOR
-'   - On Win64, converts the 64-bit millisecond counter directly.
-'   - On 32-bit, delegates the signed-to-unsigned reinterpretation to
-'     UInt32ToDouble rather than repeating it inline.
-'
-' ERROR POLICY
-'   Does not raise errors.
-'
-' DEPENDENCIES
-'   - GetTickCount
-'   - GetTickCount64 (Win64/VBA7)
-'   - UInt32ToDouble
-'   - Conditional compilation symbols: VBA7, Win64
-'
-' NOTES
-'   Pre-VBA7 legacy source compatibility is retained on a best-effort basis.
-'   It is not execution-certified, nor is every older Office version promised.
-'   VBA7 Win32 evidence cannot certify this branch. No runtime family is
-'   removed in v1.4.1; any removal needs a separate compatibility decision.
-'
-' BITNESS COVERAGE
-'   The 32-bit branches cannot execute during a 64-bit test run, so they were
-'   previously untestable in full. They no longer contain any arithmetic of
-'   their own: the reinterpretation is UInt32ToDouble, which is Friend and is
-'   verified at all four boundary values on whichever bitness the suite runs.
-'
-'   What remains bitness-specific here is the declaration binding and the API
-'   return itself, not the semantics. That is a materially smaller surface, but
-'   it is not zero. Real-host evidence is required before claiming 32-bit
-'   certification; contributor-dependent #29 does not block v1.4.1.
-'
-' Author: Daniele Penza
-' Updated: 2026-08-16
-'-------------------------------------------------------------------------------
-
-'-------------------------------------------------------------------------------
-' ROUTINE
-'-------------------------------------------------------------------------------
-#If VBA7 Then
-    #If Win64 Then
-    '64-bit: GetTickCount64 returns a 64-bit millisecond counter; convert to seconds
-        Get_TickCountSeconds = CDbl(GetTickCount64()) / 1000#
-    #Else
-    '32-bit: GetTickCount returns a DWORD in a signed Long, so reinterpret
-    'it through the shared helper rather than repeating the correction here
-        Get_TickCountSeconds = UInt32ToDouble(GetTickCount()) / 1000#
-    #End If
-#Else
-    'Pre-VBA7: 32-bit only; identical reinterpretation
-        Get_TickCountSeconds = UInt32ToDouble(GetTickCount()) / 1000#
-#End If
-
-End Function
-
 Private Function SystemTime_TryReadMs( _
     ByRef ValueOut As Double, _
     ByRef StatusOut As cPM_ReadStatus) _
@@ -4215,8 +3966,8 @@ Private Function SystemTime_TryReadMs( _
 '   Never raises. The caller decides whether a failure is fatal.
 '
 ' DEPENDENCIES
-'   - timeGetSystemTime
-'   - UInt32ToDouble
+'   - PM_NT_timeGetSystemTime (M_cPM_NATIVE_TIMING)
+'   - PM_NT_UInt32ToDouble (M_cPM_NATIVE_TIMING)
 '
 ' NOTES
 '   None
@@ -4263,7 +4014,7 @@ Private Function SystemTime_TryReadMs( _
 ' PREPARE STRUCTURE
 '-------------------------------------------------------------------------------
     'Reset the reusable structure before each API call
-        m_Mmt.wType = CPM_TIME_MS
+        m_Mmt.wType = PM_NT_TIME_MS
         m_Mmt.Units = 0&
         m_Mmt.Reserved = 0&
 
@@ -4271,7 +4022,7 @@ Private Function SystemTime_TryReadMs( _
 ' READ
 '-------------------------------------------------------------------------------
     'Populate m_Mmt using TIME_MS format
-        RC = timeGetSystemTime(m_Mmt, LenB(m_Mmt))
+        RC = PM_NT_timeGetSystemTime(m_Mmt, LenB(m_Mmt))
 
     'Report an API failure without touching the caller's variable
         If RC <> 0 Then
@@ -4281,7 +4032,7 @@ Private Function SystemTime_TryReadMs( _
         End If
 
     'Report an unexpected format separately from an outright failure
-        If m_Mmt.wType <> CPM_TIME_MS Then
+        If m_Mmt.wType <> PM_NT_TIME_MS Then
             StatusOut = cPM_ReadSystemTimeFormatInvalid
             SystemTime_TryReadMs = False
             Exit Function
@@ -4291,7 +4042,7 @@ Private Function SystemTime_TryReadMs( _
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
     'Publish the value only now that the read is known to be valid
-        ValueOut = UInt32ToDouble(m_Mmt.Units)
+        ValueOut = PM_NT_UInt32ToDouble(m_Mmt.Units)
         SystemTime_TryReadMs = True
 
 End Function
@@ -4334,7 +4085,9 @@ Friend Function RolloverSeconds( _
 '   Unsupported/non-rollover methods simply return 0.
 '
 ' DEPENDENCIES
-'   - Conditional compilation symbols: VBA7, Win64
+'   - PM_NT_TickCountRolloverSeconds (M_cPM_NATIVE_TIMING), which applies the
+'     VBA7 / Win64 conditional compilation
+'   - PM_NT_UINT32_ROLLOVER_SECONDS (M_cPM_NATIVE_TIMING)
 '
 ' NOTES
 '   - The rollover value 2^32 milliseconds equals 4294967296# / 1000# seconds.
@@ -4346,7 +4099,7 @@ Friend Function RolloverSeconds( _
 '     that case.
 '
 ' Author: Daniele Penza
-' Updated: 2026-10-21
+' Updated: 2026-12-20
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -4355,17 +4108,9 @@ Friend Function RolloverSeconds( _
     'Return the rollover period of the selected backend
         Select Case iMethod
             Case cPM_MethodTickCount
-            #If VBA7 Then
-                #If Win64 Then
-                RolloverSeconds = 0#
-                #Else
-                RolloverSeconds = 4294967296# / 1000#
-                #End If
-            #Else
-                RolloverSeconds = 4294967296# / 1000#
-            #End If
+                RolloverSeconds = PM_NT_TickCountRolloverSeconds()
             Case cPM_MethodTimeGetTime, cPM_MethodSystemTime
-                RolloverSeconds = 4294967296# / 1000#
+                RolloverSeconds = PM_NT_UINT32_ROLLOVER_SECONDS
             Case Else
                 RolloverSeconds = 0#
         End Select
@@ -4404,7 +4149,7 @@ Private Sub EnsureTimerResolution1ms()
 '   - Continues without the resolution request in non-strict mode.
 '
 ' DEPENDENCIES
-'   - timeBeginPeriod
+'   - PM_NT_timeBeginPeriod (M_cPM_NATIVE_TIMING)
 '   - m_TimePeriodOn
 '   - m_StrictMode
 '
@@ -4432,7 +4177,7 @@ Private Sub EnsureTimerResolution1ms()
     'Exit immediately when this instance already owns the resolution request
         If m_TimePeriodOn Then Exit Sub
     'Request 1ms timer resolution
-        RC = timeBeginPeriod(1)
+        RC = PM_NT_timeBeginPeriod(1)
     'Handle request failure explicitly
         If RC <> 0 Then
             If m_StrictMode Then
@@ -4481,8 +4226,8 @@ Private Function Timestamp_TryGetCurrentSeconds( _
 '   Never raises.
 '
 ' DEPENDENCIES
-'   - Get_TickCountSeconds
-'   - EnsureTimerResolution1ms / timeGetTime / UInt32ToDouble
+'   - PM_NT_TickCountSeconds (M_cPM_NATIVE_TIMING)
+'   - EnsureTimerResolution1ms / PM_NT_timeGetTime / PM_NT_UInt32ToDouble
 '   - SystemTime_TryReadMs
 '
 ' NOTES
@@ -4517,12 +4262,12 @@ Private Function Timestamp_TryGetCurrentSeconds( _
                 Timestamp_TryGetCurrentSeconds = True
 
             Case cPM_MethodTickCount
-                ValueOut = Get_TickCountSeconds()
+                ValueOut = PM_NT_TickCountSeconds()
                 Timestamp_TryGetCurrentSeconds = True
 
             Case cPM_MethodTimeGetTime
                 EnsureTimerResolution1ms
-                ValueOut = UInt32ToDouble(timeGetTime()) / 1000#
+                ValueOut = PM_NT_UInt32ToDouble(PM_NT_timeGetTime()) / 1000#
                 Timestamp_TryGetCurrentSeconds = True
 
             Case cPM_MethodSystemTime
@@ -4584,8 +4329,8 @@ Private Function Timestamp_TryGetNextSeconds( _
 '   - A failed READ is reported through the return value, not by raising.
 '
 ' DEPENDENCIES
-'   - Get_TickCountSeconds
-'   - EnsureTimerResolution1ms / timeGetTime / UInt32ToDouble
+'   - PM_NT_TickCountSeconds (M_cPM_NATIVE_TIMING)
+'   - EnsureTimerResolution1ms / PM_NT_timeGetTime / PM_NT_UInt32ToDouble
 '   - SystemTime_TryReadMs
 '   - Timestamp_TryGetCurrentSeconds
 '   - Align_TestTimeoutArmed / Align_TestLoopReadFailureArmed
@@ -4634,11 +4379,11 @@ Private Function Timestamp_TryGetNextSeconds( _
                 Loop Until SpinCount >= CPM_ALIGN_MAX_SPINS
 
             Case cPM_MethodTickCount
-                A = Get_TickCountSeconds()
+                A = PM_NT_TickCountSeconds()
                 If Align_TestTimeoutArmed() Then GoTo SpinGuardExhausted
                 Do
                     SpinCount = SpinCount + 1
-                    B = Get_TickCountSeconds()
+                    B = PM_NT_TickCountSeconds()
                     If B <> A Then
                         ValueOut = B
                         Timestamp_TryGetNextSeconds = True
@@ -4648,11 +4393,11 @@ Private Function Timestamp_TryGetNextSeconds( _
 
             Case cPM_MethodTimeGetTime
                 EnsureTimerResolution1ms
-                A = UInt32ToDouble(timeGetTime())
+                A = PM_NT_UInt32ToDouble(PM_NT_timeGetTime())
                 If Align_TestTimeoutArmed() Then GoTo SpinGuardExhausted
                 Do
                     SpinCount = SpinCount + 1
-                    B = UInt32ToDouble(timeGetTime())
+                    B = PM_NT_UInt32ToDouble(PM_NT_timeGetTime())
                     If B <> A Then
                         ValueOut = B / 1000#
                         Timestamp_TryGetNextSeconds = True
@@ -6872,8 +6617,8 @@ Private Function Elapsed_ComputeSeconds( _
 '   - Never applies rollover correction to a failed read.
 '
 ' DEPENDENCIES
-'   - Get_TickCountSeconds
-'   - EnsureTimerResolution1ms / timeGetTime / UInt32ToDouble
+'   - PM_NT_TickCountSeconds (M_cPM_NATIVE_TIMING)
+'   - EnsureTimerResolution1ms / PM_NT_timeGetTime / PM_NT_UInt32ToDouble
 '   - SystemTime_TryReadMs
 '   - QPC_TryReadTick
 '   - RolloverSeconds
@@ -6937,7 +6682,7 @@ Private Function Elapsed_ComputeSeconds( _
                 Seconds = Elapsed_Validate(Seconds, StatusOut)
 
             Case cPM_MethodTickCount
-                EndStamp = Get_TickCountSeconds()
+                EndStamp = PM_NT_TickCountSeconds()
                 Seconds = EndStamp - m_T1
                 'Correct 32-bit millisecond-counter rollover where applicable
                 If Seconds < 0# Then Seconds = Seconds + RolloverSeconds(cPM_MethodTickCount)
@@ -6945,7 +6690,7 @@ Private Function Elapsed_ComputeSeconds( _
 
             Case cPM_MethodTimeGetTime
                 EnsureTimerResolution1ms
-                EndStamp = UInt32ToDouble(timeGetTime()) / 1000#
+                EndStamp = PM_NT_UInt32ToDouble(PM_NT_timeGetTime()) / 1000#
                 Seconds = EndStamp - m_T1
                 'Correct 32-bit millisecond-counter rollover
                 If Seconds < 0# Then Seconds = Seconds + RolloverSeconds(cPM_MethodTimeGetTime)
