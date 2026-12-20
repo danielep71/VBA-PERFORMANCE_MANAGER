@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#10243e">
   <meta property="og:type" content="website">
   <meta property="og:title" content="VBA Performance Manager — timing and execution control for Excel VBA">
-  <meta property="og:description" content="Measure VBA with a session-bound, high-resolution clock, keep every sample, and control expensive Excel state safely. Open source, two-file runtime.">
+  <meta property="og:description" content="Measure VBA with a session-bound, high-resolution clock, keep every sample, and control expensive Excel state safely. Open source, source-only runtime.">
   <meta property="og:url" content="https://danielep71.github.io/VBA-PERFORMANCE_MANAGER/">
   <meta property="og:image" content="https://danielep71.github.io/VBA-PERFORMANCE_MANAGER/assets/cPM_social_preview.png">
   <meta property="og:image:alt" content="VBA Performance Manager: a QPC timing snippet and the project's main characteristics">
@@ -120,7 +120,7 @@
     </nav>
   </header>
   <div class="banner">
-    <div class="wrap"><div class="kicker">Excel VBA · Windows desktop</div><p class="title">Benchmark-grade timing for pure VBA</p><div class="sub">Six timing backends &middot; QPC by default &middot; Two-file runtime</div></div>
+    <div class="wrap"><div class="kicker">Excel VBA · Windows desktop</div><p class="title">Benchmark-grade timing for pure VBA</p><div class="sub">Six timing backends &middot; QPC by default &middot; Source-only runtime</div></div>
   </div>
   <main id="main">
     <div class="wrap hero">
@@ -217,7 +217,7 @@ cPM.ResetEnvironment</code></pre>
       <div class="wrap">
       <div class="eyebrow">04 / Start with the source</div>
       <h2>Import. Measure. Review.</h2>
-      <p class="intro">Import <code>M_cPM_TIMEWASTERS.bas</code>, then <code>cPerformanceManager.cls</code>, and compile. Test, demo and example modules are optional. Start with the installation guide, then the README and the wiki. Questions, defects and ideas go to the <a href="https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues">issue tracker</a>; vulnerabilities go through the private route in the <a href="https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/SECURITY.md#reporting-a-vulnerability">security policy</a>.</p>
+      <p class="intro">Import <code>M_cPM_TIMEWASTERS.bas</code>, then <code>M_cPM_NATIVE_TIMING.bas</code>, then <code>cPerformanceManager.cls</code>, and compile. Test, demo and example modules are optional. Start with the installation guide, then the README and the wiki. Questions, defects and ideas go to the <a href="https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues">issue tracker</a>; vulnerabilities go through the private route in the <a href="https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/SECURITY.md#reporting-a-vulnerability">security policy</a>.</p>
       <div class="resources">
         <a class="resource" href="https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/blob/main/INSTALLATION.md"><strong>Installation &amp; upgrade ↗</strong><span>Supported hosts, import order, validation, upgrade and removal.</span></a>
         <a class="resource" href="https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1"><strong>Release 1.4.1 ↗</strong><span>Release notes, the demo workbook package and the SHA-256 of every file.</span></a>

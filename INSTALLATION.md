@@ -37,7 +37,7 @@ This guide covers installation, validation, upgrade, recovery, and removal of
 | Version identity | Root `VERSION` file and the selected tag/commit |
 | Source policy | Exported repository source is authoritative |
 | Licence | Apache 2.0 (v1.4.0 and earlier: MIT) |
-| Current deployment status | Two-file source-first runtime with an optional evaluation workbook. |
+| Current deployment status | Source-first runtime of required modules imported in order, with an optional evaluation workbook. |
 
 The current published package is **v1.4.1**, released on 28 November 2026.
 Import `src/modules/M_cPM_TIMEWASTERS.bas` and
@@ -47,6 +47,13 @@ Import `src/modules/M_cPM_TIMEWASTERS.bas` and
 [official release page](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/releases/tag/v1.4.1);
 the [v1.4.1 evidence record](docs/releases/v1.4.1/EVIDENCE.md) records their
 hashes and the exact tag target.
+
+> [!NOTE]
+> The current source adds a third required file,
+> `src/modules/M_cPM_NATIVE_TIMING.bas`, which the next release will ship
+> (#37). The [production source package](#-production-source-package) below
+> lists the current source; to move an existing installation to it, see
+> [Upgrading from v1.4.1 or earlier](#upgrading-from-v141-or-earlier).
 
 Source compatibility and execution certification are separate claims. v1.4.1
 is execution-certified on Microsoft 365 Excel **64-bit** only, as recorded in
@@ -208,13 +215,30 @@ Before upgrading:
 4. identify every required production component;
 5. decide whether stored configuration or generated assets are compatible.
 
-- Replace the support module and class together from the same version.
+- Replace every required component together, from the same version.
 - Review changed measurement validity, failure publication, optional output, and statistics contracts.
 - Reset active sessions cleanly before replacing source.
 - Re-run compile and the complete regression harness.
 
 After replacement, compile and repeat the full installation validation. Do not
 claim an upgrade is non-breaking solely because VBA signatures compile.
+
+### Upgrading from v1.4.1 or earlier
+
+v1.4.1 and earlier had two required files. The current source has three: the
+Windows API declarations and the native-counter helpers moved out of the class
+into `M_cPM_NATIVE_TIMING` (#37).
+
+1. Remove the old `M_cPM_TimeWasters` module and `cPerformanceManager` class.
+2. Import `M_cPM_TIMEWASTERS.bas`, then `M_cPM_NATIVE_TIMING.bas`, then
+   `cPerformanceManager.cls`, all from the same version.
+3. Compile and repeat the installation validation.
+
+Replacing only the two earlier files fails to compile with *Sub or Function
+not defined* or *User-defined type not defined* on a `PM_NT_` name. The new
+declarations are renamed with that prefix, so a `Sleep` or `GetTickCount` that
+your own project declares does not clash with them. No public member, result
+or default changed.
 
 ### Local modifications
 
@@ -229,6 +253,7 @@ the local behavior survived.
 | Symptom | Check |
 |---|---|
 | Compile error or missing procedure | Confirm every required component was imported from one version and optional dependencies are present. |
+| *Sub or Function not defined* on a `PM_NT_` name | `M_cPM_NATIVE_TIMING.bas` is missing; import it before the class (see [Upgrading from v1.4.1 or earlier](#upgrading-from-v141-or-earlier)). |
 | Ambiguous name | Remove duplicate/legacy modules; do not paste new source beside old components. |
 | Behavior differs by workbook | Check caller, active-workbook and locale assumptions. |
 | 32/64-bit failure | Confirm the tested Office bitness and conditional WinAPI declarations. |

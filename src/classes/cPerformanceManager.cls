@@ -5348,10 +5348,10 @@ Public Function MeasureBaseline( _
 '
 ' WHY THE CALLER SUPPLIES THE PROCEDURE
 '   Application.Run cannot reach a procedure in a module declared
-'   Option Private Module, which is what the companion TW module uses to keep
-'   its internals out of the Macro dialog. An empty procedure shipped with the
-'   component would therefore need a third file whose entire content is two
-'   lines, and the import contract is deliberately two files.
+'   Option Private Module, which is what the companion modules use to keep
+'   their internals out of the Macro dialog. An empty procedure shipped with
+'   the component would therefore need one more required file whose entire
+'   content is two lines, only to serve this optional baseline.
 '
 '   Add this once, anywhere in a standard module:
 '
@@ -5366,7 +5366,7 @@ Public Function MeasureBaseline( _
 '       Debug.Print "Net: " & (cPM.Stats_Median(Work) - cPM.Stats_Median(Base))
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-30
+' Updated: 2026-12-20
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------

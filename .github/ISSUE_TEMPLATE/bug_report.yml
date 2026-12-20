@@ -72,8 +72,10 @@ body:
     attributes:
       label: Minimal VBA
       description: >
-        Prefer a new workbook with only src/modules/M_cPM_TIMEWASTERS.bas and
-        src/classes/cPerformanceManager.cls. Capture LastReadStatus immediately
+        Prefer a new workbook with only the production source files of your
+        version, as INSTALLATION.md lists them (from v1.5.0:
+        src/modules/M_cPM_TIMEWASTERS.bas, src/modules/M_cPM_NATIVE_TIMING.bas
+        and src/classes/cPerformanceManager.cls). Capture LastReadStatus immediately
         after the operation being diagnosed, and always restore Excel state with
         ResetEnvironment, including on an error path.
       render: vb

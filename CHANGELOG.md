@@ -151,6 +151,10 @@ Use only the categories needed by a release.
   them out of other projects. Timing behaviour and the public surface are
   unchanged. The installation documents, the import lists of the local Excel
   tools and the static checks name the new module (#37).
+- The installation guide, README, website and bug-report template no longer
+  describe a two-file runtime. `INSTALLATION.md` has an "Upgrading from v1.4.1
+  or earlier" section and a troubleshooting row for a missing
+  `M_cPM_NATIVE_TIMING.bas` (#37).
 - CodeQL runs from `.github/workflows/codeql.yml` instead of GitHub's default
   setup, on every pull request, on pushes to `main` and the release branches,
   and weekly. Pull requests into a release branch are now scanned; default
