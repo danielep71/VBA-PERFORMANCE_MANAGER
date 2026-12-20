@@ -134,7 +134,12 @@ order:
 
 1. Edit and publish the wiki first: Home's `Release` badge, Version History's
    `Current` badge and the `<!-- release-state -->` blocks on Home, Testing
-   and Validation, and Version History name `vX.Y.Z`.
+   and Validation, and Version History name `vX.Y.Z`. When the required
+   production source changed since the previous release (v1.5.0 adds
+   `M_cPM_NATIVE_TIMING.bas`, #37), also update the wiki's installation
+   guidance in the same edit: Installation and Import's required-file table,
+   badge and import steps, and Home's start list, repository map and import
+   warning. Until the tag exists the wiki describes the published release.
 2. Put the resulting full wiki commit in `tools/release-state.json`.
 3. In the source, make README's latest-release note
    ("The latest tagged release is **vX.Y.Z**"), its
