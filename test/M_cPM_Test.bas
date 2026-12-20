@@ -3,9 +3,9 @@ Attribute VB_Name = "M_cPM_Test"
 Option Explicit     'Force explicit declaration of all variables
 
 '
-'==============================================================================
+'===============================================================================
 ' MODULE: M_cPM_Test
-'==============================================================================
+'===============================================================================
 ' PURPOSE
 '   Full regression test suite for cPerformanceManager and its required
 '   companion module M_cPM_TimeWasters
@@ -103,17 +103,17 @@ Option Explicit     'Force explicit declaration of all variables
 '
 ' UPDATED
 '   2026-10-21
-'==============================================================================
+'===============================================================================
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PRIVATE CONSTANTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Private Const cPM_SHEET_LOG     As String = "REGRESSION_cPM"    'Worksheet that holds the regression log ' style-ignore: ConstCase
     Private Const TotalSteps        As Long = 93                    'Total number of executed regression cases ' style-ignore: ConstCase
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PRIVATE TYPES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Snapshot of Excel Application state used by TW regression tests
     Private Type T_AppState
         ScreenUpdating  As Boolean   'Application.ScreenUpdating
@@ -123,9 +123,9 @@ Option Explicit     'Force explicit declaration of all variables
         Cursor          As Long      'Application.Cursor
     End Type
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PRIVATE STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Private m_TotalCases            As Long      'Number of executed test cases
     Private m_TotalAssertions       As Long      'Number of executed assertions
     Private m_TotalFailures         As Long      'Number of failed assertions
@@ -141,9 +141,9 @@ Option Explicit     'Force explicit declaration of all variables
 Public Sub Run_cPerformanceManager_RegressionSuite()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                   RUN CPERFORMANCEMANAGER REGRESSION SUITE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Executes the full regression suite for cPerformanceManager
 '
@@ -193,13 +193,13 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
 '
 '   TotalSteps must be kept aligned with the number of executed regression cases
 '
-' UPDATED
-'   2026-10-21
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-10-21
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME             As String = "M_cPM_Test.Run_cPerformanceManager_RegressionSuite"
 
     Dim WB                      As Workbook             'Target workbook
@@ -216,9 +216,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
 
     Dim CurrentStep             As Long                 'Current regression-step counter
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo Clean_Fail
     'Simulate a pressed button when the routine was launched by a shape
@@ -238,9 +238,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         CurrentStep = 0
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Preparing regression environment"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE REGRESSION SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Build or rebuild the dedicated regression worksheet
         DEMO_Build_DemoTemplate _
             cPM_SHEET_LOG, _
@@ -255,9 +255,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
     'Mark that the footer can safely be printed during centralized cleanup
         FooterCanPrint = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN CORE / TIMING REGRESSION CASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Validate constructor/default state
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Default constructor state"
@@ -308,9 +308,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Method 4 timeGetSystemTime nonzero and advances"
         Test_Method4_TimeGetSystemTime_NonZeroAndAdvances
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN VALIDATION / FALLBACK REGRESSION CASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Validate strict-mode behavior when elapsed time is requested before StartTimer
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "StrictMode: ElapsedSeconds before StartTimer"
@@ -336,9 +336,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         Demo_SB_SetProgress CurrentStep, TotalSteps, "NonStrictMode: explicit elapsed-method mismatch fallback"
         Test_NonStrictMode_MethodMismatchFallback
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN DIAGNOSTIC / OVERHEAD REGRESSION CASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Validate numeric overhead measurement helpers
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "OverheadMeasurement_Seconds across all methods"
@@ -354,9 +354,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Diagnostic and informational properties"
         Test_Diagnostics_Properties
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN PAUSE REGRESSION CASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Validate Pause method 1
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Pause method 1 (Sleep)"
@@ -377,9 +377,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Pause method 4 (Now + DoEvents)"
         Test_Pause_Method4
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN TW / CLEANUP REGRESSION CASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Validate blank-key behavior in the shared TW manager
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "TW manager blank-key validation"
@@ -400,9 +400,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         Demo_SB_SetProgress CurrentStep, TotalSteps, "ResetEnvironment idempotence"
         Test_ResetEnvironment_Idempotent
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN CHECKPOINT / REPORTING REGRESSION CASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Validate that Checkpoint raises before StartTimer
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Checkpoint before StartTimer"
@@ -468,9 +468,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         Demo_SB_SetProgress CurrentStep, TotalSteps, "SetRunLabel after ClearCheckpoints"
         Test_SetRunLabel_AfterClearCheckpoints
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN BOUNDARY / ARITHMETIC / CHECKPOINT / LIFECYCLE REGRESSION CASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Validate idempotent TW_Turn_ON behavior when no TW session is active
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "TW_Turn_ON when inactive"
@@ -521,9 +521,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         Demo_SB_SetProgress CurrentStep, TotalSteps, "TW instance key is not reused"
         Test_TW_InstanceKey_NoStaleReuse
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN STATISTICS REGRESSION CASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Validate statistics against a hand-computed sample vector
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Statistics on a known vector"
@@ -554,9 +554,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Statistics: Stats_Text reports an undefined CV"
         Test_Stats_Text_ReportsUndefinedCV
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN MEASUREMENT HARNESS REGRESSION CASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Validate the repeated-measurement harness
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "MeasureProcedure and overhead samples"
@@ -622,9 +622,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Measure: legacy overhead validity"
         Test_LegacyOverhead_ValidatedPath
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN FAULT-INJECTION / READ-STATUS REGRESSION CASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Validate strict-mode rejection of a failed QPC start read
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Fault injection: QPC start failure, strict"
@@ -665,9 +665,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         Demo_SB_SetProgress CurrentStep, TotalSteps, "LastReadStatus after a strict-mode failure"
         Test_LastReadStatus_AfterStrictFailure
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN TW CALCULATION REGRESSION CASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Validate that a real Calculation baseline is captured and restored
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "TW Calculation baseline validity"
@@ -753,9 +753,9 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Statistics compute at the 1E+15 s bound and reject values above it"
         Test_Stats_TimingDomainLimit
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FINALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 Clean_Exit:
     'Determine whether cleanup must be best-effort to preserve an earlier error
         SuppressCleanupErrors = (SavedErrNum <> 0)
@@ -764,9 +764,9 @@ Clean_Exit:
             On Error Resume Next
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESTORE SHARED / APPLICATION STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Force the shared TW manager to a clean baseline after the suite ends
         PM_TW_EndAllSessions
     'Print the final suite summary when the logging infrastructure is available
@@ -782,9 +782,9 @@ Clean_Exit:
             DEMO_End_FastMode FastModeState
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY FINAL PRESENTATION STEP
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Bring the regression worksheet to the foreground on a best-effort basis
         On Error Resume Next
         If Not TestSheet Is Nothing Then
@@ -792,9 +792,9 @@ Clean_Exit:
             TestSheet.Range("A1").Select
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESTORE ERROR MODE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Restore the appropriate error mode after cleanup / presentation work
         If SuppressCleanupErrors Then
             On Error GoTo 0
@@ -802,26 +802,26 @@ Clean_Exit:
             On Error GoTo Clean_Fail
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RE-RAISE ORIGINAL ERROR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Re-raise the original runner-level error after cleanup when needed
         If SavedErrNum <> 0 Then
             Err.Raise SavedErrNum, SavedErrSrc, SavedErrDesc ' style-ignore: RaiseSource
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the worksheet and workbook references
         Set TestSheet = Nothing
         Set WB = Nothing
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 Clean_Fail:
     'Capture the original error details before centralized cleanup
         SavedErrNum = Err.Number
@@ -833,19 +833,19 @@ Clean_Fail:
 End Sub
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '
 '                            SUITE / ASSERT HELPERS
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '
 
 Private Sub Suite_ResetCounters()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                             SUITE RESET COUNTERS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Resets suite-level counters and run-level tracking state
 '
@@ -860,13 +860,13 @@ Private Sub Suite_ResetCounters()
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESET SUITE COUNTERS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reset the executed-case counter
         m_TotalCases = 0
     'Reset the assertion counter
@@ -874,9 +874,9 @@ Private Sub Suite_ResetCounters()
     'Reset the failure counter
         m_TotalFailures = 0
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESET CURRENT-CASE TRACKING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Clear the current-case name
         m_CurrentCaseName = vbNullString
     'Reset the per-case assertion baseline
@@ -884,9 +884,9 @@ Private Sub Suite_ResetCounters()
     'Reset the per-case failure baseline
         m_CaseFailures_Begin = 0
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESET RUN-LEVEL LOG STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Clear the shared run timestamp
         m_RunTimestamp = vbNullString
     'Reset the next writable row in the case-summary section
@@ -899,9 +899,9 @@ End Sub
 Private Sub Suite_InitLogSheet()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                             SUITE INIT LOG SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Initializes the dedicated worksheet log used by the regression suite
 '
@@ -937,13 +937,13 @@ Private Sub Suite_InitLogSheet()
 '   This routine assumes the regression sheet has just been rebuilt by the
 '   suite runner before initialization begins
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Suite_InitLogSheet"
 
     Dim WS                  As Worksheet    'Regression-log worksheet
@@ -951,17 +951,17 @@ Private Sub Suite_InitLogSheet()
     Dim DetailHeaders       As Variant      'Failure-detail column headers
     Dim HeaderIndex         As Long         'Header loop index
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Stamp the current run timestamp once for the whole suite
         m_RunTimestamp = Format$(Now, "yyyy-mm-dd hh:nn:ss")
     'Resolve the regression-log worksheet
         Set WS = Suite_GetOrCreateLogSheet()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DEFINE HEADER SETS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Define the case-summary headers
         SummaryHeaders = Array( _
             "RunTimestamp", _
@@ -980,9 +980,9 @@ Private Sub Suite_InitLogSheet()
             "ErrNumber", _
             "ErrDescription")
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY COLUMN LAYOUT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the width layout for the case-summary section
         WS.Columns("C").ColumnWidth = 15
         WS.Columns("D").ColumnWidth = 10
@@ -997,9 +997,9 @@ Private Sub Suite_InitLogSheet()
         WS.Columns("N").ColumnWidth = 10
         WS.Columns("O").ColumnWidth = 30
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY BASE ALIGNMENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply center alignment to the structured log block by default
         With WS.Range("C6:O100")
             .HorizontalAlignment = xlCenter
@@ -1012,9 +1012,9 @@ Private Sub Suite_InitLogSheet()
         WS.Columns("M").HorizontalAlignment = xlLeft
         WS.Columns("O").HorizontalAlignment = xlLeft
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD CASE SUMMARY AREA
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     '--------------------------------------------------------------------------
     ' WRITE SECTION HEADER
     '--------------------------------------------------------------------------
@@ -1047,9 +1047,9 @@ Private Sub Suite_InitLogSheet()
     'Apply a border around the visible case-summary block
         DEMO_Set_RangeBorder WS.Range("C4:H" & TotalSteps + 5)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD FAILURE DETAILS AREA
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     '--------------------------------------------------------------------------
     ' WRITE SECTION HEADER
     '--------------------------------------------------------------------------
@@ -1082,17 +1082,17 @@ Private Sub Suite_InitLogSheet()
     'Apply a border around the visible failure-detail block
         DEMO_Set_RangeBorder WS.Range("I4:O" & TotalSteps + 5)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE ROW POINTERS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Initialize the first writable summary row
         m_SummaryNextRow = 6
     'Initialize the first writable detail row
         m_DetailNextRow = 6
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the worksheet reference
         Set WS = Nothing
 
@@ -1101,9 +1101,9 @@ End Sub
 Private Function Suite_GetOrCreateLogSheet() As Worksheet
 
 '
-'------------------------------------------------------------------------------
-'                        SUITE GET OR CREATE LOG SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                         SUITE GET OR CREATE LOG SHEET
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the dedicated regression-log worksheet, creating it if missing
 '
@@ -1136,30 +1136,30 @@ Private Function Suite_GetOrCreateLogSheet() As Worksheet
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Suite_GetOrCreateLogSheet"
 
     Dim WB                  As Workbook     'Target workbook
     Dim WS                  As Worksheet    'Worksheet iterator / result
     Dim SheetNameText       As String       'Requested regression sheet name
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve the workbook that contains the regression module
         Set WB = ThisWorkbook
     'Resolve the requested regression sheet name
         SheetNameText = Trim$(cPM_SHEET_LOG)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE SHEET NAME
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reject a blank regression-sheet name
         If Len(SheetNameText) = 0 Then
             Err.Raise vbObjectError + 2400, _
@@ -1185,9 +1185,9 @@ Private Function Suite_GetOrCreateLogSheet() As Worksheet
                 "Regression sheet name contains one or more invalid Excel worksheet-name characters."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' SEARCH EXISTING SHEETS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Search for an existing worksheet with the requested regression-sheet name
         For Each WS In WB.Worksheets
             If StrComp(WS.Name, SheetNameText, vbTextCompare) = 0 Then
@@ -1196,23 +1196,23 @@ Private Function Suite_GetOrCreateLogSheet() As Worksheet
             End If
         Next WS
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CREATE SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Create a new worksheet because the requested one does not yet exist
         Set WS = WB.Worksheets.Add(After:=WB.Worksheets(WB.Worksheets.Count))
     'Assign the requested regression-sheet name to the new worksheet
         WS.Name = SheetNameText
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the existing or newly created regression worksheet
         Set Suite_GetOrCreateLogSheet = WS
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the object references
         Set WS = Nothing
         Set WB = Nothing
@@ -1222,9 +1222,9 @@ End Function
 Private Sub Suite_PrintHeader()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                              SUITE PRINT HEADER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Prints the suite-level header to the Immediate Window
 '
@@ -1238,13 +1238,13 @@ Private Sub Suite_PrintHeader()
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PRINT HEADER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Print a blank line before the suite header block
         Debug.Print vbNullString
     'Print the opening delimiter
@@ -1263,9 +1263,9 @@ End Sub
 Private Sub Suite_PrintFooter()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                              SUITE PRINT FOOTER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Prints the suite-level summary to the Immediate Window
 '
@@ -1279,13 +1279,13 @@ Private Sub Suite_PrintFooter()
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PRINT SUMMARY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Print a delimiter line before the summary block
         Debug.Print String$(100, "-")
     'Print the total number of executed cases
@@ -1313,9 +1313,9 @@ Private Sub Test_Assert_ApproxDouble( _
     ByVal Tolerance As Double, _
     ByVal MessageText As String)
 '
-'------------------------------------------------------------------------------
-'                          TEST ASSERT APPROX DOUBLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                           TEST ASSERT APPROX DOUBLE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Records a pass/fail assertion for approximate Double equality
 '
@@ -1339,13 +1339,13 @@ Private Sub Test_Assert_ApproxDouble( _
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT APPROXIMATE EQUALITY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the absolute difference is within the requested tolerance
         Test_Assert_True (Abs(Actual - Expected) <= Tolerance), _
             MessageText & " | expected=" & Format$(Expected, "0.000000000") & _
@@ -1360,9 +1360,9 @@ Private Sub Test_Assert_InRangeDouble( _
     ByVal Actual As Double, _
     ByVal MessageText As String)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                          TEST ASSERT INRANGE DOUBLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Records a pass/fail assertion that a Double lies within a closed interval
 '
@@ -1386,13 +1386,13 @@ Private Sub Test_Assert_InRangeDouble( _
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT RANGE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the actual value lies within the closed interval
         Test_Assert_True ((Actual >= LowerBound) And (Actual <= UpperBound)), _
             MessageText & " | range=[" & Format$(LowerBound, "0.000000000") & _
@@ -1405,9 +1405,9 @@ Private Sub Test_Assert_NonNegativeDouble( _
     ByVal Actual As Double, _
     ByVal MessageText As String)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                        TEST ASSERT NONNEGATIVE DOUBLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Records a pass/fail assertion that a Double is nonnegative
 '
@@ -1424,13 +1424,13 @@ Private Sub Test_Assert_NonNegativeDouble( _
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NONNEGATIVE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the actual value is nonnegative
         Test_Assert_True (Actual >= 0#), _
             MessageText & " | actual=" & Format$(Actual, "0.000000000")
@@ -1441,9 +1441,9 @@ Private Sub Test_Assert_True( _
     ByVal Condition As Boolean, _
     ByVal MessageText As String)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               TEST ASSERT TRUE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Records a pass/fail assertion based on a Boolean condition
 '
@@ -1461,19 +1461,19 @@ Private Sub Test_Assert_True( _
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' UPDATE ASSERTION COUNT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Increment the total assertion count
         m_TotalAssertions = m_TotalAssertions + 1
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RECORD FAILURE ONLY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly for passing assertions
         If Condition Then Exit Sub
     'Count one failing assertion
@@ -1488,9 +1488,9 @@ Private Sub Test_Assert_EqualLong( _
     ByVal Actual As Long, _
     ByVal MessageText As String)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                            TEST ASSERT EQUAL LONG
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Records a pass/fail assertion for Long equality
 '
@@ -1510,13 +1510,13 @@ Private Sub Test_Assert_EqualLong( _
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT EQUALITY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the actual Long equals the expected Long
         Test_Assert_True (Actual = Expected), _
             MessageText & " | expected=" & CStr(Expected) & _
@@ -1529,9 +1529,9 @@ Private Sub Test_Assert_EqualBoolean( _
     ByVal Actual As Boolean, _
     ByVal MessageText As String)
 '
-'------------------------------------------------------------------------------
-'                          TEST ASSERT EQUAL BOOLEAN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                           TEST ASSERT EQUAL BOOLEAN
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Records a pass/fail assertion for Boolean equality
 '
@@ -1551,13 +1551,13 @@ Private Sub Test_Assert_EqualBoolean( _
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT EQUALITY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the actual Boolean equals the expected Boolean
         Test_Assert_True (Actual = Expected), _
             MessageText & " | expected=" & CStr(Expected) & _
@@ -1570,33 +1570,33 @@ Private Sub Test_Assert_EqualString( _
     ByVal Actual As String, _
     ByVal MessageText As String)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                           TEST ASSERT EQUAL STRING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Records a pass/fail assertion for String equality
 '
 ' WHY THIS EXISTS
 '   Method labels and text diagnostics often need exact text comparison
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Dim Q                   As String        'Double-quote character
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Prepare a reusable double-quote character
         Q = Chr$(34)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT EQUALITY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the actual String equals the expected String
         Test_Assert_True (Actual = Expected), _
             MessageText & " | expected=" & Q & Expected & Q & _
@@ -1609,9 +1609,9 @@ Private Sub Test_Assert_ContainsString( _
     ByVal SubText As String, _
     ByVal MessageText As String)
 '
-'------------------------------------------------------------------------------
-'                         TEST ASSERT CONTAINS STRING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                          TEST ASSERT CONTAINS STRING
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Records a pass/fail assertion that one String contains another
 '
@@ -1619,24 +1619,24 @@ Private Sub Test_Assert_ContainsString( _
 '   Many formatted outputs are better validated by required markers than by
 '   exact whole-string equality
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Dim Q                   As String        'Double-quote character
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Prepare a reusable double-quote character
         Q = Chr$(34)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CONTAINS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the source text contains the required substring
         Test_Assert_True (InStr(1, SourceText, SubText, vbTextCompare) > 0), _
             MessageText & " | required=" & Q & SubText & Q
@@ -1646,9 +1646,9 @@ End Sub
 Private Sub Case_Begin( _
     ByVal CaseName As String)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                                  CASE BEGIN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Marks the start of one regression case
 '
@@ -1663,25 +1663,25 @@ Private Sub Case_Begin( _
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' UPDATE CASE COUNTER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Increment the total number of executed cases
         m_TotalCases = m_TotalCases + 1
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' UPDATE CURRENT-CASE STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Store the current case name in trimmed form
         m_CurrentCaseName = Trim$(CaseName)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE PER-CASE BASELINES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Capture the assertion counter at case start
         m_CaseAssertions_Begin = m_TotalAssertions
     'Capture the failure counter at case start
@@ -1692,9 +1692,9 @@ End Sub
 Private Sub Case_Finalize()
 
 '
-'------------------------------------------------------------------------------
-'                                CASE FINALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                 CASE FINALIZE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Finalizes one regression case by writing a compact summary to the worksheet
 '   log and to the Immediate Window
@@ -1729,13 +1729,13 @@ Private Sub Case_Finalize()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Case_Finalize"
 
     Dim WS                  As Worksheet    'Regression-log worksheet
@@ -1744,9 +1744,9 @@ Private Sub Case_Finalize()
     Dim CaseFailures        As Long         'Failures recorded in this case
     Dim ResultText          As String       'Per-case result text
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve the regression-log worksheet
         Set WS = Suite_GetOrCreateLogSheet()
     'Resolve the current summary-row target
@@ -1762,9 +1762,9 @@ Private Sub Case_Finalize()
             ResultText = "FAIL"
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WRITE WORKSHEET SUMMARY ROW
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the compact worksheet summary row
         With WS
             .Cells(SummaryRow, "C").Value = m_RunTimestamp
@@ -1775,9 +1775,9 @@ Private Sub Case_Finalize()
             .Cells(SummaryRow, "H").Value = ResultText
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PRINT COMPACT CASE SUMMARY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Print one compact case summary line
         If CaseFailures = 0 Then
             Debug.Print "CASE " & Format$(m_TotalCases, "00") & " PASS - " & _
@@ -1788,15 +1788,15 @@ Private Sub Case_Finalize()
                 " | failures=" & CStr(CaseFailures)
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ADVANCE POINTER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Advance the summary-row pointer
         m_SummaryNextRow = SummaryRow + 1
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the worksheet reference
         Set WS = Nothing
 
@@ -1808,9 +1808,9 @@ Private Sub LogFailureDetail( _
     Optional ByVal ErrNumberIn As Variant, _
     Optional ByVal ErrDescriptionIn As Variant)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                              LOG FAILURE DETAIL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Writes one detailed failure row to the worksheet log
 '
@@ -1852,29 +1852,29 @@ Private Sub LogFailureDetail( _
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.LogFailureDetail"
 
     Dim WS                  As Worksheet    'Regression-log worksheet
     Dim DetailRow           As Long         'Current detail-row target
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve the regression-log worksheet
         Set WS = Suite_GetOrCreateLogSheet()
     'Resolve the current detail-row target
         DetailRow = m_DetailNextRow
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WRITE DETAIL ROW
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the detailed failure row to the worksheet log
         With WS
             .Cells(DetailRow, "I").Value = m_RunTimestamp
@@ -1898,15 +1898,15 @@ Private Sub LogFailureDetail( _
             End If
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ADVANCE POINTER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Advance the detail-row pointer
         m_DetailNextRow = DetailRow + 1
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the worksheet reference
         Set WS = Nothing
 
@@ -1915,9 +1915,9 @@ End Sub
 Private Sub RecordUnexpectedError( _
     ByVal ProcName As String)
 '
-'------------------------------------------------------------------------------
-'                           RECORD UNEXPECTED ERROR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                            RECORD UNEXPECTED ERROR
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Records one unexpected test-case error as a suite failure
 '
@@ -1933,21 +1933,21 @@ Private Sub RecordUnexpectedError( _
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RECORD FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Count one synthetic assertion for the unexpected error event
         m_TotalAssertions = m_TotalAssertions + 1
     'Count one failure for the unexpected error event
         m_TotalFailures = m_TotalFailures + 1
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' STORE DIAGNOSTIC
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the unexpected error detail to the worksheet log
         If Len(Trim$(ProcName)) = 0 Then
             LogFailureDetail "ERROR", _
@@ -1966,9 +1966,9 @@ End Sub
 Private Sub CaptureAppState( _
     ByRef StateOut As T_AppState)
 '
-'------------------------------------------------------------------------------
-'                              CAPTURE APP STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                               CAPTURE APP STATE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Captures the current Excel Application state used by TW regression tests
 '
@@ -1983,13 +1983,13 @@ Private Sub CaptureAppState( _
 ' RETURNS
 '   Nothing
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Copy the current Excel Application state into the output structure
         With Application
             StateOut.ScreenUpdating = .ScreenUpdating
@@ -2005,9 +2005,9 @@ Private Function DelayForTimingMethod( _
     ByVal iMethod As Integer) _
     As Double
 '
-'------------------------------------------------------------------------------
-'                           DELAY FOR TIMING METHOD
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                            DELAY FOR TIMING METHOD
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns a practical per-method delay used by timing regression tests
 '
@@ -2024,13 +2024,13 @@ Private Function DelayForTimingMethod( _
 '   Double
 '     Suggested delay in seconds for regression tests
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Use a longer delay for the coarse wall-clock method
         If iMethod = 6 Then
             DelayForTimingMethod = 1.1
@@ -2043,19 +2043,19 @@ Private Function DelayForTimingMethod( _
 End Function
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '
 '                               REGRESSION CASES
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '
 
 Private Sub Test_DefaultState()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                              TEST DEFAULT STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates the constructor/default state of a fresh cPerformanceManager
 '   instance
@@ -2092,20 +2092,20 @@ Private Sub Test_DefaultState()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_DefaultState"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Default constructor state"
     'Enable case-level unexpected-error handling
@@ -2113,9 +2113,9 @@ Private Sub Test_DefaultState()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT DEFAULT STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the default strict-mode state
         Test_Assert_EqualBoolean True, PerfManager.StrictMode, "StrictMode defaults to True"
     'Assert that no active timing session exists yet
@@ -2123,9 +2123,9 @@ Private Sub Test_DefaultState()
     'Assert that no active method is bound yet
         Test_Assert_EqualLong 0, PerfManager.ActiveMethodID, "ActiveMethodID defaults to 0"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT DEFAULT TIMING CACHE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the default raw/cached timing values
         Test_Assert_ApproxDouble 0#, PerfManager.T1, 0#, "T1 defaults to 0"
     'Assert the default raw/cached timing values
@@ -2133,17 +2133,17 @@ Private Sub Test_DefaultState()
     'Assert the default raw/cached timing values
         Test_Assert_ApproxDouble 0#, PerfManager.ET, 0#, "ET defaults to 0"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT DEFAULT TW STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that no TW session is active for the new instance
         Test_Assert_EqualBoolean False, PerfManager.TW_IsActive, "TW_IsActive defaults to False"
     'Assert that the shared TW manager is currently idle
         Test_Assert_EqualLong 0, PerfManager.TW_ActiveSessionCount, "TW_ActiveSessionCount defaults to 0"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -2158,9 +2158,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_DefaultState" ' style-ignore: ErrorCapture
@@ -2172,9 +2172,9 @@ End Sub
 Private Sub Test_MethodName_ValidIndices()
 
 '
-'------------------------------------------------------------------------------
-'                        TEST METHODNAME VALID INDICES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                         TEST METHODNAME VALID INDICES
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates exact MethodName mappings for valid indices 1..6
 '
@@ -2208,20 +2208,20 @@ Private Sub Test_MethodName_ValidIndices()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_MethodName_ValidIndices"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "MethodName valid indices"
     'Enable case-level unexpected-error handling
@@ -2229,9 +2229,9 @@ Private Sub Test_MethodName_ValidIndices()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT METHOD LABELS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert each documented method label exactly
         Test_Assert_EqualString "Timer", PerfManager.MethodName(1), "MethodName(1)"
         Test_Assert_EqualString "GetTickCount / GetTickCount64", PerfManager.MethodName(2), "MethodName(2)"
@@ -2240,9 +2240,9 @@ Private Sub Test_MethodName_ValidIndices()
         Test_Assert_EqualString "QPC", PerfManager.MethodName(5), "MethodName(5)"
         Test_Assert_EqualString "Now()", PerfManager.MethodName(6), "MethodName(6)"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -2257,9 +2257,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_MethodName_ValidIndices" ' style-ignore: ErrorCapture
@@ -2271,9 +2271,9 @@ End Sub
 Private Sub Test_MethodName_InvalidIndices()
 
 '
-'------------------------------------------------------------------------------
-'                       TEST METHODNAME INVALID INDICES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                        TEST METHODNAME INVALID INDICES
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates MethodName behavior for out-of-range indices
 '
@@ -2307,20 +2307,20 @@ Private Sub Test_MethodName_InvalidIndices()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_MethodName_InvalidIndices"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "MethodName invalid indices"
     'Enable case-level unexpected-error handling
@@ -2328,18 +2328,18 @@ Private Sub Test_MethodName_InvalidIndices()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT INVALID INDICES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert vbNullString for representative invalid indices
         Test_Assert_EqualString vbNullString, PerfManager.MethodName(0), "MethodName(0)"
         Test_Assert_EqualString vbNullString, PerfManager.MethodName(-1), "MethodName(-1)"
         Test_Assert_EqualString vbNullString, PerfManager.MethodName(7), "MethodName(7)"
         Test_Assert_EqualString vbNullString, PerfManager.MethodName(99), "MethodName(99)"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -2354,9 +2354,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_MethodName_InvalidIndices" ' style-ignore: ErrorCapture
@@ -2368,9 +2368,9 @@ End Sub
 Private Sub Test_StartTimer_SetsSessionState_AllMethods()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                TEST STARTTIMER SETS SESSION STATE ALL METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates StartTimer session-state transitions for all timing methods
 '
@@ -2405,21 +2405,21 @@ Private Sub Test_StartTimer_SetsSessionState_AllMethods()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_StartTimer_SetsSessionState_AllMethods"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim MethodIndex         As Integer                'Timing backend index
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "StartTimer sets session state for all methods"
     'Enable case-level unexpected-error handling
@@ -2427,9 +2427,9 @@ Private Sub Test_StartTimer_SetsSessionState_AllMethods()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT SESSION STATE ACROSS METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Iterate over every documented timing backend
         For MethodIndex = 1 To 6
 
@@ -2454,9 +2454,9 @@ Private Sub Test_StartTimer_SetsSessionState_AllMethods()
 
         Next MethodIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -2471,9 +2471,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_StartTimer_SetsSessionState_AllMethods" ' style-ignore: ErrorCapture
@@ -2485,9 +2485,9 @@ End Sub
 Private Sub Test_ElapsedSeconds_AllMethods()
 
 '
-'------------------------------------------------------------------------------
-'                       TEST ELAPSEDSECONDS ALL METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                        TEST ELAPSEDSECONDS ALL METHODS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates basic numeric elapsed-time behavior across all timing methods
 '
@@ -2521,13 +2521,13 @@ Private Sub Test_ElapsedSeconds_AllMethods()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_ElapsedSeconds_AllMethods"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
@@ -2535,9 +2535,9 @@ Private Sub Test_ElapsedSeconds_AllMethods()
     Dim DelayS              As Double                 'Requested delay in seconds
     Dim ElapsedS            As Double                 'Measured elapsed seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "ElapsedSeconds across all methods"
     'Enable case-level unexpected-error handling
@@ -2545,9 +2545,9 @@ Private Sub Test_ElapsedSeconds_AllMethods()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT ELAPSED-TIME BEHAVIOR ACROSS METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Iterate over every documented timing backend
         For MethodIndex = 1 To 6
 
@@ -2573,9 +2573,9 @@ Private Sub Test_ElapsedSeconds_AllMethods()
 
         Next MethodIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -2590,9 +2590,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ElapsedSeconds_AllMethods" ' style-ignore: ErrorCapture
@@ -2604,9 +2604,9 @@ End Sub
 Private Sub Test_ElapsedTime_AllMethods()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                         TEST ELAPSEDTIME ALL METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates formatted elapsed-time output across all timing methods
 '
@@ -2640,13 +2640,13 @@ Private Sub Test_ElapsedTime_AllMethods()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_ElapsedTime_AllMethods"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
@@ -2654,9 +2654,9 @@ Private Sub Test_ElapsedTime_AllMethods()
     Dim DelayS              As Double                 'Requested delay in seconds
     Dim TextOut             As String                 'Formatted elapsed-time output
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "ElapsedTime across all methods"
     'Enable case-level unexpected-error handling
@@ -2664,9 +2664,9 @@ Private Sub Test_ElapsedTime_AllMethods()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT FORMATTED ELAPSED-TIME OUTPUT ACROSS METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Iterate over every documented timing backend
         For MethodIndex = 1 To 6
         'Choose a practical per-method delay
@@ -2689,9 +2689,9 @@ Private Sub Test_ElapsedTime_AllMethods()
                 "ElapsedTime contains nanoseconds for method " & CStr(MethodIndex)
         Next MethodIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -2705,9 +2705,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ElapsedTime_AllMethods" ' style-ignore: ErrorCapture
@@ -2719,9 +2719,9 @@ End Sub
 Private Sub Test_ElapsedTime_FormatExistingSeconds()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                   TEST ELAPSEDTIME FORMAT EXISTING SECONDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates the ElapsedTime path that formats an already measured
 '   elapsed-seconds value without taking a second timing sample
@@ -2760,13 +2760,13 @@ Private Sub Test_ElapsedTime_FormatExistingSeconds()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_ElapsedTime_FormatExistingSeconds"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
@@ -2775,9 +2775,9 @@ Private Sub Test_ElapsedTime_FormatExistingSeconds()
     Dim T2Before            As Double                 'Cached raw end timestamp before formatting
     Dim ETBefore            As Double                 'Cached elapsed seconds before formatting
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "ElapsedTime formats an existing elapsed-seconds value"
     'Enable case-level unexpected-error handling
@@ -2785,9 +2785,9 @@ Private Sub Test_ElapsedTime_FormatExistingSeconds()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE MEASURED ELAPSED VALUE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a QPC timing session
         PerfManager.StartTimer 5, False
     'Perform a short pause
@@ -2795,23 +2795,23 @@ Private Sub Test_ElapsedTime_FormatExistingSeconds()
     'Measure elapsed time numerically once
         ElapsedS = PerfManager.ElapsedSeconds(5)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE PRE-FORMATTING STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Capture T2 before formatting-only use
         T2Before = PerfManager.T2
     'Capture ET before formatting-only use
         ETBefore = PerfManager.ET
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORMAT EXISTING ELAPSED VALUE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Format the existing elapsed-seconds value directly
         TextOut = PerfManager.ElapsedTime(, ElapsedS)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT FORMATTED OUTPUT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the formatted string is non-empty
         Test_Assert_True (Len(TextOut) > 0), _
             "ElapsedTime(, ElapsedSecondsIn) returns non-empty text"
@@ -2824,9 +2824,9 @@ Private Sub Test_ElapsedTime_FormatExistingSeconds()
         Test_Assert_ContainsString TextOut, "nanoseconds", _
             "ElapsedTime(, ElapsedSecondsIn) contains nanoseconds"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NO NEW TIMING SAMPLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that formatting-only use does not take a new timing sample
         Test_Assert_ApproxDouble T2Before, PerfManager.T2, 0#, _
             "T2 unchanged when ElapsedTime formats an existing elapsed value"
@@ -2834,9 +2834,9 @@ Private Sub Test_ElapsedTime_FormatExistingSeconds()
         Test_Assert_ApproxDouble ETBefore, PerfManager.ET, 0#, _
             "ET unchanged when ElapsedTime formats an existing elapsed value"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -2851,9 +2851,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ElapsedTime_FormatExistingSeconds" ' style-ignore: ErrorCapture
@@ -2865,9 +2865,9 @@ End Sub
 Private Sub Test_ElapsedTime_LargeDurations()
 
 '
-'------------------------------------------------------------------------------
-'                      TEST ELAPSED TIME LARGE DURATIONS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                       TEST ELAPSED TIME LARGE DURATIONS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that ElapsedTime formats durations at and beyond the Long
 '   boundary exactly, clamps above its documented domain, and keeps its
@@ -2907,21 +2907,21 @@ Private Sub Test_ElapsedTime_LargeDurations()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-10
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-10
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_ElapsedTime_LargeDurations"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
     Dim Zeros           As String                 'Sub-second text for whole values
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "ElapsedTime formats durations across the Long boundary"
     'Enable case-level unexpected-error handling
@@ -2930,9 +2930,9 @@ Private Sub Test_ElapsedTime_LargeDurations()
         Set PerfManager = New cPerformanceManager
         Zeros = " - 000 milliseconds - 000 microseconds - 000 nanoseconds"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' AROUND THE LONG BOUNDARY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The largest whole Long, with a half second that must survive
         Test_Assert_EqualString _
             "596523:14:07 - 500 milliseconds - 000 microseconds - 000 nanoseconds", _
@@ -2942,9 +2942,9 @@ Private Sub Test_ElapsedTime_LargeDurations()
         Test_Assert_EqualString "596523:14:08" & Zeros, PerfManager.ElapsedTime(, 2147483648#), _
             "2,147,483,648 s formats without overflow"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FAR ABOVE IT, UP TO AND BEYOND THE DOMAIN LIMIT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Test_Assert_EqualString "277777777:46:40" & Zeros, PerfManager.ElapsedTime(, 1000000000000#), _
             "1E+12 s formats exactly"
         Test_Assert_EqualString "277777777777:46:40" & Zeros, PerfManager.ElapsedTime(, 1E+15), _
@@ -2952,17 +2952,17 @@ Private Sub Test_ElapsedTime_LargeDurations()
         Test_Assert_EqualString "277777777777:46:40" & Zeros, PerfManager.ElapsedTime(, 1E+16), _
             "Values above 1E+15 s are clamped to the domain limit"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXISTING POLICIES ARE UNCHANGED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Test_Assert_EqualString "25:00:00" & Zeros, PerfManager.ElapsedTime(, 90000#), _
             "Hours do not wrap at 24"
         Test_Assert_EqualString "0:00:00" & Zeros, PerfManager.ElapsedTime(, -5#), _
             "Negative values are still clamped to zero"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release the instance on a best-effort basis
         On Error Resume Next
@@ -2977,9 +2977,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ElapsedTime_LargeDurations" ' style-ignore: ErrorCapture
@@ -2991,9 +2991,9 @@ End Sub
 Private Sub Test_AlignedStart_AllMethods()
 
 '
-'------------------------------------------------------------------------------
-'                        TEST ALIGNEDSTART ALL METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                         TEST ALIGNEDSTART ALL METHODS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates aligned-start timing behavior across all timing methods
 '
@@ -3027,13 +3027,13 @@ Private Sub Test_AlignedStart_AllMethods()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_AlignedStart_AllMethods"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
@@ -3041,9 +3041,9 @@ Private Sub Test_AlignedStart_AllMethods()
     Dim DelayS              As Double                 'Requested delay in seconds
     Dim ElapsedS            As Double                 'Measured elapsed seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "AlignToNextTick across all methods"
     'Enable case-level unexpected-error handling
@@ -3051,9 +3051,9 @@ Private Sub Test_AlignedStart_AllMethods()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT ALIGNED-START BEHAVIOR ACROSS METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Iterate over every documented timing backend
         For MethodIndex = 1 To 6
         'Choose a practical per-method delay
@@ -3072,9 +3072,9 @@ Private Sub Test_AlignedStart_AllMethods()
                 "Aligned ElapsedSeconds meaningfully positive for method " & CStr(MethodIndex)
         Next MethodIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -3088,9 +3088,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_AlignedStart_AllMethods" ' style-ignore: ErrorCapture
@@ -3102,9 +3102,9 @@ End Sub
 Private Sub Test_Accessors_QPC()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                              TEST ACCESSORS QPC
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates raw/cached accessor behavior after a QPC measurement
 '
@@ -3140,21 +3140,21 @@ Private Sub Test_Accessors_QPC()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Accessors_QPC"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim ElapsedS            As Double                 'Measured elapsed seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Accessors after QPC measurement"
     'Enable case-level unexpected-error handling
@@ -3162,9 +3162,9 @@ Private Sub Test_Accessors_QPC()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE QPC MEASUREMENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a QPC timing session
         PerfManager.StartTimer 5, False
     'Perform a short pause
@@ -3172,9 +3172,9 @@ Private Sub Test_Accessors_QPC()
     'Read numeric elapsed time through the public API
         ElapsedS = PerfManager.ElapsedSeconds(5)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT RAW ACCESSORS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the raw captures are nonnegative
         Test_Assert_NonNegativeDouble PerfManager.T1, _
             "T1 nonnegative after QPC measurement"
@@ -3184,16 +3184,16 @@ Private Sub Test_Accessors_QPC()
         Test_Assert_True (PerfManager.T2 >= PerfManager.T1), _
             "T2 >= T1 after QPC measurement"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CACHED ELAPSED VALUE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that ET mirrors the cached elapsed value
         Test_Assert_ApproxDouble ElapsedS, PerfManager.ET, 0.000000001, _
             "ET matches ElapsedSeconds after QPC measurement"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -3207,9 +3207,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Accessors_QPC" ' style-ignore: ErrorCapture
@@ -3221,9 +3221,9 @@ End Sub
 Private Sub Test_StrictMode_ElapsedBeforeStart()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                     TEST STRICTMODE ELAPSED BEFORE START
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates strict-mode behavior when elapsed time is requested before
 '   StartTimer
@@ -3261,21 +3261,21 @@ Private Sub Test_StrictMode_ElapsedBeforeStart()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_StrictMode_ElapsedBeforeStart"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Dummy               As Double                 'Throwaway target for the failing call
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "StrictMode: ElapsedSeconds before StartTimer"
     'Enable case-level unexpected-error handling
@@ -3285,9 +3285,9 @@ Private Sub Test_StrictMode_ElapsedBeforeStart()
     'Force strict mode explicitly for clarity
         PerfManager.StrictMode = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT STRICT-MODE FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Switch to local expected-error handling
         On Error Resume Next
 
@@ -3308,9 +3308,9 @@ Private Sub Test_StrictMode_ElapsedBeforeStart()
     'Restore normal error handling for the remainder of the case
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -3325,9 +3325,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_StrictMode_ElapsedBeforeStart" ' style-ignore: ErrorCapture
@@ -3339,9 +3339,9 @@ End Sub
 Private Sub Test_StrictMode_MethodMismatch()
 
 '
-'------------------------------------------------------------------------------
-'                       TEST STRICTMODE METHOD MISMATCH
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                        TEST STRICTMODE METHOD MISMATCH
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates strict-mode behavior for explicit elapsed-method mismatch
 '
@@ -3379,21 +3379,21 @@ Private Sub Test_StrictMode_MethodMismatch()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_StrictMode_MethodMismatch"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Dummy               As Double                 'Throwaway target for the failing call
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "StrictMode: explicit elapsed-method mismatch"
     'Enable case-level unexpected-error handling
@@ -3407,9 +3407,9 @@ Private Sub Test_StrictMode_MethodMismatch()
     'Perform a short pause so the session is live
         PerfManager.Pause 0.05, 1
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT STRICT-MODE FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Switch to local expected-error handling
         On Error Resume Next
 
@@ -3430,9 +3430,9 @@ Private Sub Test_StrictMode_MethodMismatch()
     'Restore normal error handling for the remainder of the case
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -3447,9 +3447,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_StrictMode_MethodMismatch" ' style-ignore: ErrorCapture
@@ -3461,9 +3461,9 @@ End Sub
 Private Sub Test_StrictMode_InvalidStartMethod()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                     TEST STRICTMODE INVALID START METHOD
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates strict-mode behavior for invalid start-method input
 '
@@ -3500,20 +3500,20 @@ Private Sub Test_StrictMode_InvalidStartMethod()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_StrictMode_InvalidStartMethod"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "StrictMode: invalid StartTimer method"
     'Enable case-level unexpected-error handling
@@ -3523,9 +3523,9 @@ Private Sub Test_StrictMode_InvalidStartMethod()
     'Force strict mode explicitly for clarity
         PerfManager.StrictMode = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT STRICT-MODE FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Switch to local expected-error handling
         On Error Resume Next
 
@@ -3546,9 +3546,9 @@ Private Sub Test_StrictMode_InvalidStartMethod()
     'Restore normal error handling for the remainder of the case
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -3563,9 +3563,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_StrictMode_InvalidStartMethod" ' style-ignore: ErrorCapture
@@ -3577,9 +3577,9 @@ End Sub
 Private Sub Test_NonStrictMode_InvalidStartFallback()
 
 '
-'------------------------------------------------------------------------------
-'                  TEST NONSTRICTMODE INVALID START FALLBACK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                   TEST NONSTRICTMODE INVALID START FALLBACK
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates non-strict fallback behavior for invalid start-method input
 '
@@ -3615,22 +3615,22 @@ Private Sub Test_NonStrictMode_InvalidStartFallback()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_NonStrictMode_InvalidStartFallback"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim DelayS              As Double                 'Requested delay in seconds
     Dim ElapsedS            As Double                 'Measured elapsed seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "NonStrictMode: invalid StartTimer fallback"
     'Enable case-level unexpected-error handling
@@ -3640,15 +3640,15 @@ Private Sub Test_NonStrictMode_InvalidStartFallback()
     'Force non-strict mode
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY NON-STRICT FALLBACK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Call StartTimer with an invalid method
         PerfManager.StartTimer 99, False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT FALLBACK SESSION STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that a session is active after fallback
         Test_Assert_EqualBoolean True, PerfManager.HasActiveSession, _
             "Non-strict invalid StartTimer still establishes a session"
@@ -3661,9 +3661,9 @@ Private Sub Test_NonStrictMode_InvalidStartFallback()
         Test_Assert_True (Len(PerfManager.MethodName(PerfManager.ActiveMethodID)) > 0), _
             "Resolved fallback method has a valid MethodName"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT FALLBACK ELAPSED-TIME PATH
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Choose a practical delay for the resolved backend
         DelayS = DelayForTimingMethod(PerfManager.ActiveMethodID)
 
@@ -3677,9 +3677,9 @@ Private Sub Test_NonStrictMode_InvalidStartFallback()
         Test_Assert_NonNegativeDouble ElapsedS, _
             "Non-strict fallback path returns nonnegative elapsed time"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -3694,9 +3694,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_NonStrictMode_InvalidStartFallback" ' style-ignore: ErrorCapture
@@ -3708,9 +3708,9 @@ End Sub
 Private Sub Test_NonStrictMode_MethodMismatchFallback()
 
 '
-'------------------------------------------------------------------------------
-'                 TEST NONSTRICTMODE METHOD MISMATCH FALLBACK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                  TEST NONSTRICTMODE METHOD MISMATCH FALLBACK
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates non-strict fallback behavior for explicit elapsed-method mismatch
 '
@@ -3747,21 +3747,21 @@ Private Sub Test_NonStrictMode_MethodMismatchFallback()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_NonStrictMode_MethodMismatchFallback"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim ElapsedS            As Double                 'Measured elapsed seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "NonStrictMode: explicit elapsed-method mismatch fallback"
     'Enable case-level unexpected-error handling
@@ -3771,23 +3771,23 @@ Private Sub Test_NonStrictMode_MethodMismatchFallback()
     'Force non-strict mode
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a session with method 1
         PerfManager.StartTimer 1, False
     'Perform a short pause
         PerfManager.Pause 0.05, 1
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY NON-STRICT FALLBACK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Request elapsed time with an explicit mismatched method
         ElapsedS = PerfManager.ElapsedSeconds(2)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT FALLBACK BEHAVIOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the active method remains the original session method
         Test_Assert_EqualLong 1, PerfManager.ActiveMethodID, _
             "ActiveMethodID remains unchanged after non-strict mismatch fallback"
@@ -3796,9 +3796,9 @@ Private Sub Test_NonStrictMode_MethodMismatchFallback()
         Test_Assert_NonNegativeDouble ElapsedS, _
             "Non-strict mismatch fallback returns nonnegative elapsed time"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -3813,9 +3813,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_NonStrictMode_MethodMismatchFallback" ' style-ignore: ErrorCapture
@@ -3827,9 +3827,9 @@ End Sub
 Private Sub Test_OverheadMeasurement_Seconds()
 
 '
-'------------------------------------------------------------------------------
-'                     TEST OVERHEADMEASUREMENT IN SECONDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                      TEST OVERHEADMEASUREMENT IN SECONDS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates numeric overhead-measurement helpers across all methods
 '
@@ -3864,22 +3864,22 @@ Private Sub Test_OverheadMeasurement_Seconds()
 '   Coarse timing methods can legitimately report very small or zero overhead
 '   values, so this test asserts nonnegativity rather than strict positivity
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_OverheadMeasurement_Seconds"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim MethodIndex         As Integer                'Timing backend index
     Dim OverheadS           As Double                 'Measured overhead in seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "OverheadMeasurement_Seconds across all methods"
     'Enable case-level unexpected-error handling
@@ -3887,9 +3887,9 @@ Private Sub Test_OverheadMeasurement_Seconds()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT OVERHEAD HELPERS ACROSS METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Iterate over every documented timing backend
         For MethodIndex = 1 To 6
 
@@ -3902,9 +3902,9 @@ Private Sub Test_OverheadMeasurement_Seconds()
 
         Next MethodIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -3919,9 +3919,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_OverheadMeasurement_Seconds" ' style-ignore: ErrorCapture
@@ -3933,9 +3933,9 @@ End Sub
 Private Sub Test_OverheadMeasurement_Text()
 
 '
-'------------------------------------------------------------------------------
-'                        TEST OVERHEADMEASUREMENT TEXT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                         TEST OVERHEADMEASUREMENT TEXT
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates formatted overhead-measurement reporting across all methods
 '
@@ -3969,22 +3969,22 @@ Private Sub Test_OverheadMeasurement_Text()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_OverheadMeasurement_Text"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim MethodIndex         As Integer                'Timing backend index
     Dim TextOut             As String                 'Formatted overhead text
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "OverheadMeasurement_Text across all methods"
     'Enable case-level unexpected-error handling
@@ -3992,9 +3992,9 @@ Private Sub Test_OverheadMeasurement_Text()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT OVERHEAD TEXT ACROSS METHODS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Iterate over every documented timing backend
         For MethodIndex = 1 To 6
 
@@ -4015,9 +4015,9 @@ Private Sub Test_OverheadMeasurement_Text()
 
         Next MethodIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -4032,9 +4032,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_OverheadMeasurement_Text" ' style-ignore: ErrorCapture
@@ -4046,9 +4046,9 @@ End Sub
 Private Sub Test_Diagnostics_Properties()
 
 '
-'------------------------------------------------------------------------------
-'                         TEST DIAGNOSTICS PROPERTIES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                          TEST DIAGNOSTICS PROPERTIES
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates diagnostic and informational properties
 '
@@ -4084,22 +4084,22 @@ Private Sub Test_Diagnostics_Properties()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Diagnostics_Properties"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim TextOut             As String                 'Diagnostic text
     Dim QpcHz               As Double                 'Numeric QPC frequency
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Diagnostic and informational properties"
     'Enable case-level unexpected-error handling
@@ -4107,9 +4107,9 @@ Private Sub Test_Diagnostics_Properties()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT TEXT DIAGNOSTICS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read and validate the nominal system tick-interval text
         TextOut = PerfManager.Get_SystemTickInterval
         Test_Assert_True (Len(TextOut) > 0), _
@@ -4131,17 +4131,17 @@ Private Sub Test_Diagnostics_Properties()
         Test_Assert_ContainsString TextOut, "QPC Tick frequency", _
             "QPC_FrequencyPerSecond contains label text"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NUMERIC DIAGNOSTICS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read and validate the numeric QPC frequency
         QpcHz = PerfManager.QPC_FrequencyPerSecond_Value
         Test_Assert_NonNegativeDouble QpcHz, _
             "QPC_FrequencyPerSecond_Value is nonnegative"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -4156,9 +4156,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Diagnostics_Properties" ' style-ignore: ErrorCapture
@@ -4170,9 +4170,9 @@ End Sub
 Private Sub Test_Pause_Method1()
 
 '
-'------------------------------------------------------------------------------
-'                             TEST PAUSE METHOD 1
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                              TEST PAUSE METHOD 1
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates Pause method 1 (Sleep API) using QPC timing
 '
@@ -4206,21 +4206,21 @@ Private Sub Test_Pause_Method1()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Pause_Method1"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim ElapsedS            As Double                 'Measured elapsed seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Pause method 1 (Sleep)"
     'Enable case-level unexpected-error handling
@@ -4228,9 +4228,9 @@ Private Sub Test_Pause_Method1()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT PAUSE METHOD 1
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start QPC timing
         PerfManager.StartTimer 5, False
     'Pause for 1 second using method 1
@@ -4241,9 +4241,9 @@ Private Sub Test_Pause_Method1()
         Test_Assert_InRangeDouble 0.8, 1.25, ElapsedS, _
             "Pause method 1 elapsed range"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -4258,9 +4258,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Pause_Method1" ' style-ignore: ErrorCapture
@@ -4272,9 +4272,9 @@ End Sub
 Private Sub Test_Pause_Method2()
 
 '
-'------------------------------------------------------------------------------
-'                             TEST PAUSE METHOD 2
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                              TEST PAUSE METHOD 2
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates Pause method 2 (Timer + DoEvents loop) using QPC timing
 '
@@ -4308,21 +4308,21 @@ Private Sub Test_Pause_Method2()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Pause_Method2"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim ElapsedS            As Double                 'Measured elapsed seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Pause method 2 (Timer + DoEvents)"
     'Enable case-level unexpected-error handling
@@ -4330,9 +4330,9 @@ Private Sub Test_Pause_Method2()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT PAUSE METHOD 2
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start QPC timing
         PerfManager.StartTimer 5, False
     'Pause for 1 second using method 2
@@ -4343,9 +4343,9 @@ Private Sub Test_Pause_Method2()
         Test_Assert_InRangeDouble 0.8, 1.25, ElapsedS, _
             "Pause method 2 elapsed range"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -4360,9 +4360,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Pause_Method2" ' style-ignore: ErrorCapture
@@ -4374,9 +4374,9 @@ End Sub
 Private Sub Test_Pause_Method3()
 
 '
-'------------------------------------------------------------------------------
-'                             TEST PAUSE METHOD 3
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                              TEST PAUSE METHOD 3
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates both method-3 paths using independent QPC elapsed timing
 '
@@ -4416,21 +4416,21 @@ Private Sub Test_Pause_Method3()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-08
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-08
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Pause_Method3"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim ElapsedS            As Double                 'Measured elapsed seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Pause method 3 (Timer guard and Application.Wait)"
     'Enable case-level unexpected-error handling
@@ -4438,9 +4438,9 @@ Private Sub Test_Pause_Method3()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT PAUSE METHOD 3
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start QPC timing
         PerfManager.StartTimer 5, True
     'Sub-two-second request: the coarse wait is skipped; only the Timer guard runs
@@ -4461,9 +4461,9 @@ Private Sub Test_Pause_Method3()
         Test_Assert_InRangeDouble 2.45, 2.75, ElapsedS, _
             "Pause method 3 coarse request: Application.Wait plus Timer guard"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -4478,9 +4478,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Pause_Method3" ' style-ignore: ErrorCapture
@@ -4492,9 +4492,9 @@ End Sub
 Private Sub Test_Pause_Method4()
 
 '
-'------------------------------------------------------------------------------
-'                             TEST PAUSE METHOD 4
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                              TEST PAUSE METHOD 4
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates Pause method 4 (Now + DoEvents loop) using QPC timing
 '
@@ -4529,21 +4529,21 @@ Private Sub Test_Pause_Method4()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Pause_Method4"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim ElapsedS            As Double                 'Measured elapsed seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Pause method 4 (Now + DoEvents)"
     'Enable case-level unexpected-error handling
@@ -4551,9 +4551,9 @@ Private Sub Test_Pause_Method4()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT PAUSE METHOD 4
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start QPC timing
         PerfManager.StartTimer 5, True
     'Pause for 1 second using method 4
@@ -4564,9 +4564,9 @@ Private Sub Test_Pause_Method4()
         Test_Assert_InRangeDouble 0.8, 1.5, ElapsedS, _
             "Pause method 4 elapsed range"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -4581,9 +4581,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Pause_Method4" ' style-ignore: ErrorCapture
@@ -4595,9 +4595,9 @@ End Sub
 Private Sub Test_Method4_TimeGetSystemTime_NonZeroAndAdvances()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '             TEST METHOD 4 TIMEGETSYSTEMTIME NONZERO AND ADVANCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that method 4 obtains real, nonzero timeGetSystemTime timestamps
 '   that advance over a real delay.
@@ -4641,22 +4641,22 @@ Private Sub Test_Method4_TimeGetSystemTime_NonZeroAndAdvances()
 '   This test intentionally uses Pause method 1 so the delay mechanism is not
 '   itself dependent on method 4.
 '
-' UPDATED
-'   2026-10-21
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-10-21
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_Method4_TimeGetSystemTime_NonZeroAndAdvances"
 
     Dim PerfManager As cPerformanceManager    'Class under test
     Dim DelayS      As Double                 'Requested delay in seconds
     Dim ElapsedS    As Double                 'Measured elapsed seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Route unexpected failures to the suite logger
         On Error GoTo Err_Handler
     'Start the test case
@@ -4668,9 +4668,9 @@ Private Sub Test_Method4_TimeGetSystemTime_NonZeroAndAdvances()
     'Enforce a practical minimum delay for millisecond counter advancement
         If DelayS < 0.05 Then DelayS = 0.05
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT METHOD 4 REAL TIMESTAMP
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a method 4 session
         PerfManager.StartTimer 4, False
     'Assert that method 4 did not return an empty (zero) start timestamp
@@ -4690,9 +4690,9 @@ Private Sub Test_Method4_TimeGetSystemTime_NonZeroAndAdvances()
         Test_Assert_InRangeDouble 0.001, 10#, ElapsedS, _
             "Method 4 elapsed seconds positive and reasonable"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reset class environment explicitly
         If Not PerfManager Is Nothing Then PerfManager.ResetEnvironment
     'Release object reference
@@ -4702,9 +4702,9 @@ Private Sub Test_Method4_TimeGetSystemTime_NonZeroAndAdvances()
     'Exit normally
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 Err_Handler:
     'Record the unexpected error
         RecordUnexpectedError "Test_Method4_TimeGetSystemTime_NonZeroAndAdvances" ' style-ignore: ErrorCapture
@@ -4721,9 +4721,9 @@ End Sub
 Private Sub Test_TW_BlankKeyValidation()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                         TEST TW BLANK KEY VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates blank-key behavior in the shared TW manager
 '
@@ -4764,26 +4764,26 @@ Private Sub Test_TW_BlankKeyValidation()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_TW_BlankKeyValidation"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "TW manager blank-key validation"
     'Enable case-level unexpected-error handling
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT BLANK-KEY BEGINSESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Switch to local expected-error handling
         On Error Resume Next
     'Attempt an invalid blank-key begin
@@ -4794,9 +4794,9 @@ Private Sub Test_TW_BlankKeyValidation()
     'Clear the expected error state
         Err.Clear
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT BLANK-KEY ENDSESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Attempt an invalid blank-key end
         PM_TW_EndSession ""
     'Assert that blank-key end raises
@@ -4805,9 +4805,9 @@ Private Sub Test_TW_BlankKeyValidation()
     'Clear the expected error state
         Err.Clear
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT BLANK-KEY ISINSTANCEACTIVE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Attempt an invalid blank-key activity query
         Call PM_TW_IsInstanceActive("")
     'Assert that blank-key activity query raises
@@ -4816,15 +4816,15 @@ Private Sub Test_TW_BlankKeyValidation()
     'Clear the expected error state
         Err.Clear
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESTORE NORMAL ERROR HANDLING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Restore normal error handling for the remainder of the case
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Force the shared TW manager to a clean baseline on a best-effort basis
         On Error Resume Next
@@ -4836,9 +4836,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_TW_BlankKeyValidation" ' style-ignore: ErrorCapture
@@ -4850,9 +4850,9 @@ End Sub
 Private Sub Test_TW_SingleInstance()
 
 '
-'------------------------------------------------------------------------------
-'                           TEST TW SINGLE INSTANCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                            TEST TW SINGLE INSTANCE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates single-instance TW lifecycle behavior
 '
@@ -4895,21 +4895,21 @@ Private Sub Test_TW_SingleInstance()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_TW_SingleInstance"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Baseline            As T_AppState             'Captured Application baseline
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "TW single-instance lifecycle"
     'Enable case-level unexpected-error handling
@@ -4919,24 +4919,24 @@ Private Sub Test_TW_SingleInstance()
     'Capture the current Application baseline
         CaptureAppState Baseline
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT PRECONDITIONS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the instance starts inactive with zero shared TW sessions
         Test_Assert_EqualBoolean False, PerfManager.TW_IsActive, _
             "TW_IsActive before TW_Turn_OFF"
         Test_Assert_EqualLong 0, PerfManager.TW_ActiveSessionCount, _
             "TW_ActiveSessionCount before TW_Turn_OFF"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ACTIVATE TW SUPPRESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Begin TW suppression for the instance with no exemptions
         PerfManager.TW_Turn_OFF TW_Enum.None
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT ACTIVE STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the instance is now active
         Test_Assert_EqualBoolean True, PerfManager.TW_IsActive, _
             "TW_IsActive after TW_Turn_OFF"
@@ -4945,9 +4945,9 @@ Private Sub Test_TW_SingleInstance()
         Test_Assert_EqualLong 1, PerfManager.TW_ActiveSessionCount, _
             "TW_ActiveSessionCount after TW_Turn_OFF"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT FORCED APPLICATION STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert forced benchmark/performance-state values
         Test_Assert_EqualBoolean False, Application.ScreenUpdating, _
             "ScreenUpdating forced OFF"
@@ -4960,15 +4960,15 @@ Private Sub Test_TW_SingleInstance()
         Test_Assert_EqualLong xlWait, Application.Cursor, _
             "Cursor forced WAIT"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DEACTIVATE TW SUPPRESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'End TW suppression for the instance
         PerfManager.TW_Turn_ON
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT RESTORED STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the instance is now inactive
         Test_Assert_EqualBoolean False, PerfManager.TW_IsActive, _
             "TW_IsActive after TW_Turn_ON"
@@ -4977,9 +4977,9 @@ Private Sub Test_TW_SingleInstance()
         Test_Assert_EqualLong 0, PerfManager.TW_ActiveSessionCount, _
             "TW_ActiveSessionCount after TW_Turn_ON"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT BASELINE RESTORATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert baseline restoration
         Test_Assert_EqualBoolean Baseline.ScreenUpdating, Application.ScreenUpdating, _
             "ScreenUpdating restored"
@@ -4992,9 +4992,9 @@ Private Sub Test_TW_SingleInstance()
         Test_Assert_EqualLong Baseline.Cursor, Application.Cursor, _
             "Cursor restored"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -5012,9 +5012,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_TW_SingleInstance" ' style-ignore: ErrorCapture
@@ -5026,9 +5026,9 @@ End Sub
 Private Sub Test_TW_OverlappingInstances()
 
 '
-'------------------------------------------------------------------------------
-'                        TEST TW OVERLAPPING INSTANCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                         TEST TW OVERLAPPING INSTANCES
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates overlapping multi-instance TW lifecycle behavior
 '
@@ -5073,22 +5073,22 @@ Private Sub Test_TW_OverlappingInstances()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_TW_OverlappingInstances"
 
     Dim PerfManager1        As cPerformanceManager    'First class instance
     Dim PerfManager2        As cPerformanceManager    'Second class instance
     Dim Baseline            As T_AppState             'Captured Application baseline
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "TW overlapping multi-instance lifecycle"
     'Enable case-level unexpected-error handling
@@ -5099,28 +5099,28 @@ Private Sub Test_TW_OverlappingInstances()
     'Capture the current Application baseline
         CaptureAppState Baseline
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ACTIVATE INSTANCE 1
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Begin TW suppression on the first instance with no exemptions
         PerfManager1.TW_Turn_OFF TW_Enum.None
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT STATE AFTER INSTANCE 1 BEGINS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the shared active-session count after instance 1 begins
         Test_Assert_EqualLong 1, PerfManager1.TW_ActiveSessionCount, _
             "Shared TW count after instance 1 begins"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ACTIVATE INSTANCE 2
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Begin TW suppression on the second instance while exempting ScreenUpdating
         PerfManager2.TW_Turn_OFF TW_Enum.ScreenUpdating
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT OVERLAPPING ACTIVE STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the shared active-session count after instance 2 begins
         Test_Assert_EqualLong 2, PerfManager2.TW_ActiveSessionCount, _
             "Shared TW count after instance 2 begins"
@@ -5139,15 +5139,15 @@ Private Sub Test_TW_OverlappingInstances()
         Test_Assert_EqualLong xlWait, Application.Cursor, _
             "Cursor remains WAIT with overlapping sessions"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' END INSTANCE 1
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'End the first instance's TW participation
         PerfManager1.TW_Turn_ON
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT STATE AFTER INSTANCE 1 ENDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the shared active-session count after instance 1 ends
         Test_Assert_EqualLong 1, PerfManager2.TW_ActiveSessionCount, _
             "Shared TW count after instance 1 ends"
@@ -5173,15 +5173,15 @@ Private Sub Test_TW_OverlappingInstances()
         Test_Assert_EqualLong xlWait, Application.Cursor, _
             "Cursor still WAIT by instance 2"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' END INSTANCE 2
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'End the second instance's TW participation
         PerfManager2.TW_Turn_ON
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT FINAL RESTORED STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the shared manager is now idle
         Test_Assert_EqualLong 0, PerfManager2.TW_ActiveSessionCount, _
             "Shared TW count after instance 2 ends"
@@ -5198,9 +5198,9 @@ Private Sub Test_TW_OverlappingInstances()
         Test_Assert_EqualLong Baseline.Cursor, Application.Cursor, _
             "Cursor restored after final TW session ends"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the first instance on a best-effort basis
         On Error Resume Next
@@ -5224,9 +5224,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_TW_OverlappingInstances" ' style-ignore: ErrorCapture
@@ -5238,9 +5238,9 @@ End Sub
 Private Sub Test_ResetEnvironment_Idempotent()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                       TEST RESETENVIRONMENT IDEMPOTENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that ResetEnvironment is safe to call more than once and correctly
 '   cleans up active environment changes
@@ -5282,22 +5282,22 @@ Private Sub Test_ResetEnvironment_Idempotent()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_ResetEnvironment_Idempotent"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Baseline            As T_AppState             'Captured Application baseline
     Dim Dummy               As Double                 'Throwaway elapsed-time holder
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "ResetEnvironment idempotence"
     'Enable case-level unexpected-error handling
@@ -5307,9 +5307,9 @@ Private Sub Test_ResetEnvironment_Idempotent()
     'Capture the current Application baseline
         CaptureAppState Baseline
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXERCISE CLEANUP SURFACES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Activate TW suppression for the instance
         PerfManager.TW_Turn_OFF TW_Enum.None
     'Start method 3 so that timer-resolution activation may occur
@@ -5318,17 +5318,17 @@ Private Sub Test_ResetEnvironment_Idempotent()
         PerfManager.Pause 0.03, 1
         Dummy = PerfManager.ElapsedSeconds(3)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY EXPLICIT CLEANUP TWICE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Call the explicit cleanup routine for the first time
         PerfManager.ResetEnvironment
     'Call the explicit cleanup routine a second time to validate idempotence
         PerfManager.ResetEnvironment
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT INSTANCE / SHARED STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the instance is no longer active in TW
         Test_Assert_EqualBoolean False, PerfManager.TW_IsActive, _
             "TW_IsActive is False after repeated ResetEnvironment"
@@ -5336,9 +5336,9 @@ Private Sub Test_ResetEnvironment_Idempotent()
         Test_Assert_EqualLong 0, PerfManager.TW_ActiveSessionCount, _
             "TW_ActiveSessionCount is 0 after repeated ResetEnvironment"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT APPLICATION BASELINE RESTORATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert Application baseline restoration
         Test_Assert_EqualBoolean Baseline.ScreenUpdating, Application.ScreenUpdating, _
             "ScreenUpdating restored after repeated ResetEnvironment"
@@ -5351,9 +5351,9 @@ Private Sub Test_ResetEnvironment_Idempotent()
         Test_Assert_EqualLong Baseline.Cursor, Application.Cursor, _
             "Cursor restored after repeated ResetEnvironment"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any remaining environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -5371,9 +5371,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ResetEnvironment_Idempotent" ' style-ignore: ErrorCapture
@@ -5385,9 +5385,9 @@ End Sub
 Private Sub Test_Checkpoint_BeforeStart()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                         TEST CHECKPOINT BEFORE START
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that Checkpoint raises before StartTimer
 '
@@ -5423,20 +5423,20 @@ Private Sub Test_Checkpoint_BeforeStart()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Checkpoint_BeforeStart"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Checkpoint before StartTimer"
     'Enable case-level unexpected-error handling
@@ -5444,9 +5444,9 @@ Private Sub Test_Checkpoint_BeforeStart()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CHECKPOINT REJECTION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Switch to local expected-error handling
         On Error Resume Next
 
@@ -5467,9 +5467,9 @@ Private Sub Test_Checkpoint_BeforeStart()
     'Restore normal error handling for the remainder of the case
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -5484,9 +5484,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Checkpoint_BeforeStart" ' style-ignore: ErrorCapture
@@ -5498,9 +5498,9 @@ End Sub
 Private Sub Test_SetRunLabel_BeforeFirstCheckpoint()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                   TEST SETRUNLABEL BEFORE FIRST CHECKPOINT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates SetRunLabel behavior before the first checkpoint
 '
@@ -5538,21 +5538,21 @@ Private Sub Test_SetRunLabel_BeforeFirstCheckpoint()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_SetRunLabel_BeforeFirstCheckpoint"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Arr                 As Variant                'Structured report export
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "SetRunLabel before first checkpoint"
     'Enable case-level unexpected-error handling
@@ -5560,36 +5560,36 @@ Private Sub Test_SetRunLabel_BeforeFirstCheckpoint()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a fresh timing session
         PerfManager.StartTimer 5, False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY RUN LABEL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assign the run label before any checkpoint is captured
         PerfManager.SetRunLabel "Run A"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT RUN-LABEL STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the current run label was stored
         Test_Assert_EqualString "Run A", PerfManager.RunLabel, _
             "RunLabel stored before first checkpoint"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE ONE CHECKPOINT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Perform a short pause
         PerfManager.Pause 0.02, 1
     'Capture one named checkpoint
         PerfManager.Checkpoint "Phase 1"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT EXPORTED RUN LABEL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Export the structured checkpoint report
         Arr = PerfManager.ReportAsArray
 
@@ -5601,9 +5601,9 @@ Private Sub Test_SetRunLabel_BeforeFirstCheckpoint()
         Test_Assert_EqualString "Run A", CStr(Arr(2, 1)), _
             "ReportAsArray exports the assigned run label"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -5618,9 +5618,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_SetRunLabel_BeforeFirstCheckpoint" ' style-ignore: ErrorCapture
@@ -5632,9 +5632,9 @@ End Sub
 Private Sub Test_SetRunLabel_AfterFirstCheckpoint()
 
 '
-'------------------------------------------------------------------------------
-'                   TEST SETRUNLABEL AFTER FIRST CHECKPOINT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                    TEST SETRUNLABEL AFTER FIRST CHECKPOINT
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that SetRunLabel raises after checkpoint capture has begun
 '
@@ -5672,20 +5672,20 @@ Private Sub Test_SetRunLabel_AfterFirstCheckpoint()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_SetRunLabel_AfterFirstCheckpoint"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "SetRunLabel after first checkpoint"
     'Enable case-level unexpected-error handling
@@ -5693,9 +5693,9 @@ Private Sub Test_SetRunLabel_AfterFirstCheckpoint()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a fresh timing session
         PerfManager.StartTimer 5, False
     'Perform a short pause
@@ -5703,9 +5703,9 @@ Private Sub Test_SetRunLabel_AfterFirstCheckpoint()
     'Capture the first checkpoint
         PerfManager.Checkpoint "Phase 1"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT RUN-LABEL REJECTION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Switch to local expected-error handling
         On Error Resume Next
 
@@ -5726,9 +5726,9 @@ Private Sub Test_SetRunLabel_AfterFirstCheckpoint()
     'Restore normal error handling for the remainder of the case
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -5743,9 +5743,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_SetRunLabel_AfterFirstCheckpoint" ' style-ignore: ErrorCapture
@@ -5757,9 +5757,9 @@ End Sub
 Private Sub Test_Checkpoint_DefaultName_WhenBlank()
 
 '
-'------------------------------------------------------------------------------
-'                   TEST CHECKPOINT DEFAULT NAME WHEN BLANK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                    TEST CHECKPOINT DEFAULT NAME WHEN BLANK
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates automatic checkpoint naming when the supplied label is blank
 '
@@ -5795,21 +5795,21 @@ Private Sub Test_Checkpoint_DefaultName_WhenBlank()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Checkpoint_DefaultName_WhenBlank"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Arr                 As Variant                'Structured report export
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Checkpoint default name when blank"
     'Enable case-level unexpected-error handling
@@ -5817,23 +5817,23 @@ Private Sub Test_Checkpoint_DefaultName_WhenBlank()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a fresh timing session
         PerfManager.StartTimer 5, False
     'Perform a short pause
         PerfManager.Pause 0.02, 1
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE BLANK-NAME CHECKPOINT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Capture a checkpoint with a blank label
         PerfManager.Checkpoint vbNullString
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT GENERATED NAME
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Export the structured checkpoint report
         Arr = PerfManager.ReportAsArray
 
@@ -5845,9 +5845,9 @@ Private Sub Test_Checkpoint_DefaultName_WhenBlank()
         Test_Assert_EqualString "Checkpoint 1", CStr(Arr(2, 3)), _
             "ReportAsArray uses the default generated checkpoint name"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -5862,9 +5862,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Checkpoint_DefaultName_WhenBlank" ' style-ignore: ErrorCapture
@@ -5876,9 +5876,9 @@ End Sub
 Private Sub Test_CheckpointCount_And_ReportArray()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                    TEST CHECKPOINTCOUNT AND REPORTASARRAY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates checkpoint count and structured array export
 '
@@ -5919,21 +5919,21 @@ Private Sub Test_CheckpointCount_And_ReportArray()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_CheckpointCount_And_ReportArray"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Arr                 As Variant                'Structured report export
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "CheckpointCount and ReportAsArray"
     'Enable case-level unexpected-error handling
@@ -5941,17 +5941,17 @@ Private Sub Test_CheckpointCount_And_ReportArray()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a fresh timing session
         PerfManager.StartTimer 5, False
     'Assign a run label
         PerfManager.SetRunLabel "Run A"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE CHECKPOINTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Perform a short pause before the first checkpoint
         PerfManager.Pause 0.02, 1
     'Capture the first checkpoint
@@ -5962,15 +5962,15 @@ Private Sub Test_CheckpointCount_And_ReportArray()
     'Capture the second checkpoint
         PerfManager.Checkpoint "Phase 2"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXPORT STRUCTURED REPORT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Export the structured checkpoint report
         Arr = PerfManager.ReportAsArray
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CHECKPOINT COUNT AND ARRAY SHAPE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the number of captured checkpoints
         Test_Assert_EqualLong 2, PerfManager.CheckpointCount, _
             "CheckpointCount after two checkpoints"
@@ -5983,9 +5983,9 @@ Private Sub Test_CheckpointCount_And_ReportArray()
         Test_Assert_EqualLong 8, UBound(Arr, 2), _
             "ReportAsArray column count"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT HEADER ROW
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert header column 1
         Test_Assert_EqualString "RunLabel", CStr(Arr(1, 1)), "ReportAsArray header column 1"
     'Assert header column 2
@@ -6003,9 +6003,9 @@ Private Sub Test_CheckpointCount_And_ReportArray()
     'Assert header column 8
         Test_Assert_EqualString "CumulativeSeconds", CStr(Arr(1, 8)), "ReportAsArray header column 8"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT DATA ROWS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert run label export
         Test_Assert_EqualString "Run A", CStr(Arr(2, 1)), "ReportAsArray row 2 run label"
         Test_Assert_EqualString "Run A", CStr(Arr(3, 1)), "ReportAsArray row 3 run label"
@@ -6028,9 +6028,9 @@ Private Sub Test_CheckpointCount_And_ReportArray()
         Test_Assert_EqualString "QPC", CStr(Arr(2, 6)), "ReportAsArray row 2 method name"
         Test_Assert_EqualString "QPC", CStr(Arr(3, 6)), "ReportAsArray row 3 method name"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT TIMING VALUES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert nonnegative delta/cumulative values
         Test_Assert_NonNegativeDouble CDbl(Arr(2, 7)), "ReportAsArray row 2 delta is nonnegative"
         Test_Assert_NonNegativeDouble CDbl(Arr(3, 7)), "ReportAsArray row 3 delta is nonnegative"
@@ -6041,9 +6041,9 @@ Private Sub Test_CheckpointCount_And_ReportArray()
         Test_Assert_True (CDbl(Arr(3, 8)) >= CDbl(Arr(2, 8))), _
             "ReportAsArray cumulative timing is nondecreasing"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -6058,9 +6058,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_CheckpointCount_And_ReportArray" ' style-ignore: ErrorCapture
@@ -6072,9 +6072,9 @@ End Sub
 Private Sub Test_ReportAsText_Empty()
 
 '
-'------------------------------------------------------------------------------
-'                           TEST REPORTASTEXT EMPTY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                            TEST REPORTASTEXT EMPTY
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates ReportAsText behavior when no checkpoints exist
 '
@@ -6109,21 +6109,21 @@ Private Sub Test_ReportAsText_Empty()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_ReportAsText_Empty"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim TextOut             As String                 'Structured text report
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "ReportAsText when no checkpoints exist"
     'Enable case-level unexpected-error handling
@@ -6131,22 +6131,22 @@ Private Sub Test_ReportAsText_Empty()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' READ EMPTY REPORT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the text report before any checkpoint is captured
         TextOut = PerfManager.ReportAsText
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT EMPTY REPORT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the empty-report message is returned
         Test_Assert_EqualString "No checkpoints captured.", TextOut, _
             "ReportAsText returns the empty-report message before checkpoint capture"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -6161,9 +6161,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ReportAsText_Empty" ' style-ignore: ErrorCapture
@@ -6175,9 +6175,9 @@ End Sub
 Private Sub Test_ReportAsText_WithCheckpoints()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                      TEST REPORTASTEXT WITH CHECKPOINTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates ReportAsText behavior after checkpoint capture
 '
@@ -6214,21 +6214,21 @@ Private Sub Test_ReportAsText_WithCheckpoints()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_ReportAsText_WithCheckpoints"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim TextOut             As String                 'Structured text report
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "ReportAsText with checkpoints"
     'Enable case-level unexpected-error handling
@@ -6236,17 +6236,17 @@ Private Sub Test_ReportAsText_WithCheckpoints()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a fresh timing session
         PerfManager.StartTimer 5, False
     'Assign a run label
         PerfManager.SetRunLabel "Run A"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE CHECKPOINTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Perform a short pause before the first checkpoint
         PerfManager.Pause 0.02, 1
     'Capture the first checkpoint
@@ -6257,15 +6257,15 @@ Private Sub Test_ReportAsText_WithCheckpoints()
     'Capture the second checkpoint
         PerfManager.Checkpoint "Phase 2"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' READ TEXT REPORT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the human-readable checkpoint report
         TextOut = PerfManager.ReportAsText
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT TEXT REPORT CONTENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the report title is present
         Test_Assert_ContainsString TextOut, "CHECKPOINT REPORT", _
             "ReportAsText contains the report title"
@@ -6296,9 +6296,9 @@ Private Sub Test_ReportAsText_WithCheckpoints()
         Test_Assert_ContainsString TextOut, "QPC", _
             "ReportAsText contains the method name"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -6313,9 +6313,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ReportAsText_WithCheckpoints" ' style-ignore: ErrorCapture
@@ -6327,9 +6327,9 @@ End Sub
 Private Sub Test_ClearCheckpoints()
 
 '
-'------------------------------------------------------------------------------
-'                            TEST CLEARCHECKPOINTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                             TEST CLEARCHECKPOINTS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates ClearCheckpoints behavior
 '
@@ -6366,22 +6366,22 @@ Private Sub Test_ClearCheckpoints()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_ClearCheckpoints"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Arr                 As Variant                'Structured report export
     Dim TextOut             As String                 'Structured text report
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "ClearCheckpoints resets checkpoint state"
     'Enable case-level unexpected-error handling
@@ -6389,9 +6389,9 @@ Private Sub Test_ClearCheckpoints()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a fresh timing session
         PerfManager.StartTimer 5, False
     'Assign a run label
@@ -6401,15 +6401,15 @@ Private Sub Test_ClearCheckpoints()
     'Capture the first checkpoint
         PerfManager.Checkpoint "Phase 1"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CLEAR CHECKPOINT STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Clear the structured checkpoint/report state
         PerfManager.ClearCheckpoints
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CLEARED STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the checkpoint counter is reset
         Test_Assert_EqualLong 0, PerfManager.CheckpointCount, _
             "CheckpointCount is reset by ClearCheckpoints"
@@ -6417,9 +6417,9 @@ Private Sub Test_ClearCheckpoints()
         Test_Assert_EqualString vbNullString, PerfManager.RunLabel, _
             "RunLabel is reset by ClearCheckpoints"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CLEARED EXPORT SURFACES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the structured export array after clearing
         Arr = PerfManager.ReportAsArray
     'Read the text report after clearing
@@ -6435,9 +6435,9 @@ Private Sub Test_ClearCheckpoints()
         Test_Assert_EqualString "No checkpoints captured.", TextOut, _
             "ReportAsText returns the empty-report message after ClearCheckpoints"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -6452,9 +6452,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ClearCheckpoints" ' style-ignore: ErrorCapture
@@ -6466,9 +6466,9 @@ End Sub
 Private Sub Test_StartTimer_ClearsCheckpointState()
 
 '
-'------------------------------------------------------------------------------
-'                   TEST STARTTIMER CLEARS CHECKPOINT STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                    TEST STARTTIMER CLEARS CHECKPOINT STATE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a new StartTimer session clears checkpoint/report state
 '
@@ -6506,22 +6506,22 @@ Private Sub Test_StartTimer_ClearsCheckpointState()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_StartTimer_ClearsCheckpointState"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Arr                 As Variant                'Structured report export
     Dim TextOut             As String                 'Structured text report
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "StartTimer clears checkpoint state"
     'Enable case-level unexpected-error handling
@@ -6529,9 +6529,9 @@ Private Sub Test_StartTimer_ClearsCheckpointState()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE FIRST SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the first timing session
         PerfManager.StartTimer 5, False
     'Assign a run label for the first session
@@ -6541,9 +6541,9 @@ Private Sub Test_StartTimer_ClearsCheckpointState()
     'Capture one checkpoint in the first session
         PerfManager.Checkpoint "Phase 1"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT PRE-RESET STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert one checkpoint before starting the new session
         Test_Assert_EqualLong 1, PerfManager.CheckpointCount, _
             "CheckpointCount before starting a new session"
@@ -6551,15 +6551,15 @@ Private Sub Test_StartTimer_ClearsCheckpointState()
         Test_Assert_EqualString "Run A", PerfManager.RunLabel, _
             "RunLabel before starting a new session"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' START NEW SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a new timing session, which should reset checkpoint/report state
         PerfManager.StartTimer 5, False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT RESET STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that checkpoint count is reset for the new session
         Test_Assert_EqualLong 0, PerfManager.CheckpointCount, _
             "CheckpointCount is reset by StartTimer"
@@ -6567,9 +6567,9 @@ Private Sub Test_StartTimer_ClearsCheckpointState()
         Test_Assert_EqualString vbNullString, PerfManager.RunLabel, _
             "RunLabel is reset by StartTimer"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT RESET EXPORT SURFACES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the structured export array after the new session starts
         Arr = PerfManager.ReportAsArray
     'Read the text report after the new session starts
@@ -6585,9 +6585,9 @@ Private Sub Test_StartTimer_ClearsCheckpointState()
         Test_Assert_EqualString "No checkpoints captured.", TextOut, _
             "ReportAsText returns the empty-report message after StartTimer resets checkpoint state"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -6602,9 +6602,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_StartTimer_ClearsCheckpointState" ' style-ignore: ErrorCapture
@@ -6616,9 +6616,9 @@ End Sub
 Private Sub Test_ReportAsArray_Empty_Direct()
 
 '
-'------------------------------------------------------------------------------
-'                       TEST REPORTASARRAY EMPTY DIRECT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                        TEST REPORTASARRAY EMPTY DIRECT
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates ReportAsArray behavior when no checkpoints exist
 '
@@ -6654,21 +6654,21 @@ Private Sub Test_ReportAsArray_Empty_Direct()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_ReportAsArray_Empty_Direct"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Arr                 As Variant                'Structured report export
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "ReportAsArray direct empty export"
     'Enable case-level unexpected-error handling
@@ -6676,15 +6676,15 @@ Private Sub Test_ReportAsArray_Empty_Direct()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' READ EMPTY EXPORT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the structured report before any checkpoint is captured
         Arr = PerfManager.ReportAsArray
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT ARRAY SHAPE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert header-only row count
         Test_Assert_EqualLong 1, UBound(Arr, 1), _
             "ReportAsArray returns a single header row when no checkpoints exist"
@@ -6692,9 +6692,9 @@ Private Sub Test_ReportAsArray_Empty_Direct()
         Test_Assert_EqualLong 8, UBound(Arr, 2), _
             "ReportAsArray returns 8 columns when no checkpoints exist"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT HEADER ROW
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert header column 1
         Test_Assert_EqualString "RunLabel", CStr(Arr(1, 1)), _
             "ReportAsArray empty export header column 1"
@@ -6720,9 +6720,9 @@ Private Sub Test_ReportAsArray_Empty_Direct()
         Test_Assert_EqualString "CumulativeSeconds", CStr(Arr(1, 8)), _
             "ReportAsArray empty export header column 8"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -6737,9 +6737,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ReportAsArray_Empty_Direct" ' style-ignore: ErrorCapture
@@ -6751,9 +6751,9 @@ End Sub
 Private Sub Test_Checkpoint_DeltaAndCumulativeSemantics()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                TEST CHECKPOINT DELTA AND CUMULATIVE SEMANTICS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates semantic relationships between checkpoint delta and cumulative
 '   timing values
@@ -6794,13 +6794,13 @@ Private Sub Test_Checkpoint_DeltaAndCumulativeSemantics()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Checkpoint_DeltaAndCumulativeSemantics"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
@@ -6810,9 +6810,9 @@ Private Sub Test_Checkpoint_DeltaAndCumulativeSemantics()
     Dim Cum1                As Double                 'First checkpoint cumulative
     Dim Cum2                As Double                 'Second checkpoint cumulative
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Checkpoint delta/cumulative semantics"
     'Enable case-level unexpected-error handling
@@ -6820,15 +6820,15 @@ Private Sub Test_Checkpoint_DeltaAndCumulativeSemantics()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a fresh timing session
         PerfManager.StartTimer 5, False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE CHECKPOINTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Perform a short pause before the first checkpoint
         PerfManager.Pause 0.02, 1
     'Capture the first checkpoint
@@ -6839,15 +6839,15 @@ Private Sub Test_Checkpoint_DeltaAndCumulativeSemantics()
     'Capture the second checkpoint
         PerfManager.Checkpoint "Phase 2"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXPORT STRUCTURED REPORT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Export the structured checkpoint report
         Arr = PerfManager.ReportAsArray
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE TIMING VALUES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve the first checkpoint delta
         Delta1 = CDbl(Arr(2, 7))
     'Resolve the second checkpoint delta
@@ -6857,9 +6857,9 @@ Private Sub Test_Checkpoint_DeltaAndCumulativeSemantics()
     'Resolve the second checkpoint cumulative time
         Cum2 = CDbl(Arr(3, 8))
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT BASIC NONNEGATIVITY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert nonnegative first checkpoint delta
         Test_Assert_NonNegativeDouble Delta1, _
             "First checkpoint delta is nonnegative"
@@ -6873,16 +6873,16 @@ Private Sub Test_Checkpoint_DeltaAndCumulativeSemantics()
         Test_Assert_NonNegativeDouble Cum2, _
             "Second checkpoint cumulative time is nonnegative"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT FIRST-CHECKPOINT SEMANTICS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the first checkpoint cumulative time matches its delta
         Test_Assert_ApproxDouble Delta1, Cum1, 0.000000001, _
             "First checkpoint cumulative time matches first checkpoint delta"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT MONOTONIC / DIFFERENCE SEMANTICS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that cumulative timing is nondecreasing
         Test_Assert_True (Cum2 >= Cum1), _
             "Checkpoint cumulative timing is nondecreasing"
@@ -6897,9 +6897,9 @@ Private Sub Test_Checkpoint_DeltaAndCumulativeSemantics()
         Test_Assert_ApproxDouble Delta2, (Cum2 - Cum1), 0.000000001, _
             "Second checkpoint delta matches the incremental cumulative difference"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -6914,9 +6914,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Checkpoint_DeltaAndCumulativeSemantics" ' style-ignore: ErrorCapture
@@ -6928,9 +6928,9 @@ End Sub
 Private Sub Test_ClearCheckpoints_ThenReuseSession()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                   TEST CLEARCHECKPOINTS THEN REUSE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that the same session can continue normally after ClearCheckpoints
 '
@@ -6967,21 +6967,21 @@ Private Sub Test_ClearCheckpoints_ThenReuseSession()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_ClearCheckpoints_ThenReuseSession"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Arr                 As Variant                'Structured report export
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "ClearCheckpoints then reuse session"
     'Enable case-level unexpected-error handling
@@ -6989,9 +6989,9 @@ Private Sub Test_ClearCheckpoints_ThenReuseSession()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a fresh timing session
         PerfManager.StartTimer 5, False
     'Perform a short pause
@@ -6999,23 +6999,23 @@ Private Sub Test_ClearCheckpoints_ThenReuseSession()
     'Capture the first checkpoint
         PerfManager.Checkpoint "Phase 1"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CLEAR CHECKPOINT STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Clear the structured checkpoint/report state
         PerfManager.ClearCheckpoints
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' REUSE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Perform another short pause
         PerfManager.Pause 0.02, 1
     'Capture a new checkpoint after clearing
         PerfManager.Checkpoint "Phase 2"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT REUSED SESSION OUTPUT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Export the structured checkpoint report
         Arr = PerfManager.ReportAsArray
 
@@ -7029,9 +7029,9 @@ Private Sub Test_ClearCheckpoints_ThenReuseSession()
         Test_Assert_EqualLong 1, Arr(2, 2), _
             "Checkpoint sequence restarts at 1 after ClearCheckpoints"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -7046,9 +7046,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ClearCheckpoints_ThenReuseSession" ' style-ignore: ErrorCapture
@@ -7060,9 +7060,9 @@ End Sub
 Private Sub Test_SetRunLabel_AfterClearCheckpoints()
 
 '
-'------------------------------------------------------------------------------
-'                   TEST SETRUNLABEL AFTER CLEARCHECKPOINTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                    TEST SETRUNLABEL AFTER CLEARCHECKPOINTS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that SetRunLabel is usable again after ClearCheckpoints
 '
@@ -7100,21 +7100,21 @@ Private Sub Test_SetRunLabel_AfterClearCheckpoints()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_SetRunLabel_AfterClearCheckpoints"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Arr                 As Variant                'Structured report export
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "SetRunLabel after ClearCheckpoints"
     'Enable case-level unexpected-error handling
@@ -7122,9 +7122,9 @@ Private Sub Test_SetRunLabel_AfterClearCheckpoints()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PREPARE INITIAL SESSION STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a fresh timing session
         PerfManager.StartTimer 5, False
     'Assign the initial run label
@@ -7134,29 +7134,29 @@ Private Sub Test_SetRunLabel_AfterClearCheckpoints()
     'Capture one checkpoint under the initial run label
         PerfManager.Checkpoint "Phase 1"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CLEAR CHECKPOINT STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Clear the structured checkpoint/report state
         PerfManager.ClearCheckpoints
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN NEW RUN LABEL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assign a new run label after clearing checkpoint state
         PerfManager.SetRunLabel "Run B"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE NEW CHECKPOINT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Perform a short pause
         PerfManager.Pause 0.02, 1
     'Capture one checkpoint under the new run label
         PerfManager.Checkpoint "Phase 2"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NEW RUN-LABEL EXPORT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Export the structured checkpoint report
         Arr = PerfManager.ReportAsArray
 
@@ -7173,9 +7173,9 @@ Private Sub Test_SetRunLabel_AfterClearCheckpoints()
         Test_Assert_EqualString "Phase 2", CStr(Arr(2, 3)), _
             "ReportAsArray exports the new checkpoint after reassigned run label"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -7190,9 +7190,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_SetRunLabel_AfterClearCheckpoints" ' style-ignore: ErrorCapture
@@ -7204,9 +7204,9 @@ End Sub
 Private Sub Test_TW_Turn_ON_WhenInactive()
 
 '
-'------------------------------------------------------------------------------
-'                        TEST TW TURN ON WHEN INACTIVE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                         TEST TW TURN ON WHEN INACTIVE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates idempotent TW_Turn_ON behavior when no TW session is active
 '
@@ -7245,21 +7245,21 @@ Private Sub Test_TW_Turn_ON_WhenInactive()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_TW_Turn_ON_WhenInactive"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
     Dim Baseline            As T_AppState             'Captured Application baseline
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "TW_Turn_ON when inactive"
     'Enable case-level unexpected-error handling
@@ -7271,15 +7271,15 @@ Private Sub Test_TW_Turn_ON_WhenInactive()
     'Capture the current Application baseline
         CaptureAppState Baseline
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY NO-OP TW TURN ON
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Attempt to end TW participation when no TW session is active
         PerfManager.TW_Turn_ON
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT IDLE STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the instance remains inactive
         Test_Assert_EqualBoolean False, PerfManager.TW_IsActive, _
             "TW_IsActive remains False when TW_Turn_ON is called while inactive"
@@ -7287,9 +7287,9 @@ Private Sub Test_TW_Turn_ON_WhenInactive()
         Test_Assert_EqualLong 0, PerfManager.TW_ActiveSessionCount, _
             "TW_ActiveSessionCount remains 0 when TW_Turn_ON is called while inactive"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT APPLICATION STATE UNCHANGED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that Application state remains unchanged
         Test_Assert_EqualBoolean Baseline.ScreenUpdating, Application.ScreenUpdating, _
             "ScreenUpdating remains unchanged when TW_Turn_ON is called while inactive"
@@ -7302,9 +7302,9 @@ Private Sub Test_TW_Turn_ON_WhenInactive()
         Test_Assert_EqualLong Baseline.Cursor, Application.Cursor, _
             "Cursor remains unchanged when TW_Turn_ON is called while inactive"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -7322,9 +7322,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_TW_Turn_ON_WhenInactive" ' style-ignore: ErrorCapture
@@ -7336,9 +7336,9 @@ End Sub
 Private Sub Test_Pause_Boundary_NoOpBehavior()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                      TEST PAUSE BOUNDARY NO-OP BEHAVIOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates no-op boundary behavior for Pause
 '
@@ -7374,13 +7374,13 @@ Private Sub Test_Pause_Boundary_NoOpBehavior()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Pause_Boundary_NoOpBehavior"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
@@ -7388,9 +7388,9 @@ Private Sub Test_Pause_Boundary_NoOpBehavior()
     Dim ElapsedNegative     As Double                 'Measured elapsed time for negative pause
     Dim ElapsedTooLarge     As Double                 'Measured elapsed time for oversized pause
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Pause no-op boundary behavior"
     'Enable case-level unexpected-error handling
@@ -7398,9 +7398,9 @@ Private Sub Test_Pause_Boundary_NoOpBehavior()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT PAUSE(0)
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start QPC timing for the zero-duration pause
         PerfManager.StartTimer 5, False
     'Invoke Pause with zero seconds
@@ -7412,9 +7412,9 @@ Private Sub Test_Pause_Boundary_NoOpBehavior()
         Test_Assert_InRangeDouble 0#, 0.25, ElapsedZero, _
             "Pause(0) behaves as a no-op"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT PAUSE(-1)
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start QPC timing for the negative-duration pause
         PerfManager.StartTimer 5, False
     'Invoke Pause with a negative duration
@@ -7426,9 +7426,9 @@ Private Sub Test_Pause_Boundary_NoOpBehavior()
         Test_Assert_InRangeDouble 0#, 0.25, ElapsedNegative, _
             "Pause(-1) behaves as a no-op"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT PAUSE(> 3600)
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start QPC timing for the oversized-duration pause
         PerfManager.StartTimer 5, False
     'Invoke Pause with a duration beyond the allowed upper bound
@@ -7440,9 +7440,9 @@ Private Sub Test_Pause_Boundary_NoOpBehavior()
         Test_Assert_InRangeDouble 0#, 0.25, ElapsedTooLarge, _
             "Pause(3601) behaves as a no-op"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -7457,9 +7457,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Pause_Boundary_NoOpBehavior" ' style-ignore: ErrorCapture
@@ -7471,9 +7471,9 @@ End Sub
 Public Sub cPM_Test_Workload()
 
 '
-'------------------------------------------------------------------------------
-'                              CPM TEST WORKLOAD
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                               CPM TEST WORKLOAD
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Trivial measurable workload used as the target of MeasureProcedure
 '
@@ -7502,21 +7502,21 @@ Public Sub cPM_Test_Workload()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.cPM_Test_Workload"
 
     Dim StepIndex As Long     'Loop counter
     Dim Total     As Double   'Accumulator, prevents the loop being optimized away
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ROUTINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Perform a small deterministic amount of arithmetic work
         For StepIndex = 1 To 20000
             Total = Total + Sqr(CDbl(StepIndex))
@@ -7527,9 +7527,9 @@ End Sub
 Private Sub Test_UInt32ToDouble_Boundaries()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                        TEST UINT32TODOUBLE BOUNDARIES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates signed-to-unsigned conversion at the 32-bit boundaries
 '
@@ -7566,20 +7566,20 @@ Private Sub Test_UInt32ToDouble_Boundaries()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_UInt32ToDouble_Boundaries"
 
     Dim PerfManager As cPerformanceManager    'Class under test
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "UInt32ToDouble boundaries"
     'Enable case-level unexpected-error handling
@@ -7587,9 +7587,9 @@ Private Sub Test_UInt32ToDouble_Boundaries()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NONNEGATIVE RANGE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that zero maps to zero
         Test_Assert_ApproxDouble 0#, PerfManager.UInt32ToDouble(0&), 0.000000001, _
             "UInt32ToDouble maps 0 to 0"
@@ -7598,9 +7598,9 @@ Private Sub Test_UInt32ToDouble_Boundaries()
         Test_Assert_ApproxDouble 2147483647#, PerfManager.UInt32ToDouble(2147483647), 0.000000001, _
             "UInt32ToDouble leaves 2147483647 unchanged"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NEGATIVE RANGE REMAPS ABOVE 2^31
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the sign-bit boundary maps to 2^31
         Test_Assert_ApproxDouble 2147483648#, PerfManager.UInt32ToDouble(&H80000000), 0.000000001, _
             "UInt32ToDouble maps the sign-bit boundary to 2147483648"
@@ -7609,16 +7609,16 @@ Private Sub Test_UInt32ToDouble_Boundaries()
         Test_Assert_ApproxDouble 4294967295#, PerfManager.UInt32ToDouble(-1&), 0.000000001, _
             "UInt32ToDouble maps -1 to 4294967295"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT MONOTONICITY ACROSS THE BOUNDARY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the mapping stays increasing across the sign-bit boundary
         Test_Assert_True (PerfManager.UInt32ToDouble(&H80000000) > PerfManager.UInt32ToDouble(2147483647)), _
             "UInt32ToDouble remains monotonic across the sign-bit boundary"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -7633,9 +7633,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_UInt32ToDouble_Boundaries" ' style-ignore: ErrorCapture
@@ -7647,9 +7647,9 @@ End Sub
 Private Sub Test_RolloverSeconds_PerMethod()
 
 '
-'------------------------------------------------------------------------------
-'                       TEST ROLLOVERSECONDS PER METHOD
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                        TEST ROLLOVERSECONDS PER METHOD
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates the rollover period returned for each timing backend
 '
@@ -7687,21 +7687,21 @@ Private Sub Test_RolloverSeconds_PerMethod()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_RolloverSeconds_PerMethod"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
     Dim Expected32Bit   As Double                 'Expected 32-bit rollover in seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "RolloverSeconds per method"
     'Enable case-level unexpected-error handling
@@ -7711,9 +7711,9 @@ Private Sub Test_RolloverSeconds_PerMethod()
     'Resolve the expected 32-bit millisecond-counter rollover in seconds
         Expected32Bit = 4294967296# / 1000#
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NON-ROLLOVER BACKENDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that Timer, QPC and Now report no central rollover correction
         Test_Assert_ApproxDouble 0#, PerfManager.RolloverSeconds(1), 0.000000001, _
             "RolloverSeconds returns 0 for method 1"
@@ -7722,18 +7722,18 @@ Private Sub Test_RolloverSeconds_PerMethod()
         Test_Assert_ApproxDouble 0#, PerfManager.RolloverSeconds(6), 0.000000001, _
             "RolloverSeconds returns 0 for method 6"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT 32-BIT MILLISECOND BACKENDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that methods 3 and 4 always report the 32-bit rollover period
         Test_Assert_ApproxDouble PerfManager.RolloverSeconds(3), Expected32Bit, 0.000001, _
             "RolloverSeconds returns the 32-bit period for method 3"
         Test_Assert_ApproxDouble PerfManager.RolloverSeconds(4), Expected32Bit, 0.000001, _
             "RolloverSeconds returns the 32-bit period for method 4"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT BITNESS-DEPENDENT BACKEND
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Method 2 depends on whether GetTickCount64 is in use
         #If VBA7 And Win64 Then
         Test_Assert_ApproxDouble 0#, PerfManager.RolloverSeconds(2), 0.000000001, _
@@ -7743,18 +7743,18 @@ Private Sub Test_RolloverSeconds_PerMethod()
             "RolloverSeconds returns the 32-bit period for method 2 on Win32"
         #End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT OUT-OF-RANGE INPUT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that unsupported method identifiers return zero rather than raising
         Test_Assert_ApproxDouble 0#, PerfManager.RolloverSeconds(0), 0.000000001, _
             "RolloverSeconds returns 0 for an unsupported method"
         Test_Assert_ApproxDouble 0#, PerfManager.RolloverSeconds(99), 0.000000001, _
             "RolloverSeconds returns 0 for an out-of-range method"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -7769,9 +7769,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_RolloverSeconds_PerMethod" ' style-ignore: ErrorCapture
@@ -7783,9 +7783,9 @@ End Sub
 Private Sub Test_ElapsedValidate_StrictAndNonStrict()
 
 '
-'------------------------------------------------------------------------------
-'                 TEST ELAPSED VALIDATE STRICT AND NON-STRICT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                  TEST ELAPSED VALIDATE STRICT AND NON-STRICT
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates the negative-elapsed helper and its public caller behavior once a
 '   negative value reaches Elapsed_Validate.
@@ -7836,13 +7836,13 @@ Private Sub Test_ElapsedValidate_StrictAndNonStrict()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-10-21
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-10-21
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_ElapsedValidate_StrictAndNonStrict"
 
     Dim PerfManager As cPerformanceManager    'Class under test
@@ -7855,9 +7855,9 @@ Private Sub Test_ElapsedValidate_StrictAndNonStrict()
     Dim FailedReads As Long                   'Harness failure count
     Dim LastStatus  As cPM_ReadStatus         'Harness failure status
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Elapsed_Validate strict and non-strict"
     'Enable case-level unexpected-error handling
@@ -7865,9 +7865,9 @@ Private Sub Test_ElapsedValidate_StrictAndNonStrict()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT PASS-THROUGH FOR VALID VALUES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A valid value is returned unchanged and leaves the status alone
         Status = cPM_ReadOK
         Test_Assert_ApproxDouble 0#, PerfManager.Elapsed_Validate(0#, Status), 0.000000001, _
@@ -7879,9 +7879,9 @@ Private Sub Test_ElapsedValidate_StrictAndNonStrict()
         Test_Assert_ApproxDouble 1.25, PerfManager.Elapsed_Validate(1.25, Status), 0.000000001, _
             "Elapsed_Validate returns a positive value unchanged"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A NEGATIVE VALUE IS CLAMPED AND REPORTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The clamp must be accompanied by a status, or the zero is indistinguishable
     'from a real measurement of zero
         Status = cPM_ReadOK
@@ -7892,9 +7892,9 @@ Private Sub Test_ElapsedValidate_StrictAndNonStrict()
         Test_Assert_EqualLong CLng(cPM_ReadElapsedInvalid), CLng(Status), _
             "A clamped value reports cPM_ReadElapsedInvalid"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NON-STRICT REPORTS THE CONDITION END TO END
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Method 2 exercises the public path. The forced-negative seam acts inside
     'Elapsed_Validate, so this proves caller behavior rather than native
     'backwards-step reachability for every backend
@@ -7910,9 +7910,9 @@ Private Sub Test_ElapsedValidate_StrictAndNonStrict()
         Test_Assert_EqualLong CLng(cPM_ReadElapsedInvalid), CLng(PerfManager.LastReadStatus), _
             "A backward source reports cPM_ReadElapsedInvalid"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CHECKPOINT ABANDONS A CLAMPED RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Establish a session with one good checkpoint
         PerfManager.StartTimer cPM_MethodTickCount, False, "Backward clock"
         PerfManager.Pause 0.02, cPM_PauseSleep
@@ -7928,9 +7928,9 @@ Private Sub Test_ElapsedValidate_StrictAndNonStrict()
         Test_Assert_EqualLong CLng(cPM_ReadElapsedInvalid), CLng(PerfManager.LastReadStatus), _
             "The abandoned checkpoint reports the reason"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT STRICT MODE RAISES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Strict mode must reject the condition rather than clamp it
         PerfManager.StrictMode = True
         PerfManager.StartTimer cPM_MethodTickCount
@@ -7951,9 +7951,9 @@ Private Sub Test_ElapsedValidate_StrictAndNonStrict()
         Test_Assert_EqualLong CLng(cPM_ReadElapsedInvalid), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus reports the reason after a strict raise"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A HEALTHY HARNESS RUN IS UNAFFECTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'No negative elapsed is injected here: this only checks that a healthy
     'method-2 harness run keeps every sample. Harness rejection of a clamped
     'sample is not exercised by this case
@@ -7963,9 +7963,9 @@ Private Sub Test_ElapsedValidate_StrictAndNonStrict()
         Test_Assert_EqualLong 4, PerfManager.Stats_Count(Samples), _
             "A healthy method-2 harness run returns a full vector"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -7980,9 +7980,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ElapsedValidate_StrictAndNonStrict" ' style-ignore: ErrorCapture
@@ -7994,9 +7994,9 @@ End Sub
 Private Sub Test_Checkpoint_CapacityGrowth()
 
 '
-'------------------------------------------------------------------------------
-'                       TEST CHECKPOINT CAPACITY GROWTH
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                        TEST CHECKPOINT CAPACITY GROWTH
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates checkpoint storage integrity across many ReDim Preserve cycles
 '
@@ -8034,13 +8034,13 @@ Private Sub Test_Checkpoint_CapacityGrowth()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Checkpoint_CapacityGrowth"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -8052,9 +8052,9 @@ Private Sub Test_Checkpoint_CapacityGrowth()
     Dim MonotonicOk     As Boolean                'TRUE while cumulative time is nondecreasing
     Dim PrevCumulative  As Double                 'Previous cumulative value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Checkpoint capacity growth"
     'Enable case-level unexpected-error handling
@@ -8068,9 +8068,9 @@ Private Sub Test_Checkpoint_CapacityGrowth()
         NamesOk = True
         MonotonicOk = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE CHECKPOINTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a fresh timing session
         PerfManager.StartTimer 5, False
 
@@ -8079,16 +8079,16 @@ Private Sub Test_Checkpoint_CapacityGrowth()
             PerfManager.Checkpoint "CP_" & CStr(CheckpointIndex)
         Next CheckpointIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT COUNT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that every captured checkpoint was retained
         Test_Assert_EqualLong PerfManager.CheckpointCount, TargetCount, _
             "CheckpointCount matches the number of captured checkpoints"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXPORT AND VERIFY EVERY ROW
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Export the structured checkpoint report
         Arr = PerfManager.ReportAsArray
 
@@ -8105,9 +8105,9 @@ Private Sub Test_Checkpoint_CapacityGrowth()
             PrevCumulative = CDbl(Arr(CheckpointIndex + 1, 8))
         Next CheckpointIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT ROW INTEGRITY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that no row was lost, reordered, or corrupted during array growth
         Test_Assert_True SeqOk, _
             "Checkpoint sequence numbers survive every capacity growth"
@@ -8116,9 +8116,9 @@ Private Sub Test_Checkpoint_CapacityGrowth()
         Test_Assert_True MonotonicOk, _
             "Cumulative checkpoint time is nondecreasing across every row"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -8133,9 +8133,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Checkpoint_CapacityGrowth" ' style-ignore: ErrorCapture
@@ -8147,9 +8147,9 @@ End Sub
 Private Sub Test_Checkpoint_PreservesCachedElapsed()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                   TEST CHECKPOINT PRESERVES CACHED ELAPSED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that capturing a checkpoint does not overwrite the cached T2/ET
 '
@@ -8187,13 +8187,13 @@ Private Sub Test_Checkpoint_PreservesCachedElapsed()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Checkpoint_PreservesCachedElapsed"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -8201,9 +8201,9 @@ Private Sub Test_Checkpoint_PreservesCachedElapsed()
     Dim CachedAfter     As Double                 'Cached ET after checkpoint capture
     Dim CountAfter      As Long                   'Checkpoint count after capture
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Checkpoint preserves cached ET"
     'Enable case-level unexpected-error handling
@@ -8211,9 +8211,9 @@ Private Sub Test_Checkpoint_PreservesCachedElapsed()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' TAKE AN EXPLICIT MEASUREMENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a fresh timing session
         PerfManager.StartTimer 5, False
     'Allow a measurable interval to accumulate
@@ -8221,9 +8221,9 @@ Private Sub Test_Checkpoint_PreservesCachedElapsed()
     'Take and retain an explicit elapsed measurement
         ExplicitET = PerfManager.ElapsedSeconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE CHECKPOINTS AFTERWARDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Allow more time to pass, then capture checkpoints
         PerfManager.Pause 0.02, 1
         PerfManager.Checkpoint "After explicit measurement"
@@ -8234,16 +8234,16 @@ Private Sub Test_Checkpoint_PreservesCachedElapsed()
         CachedAfter = PerfManager.ET
         CountAfter = PerfManager.CheckpointCount
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CACHE PRESERVATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the cached elapsed value still holds the explicit measurement
         Test_Assert_ApproxDouble CachedAfter, ExplicitET, 0.000000001, _
             "Cached ET still holds the explicit measurement after checkpoint capture"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CHECKPOINTS STILL MEASURED CORRECTLY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that both checkpoints were still captured
         Test_Assert_EqualLong 2, CountAfter, _
             "Both checkpoints were captured"
@@ -8252,9 +8252,9 @@ Private Sub Test_Checkpoint_PreservesCachedElapsed()
         Test_Assert_True (CDbl(PerfManager.ReportAsArray(3, 8)) > ExplicitET), _
             "Checkpoint cumulative time advanced past the explicit measurement"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -8269,9 +8269,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Checkpoint_PreservesCachedElapsed" ' style-ignore: ErrorCapture
@@ -8283,9 +8283,9 @@ End Sub
 Private Sub Test_StartTimer_RunLabelArgument()
 
 '
-'------------------------------------------------------------------------------
-'                      TEST STARTTIMER RUNLABEL ARGUMENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                       TEST STARTTIMER RUNLABEL ARGUMENT
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates the optional RunLabel argument added to StartTimer
 '
@@ -8323,21 +8323,21 @@ Private Sub Test_StartTimer_RunLabelArgument()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_StartTimer_RunLabelArgument"
 
     Dim PerfManager As cPerformanceManager    'Class under test
     Dim Arr         As Variant                'Structured report export
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "StartTimer RunLabel argument"
     'Enable case-level unexpected-error handling
@@ -8345,18 +8345,18 @@ Private Sub Test_StartTimer_RunLabelArgument()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT LABEL SUPPLIED THROUGH STARTTIMER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a session with an inline run label
         PerfManager.StartTimer 5, False, "Baseline run"
     'Assert that the supplied label survived the checkpoint reset
         Test_Assert_EqualString "Baseline run", PerfManager.RunLabel, _
             "StartTimer applies the supplied RunLabel"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT LABEL REACHES THE STRUCTURED REPORT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Capture a checkpoint and export the report
         PerfManager.Checkpoint "Phase 1"
         Arr = PerfManager.ReportAsArray
@@ -8364,27 +8364,27 @@ Private Sub Test_StartTimer_RunLabelArgument()
         Test_Assert_EqualString CStr(Arr(2, 1)), "Baseline run", _
             "The supplied RunLabel appears in the structured report"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT OMITTED ARGUMENT PRESERVES THE RESET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a new session without supplying a label
         PerfManager.StartTimer 5, False
     'Assert that the previous label was cleared as before
         Test_Assert_EqualString vbNullString, PerfManager.RunLabel, _
             "Omitting RunLabel still clears the previous label"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT SETRUNLABEL STILL WORKS AFTER STARTTIMER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Set a label through the existing API after starting the session
         PerfManager.SetRunLabel "Scenario A"
     'Assert that the label was accepted
         Test_Assert_EqualString "Scenario A", PerfManager.RunLabel, _
             "SetRunLabel still applies after StartTimer"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -8399,9 +8399,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_StartTimer_RunLabelArgument" ' style-ignore: ErrorCapture
@@ -8413,9 +8413,9 @@ End Sub
 Private Sub Test_Terminate_ReleasesTWSession()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                      TEST TERMINATE RELEASES TW SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that dropping an instance releases its shared TW session
 '
@@ -8454,13 +8454,13 @@ Private Sub Test_Terminate_ReleasesTWSession()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Terminate_ReleasesTWSession"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -8469,9 +8469,9 @@ Private Sub Test_Terminate_ReleasesTWSession()
     Dim CountDuring     As Long                   'Active TW sessions while suppressed
     Dim CountAfter      As Long                   'Active TW sessions after teardown
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Class_Terminate releases TW session"
     'Enable case-level unexpected-error handling
@@ -8481,9 +8481,9 @@ Private Sub Test_Terminate_ReleasesTWSession()
     'Capture the Application state before any suppression
         CaptureAppState Before
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' SUPPRESS THEN DROP THE INSTANCE WITHOUT CLEANUP
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Create an instance and begin shared TW suppression
         Set PerfManager = New cPerformanceManager
         PerfManager.TW_Turn_OFF
@@ -8498,9 +8498,9 @@ Private Sub Test_Terminate_ReleasesTWSession()
     'Capture the Application state after teardown
         CaptureAppState After
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT SESSION LIFECYCLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that suppression registered exactly one session
         Test_Assert_EqualLong 1, CountDuring, _
             "TW_Turn_OFF registers one shared session"
@@ -8509,9 +8509,9 @@ Private Sub Test_Terminate_ReleasesTWSession()
         Test_Assert_EqualLong 0, CountAfter, _
             "Class_Terminate releases the shared TW session"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT APPLICATION STATE RESTORED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that every suppressed flag returned to its original value
         Test_Assert_EqualBoolean After.ScreenUpdating, Before.ScreenUpdating, _
             "ScreenUpdating restored after Class_Terminate"
@@ -8524,9 +8524,9 @@ Private Sub Test_Terminate_ReleasesTWSession()
         Test_Assert_EqualLong After.Cursor, Before.Cursor, _
             "Cursor restored after Class_Terminate"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any surviving instance and force a clean shared baseline
         On Error Resume Next
@@ -8542,9 +8542,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Terminate_ReleasesTWSession" ' style-ignore: ErrorCapture
@@ -8556,9 +8556,9 @@ End Sub
 Private Sub Test_TW_InstanceKey_NoStaleReuse()
 
 '
-'------------------------------------------------------------------------------
-'                     TEST TW INSTANCE KEY NO STALE REUSE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                      TEST TW INSTANCE KEY NO STALE REUSE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a new instance never inherits a destroyed instance's session
 '
@@ -8597,13 +8597,13 @@ Private Sub Test_TW_InstanceKey_NoStaleReuse()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_TW_InstanceKey_NoStaleReuse"
 
     Dim PerfManager     As cPerformanceManager  'Class under test
@@ -8611,9 +8611,9 @@ Private Sub Test_TW_InstanceKey_NoStaleReuse()
     Dim CountsOk        As Boolean              'TRUE while session accounting stays exact
     Dim HoldingManager  As cPerformanceManager  'Long-lived instance holding a session
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "TW instance key is not reused"
     'Enable case-level unexpected-error handling
@@ -8623,9 +8623,9 @@ Private Sub Test_TW_InstanceKey_NoStaleReuse()
     'Seed the accounting flag
         CountsOk = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CYCLE INSTANCES THROUGH THE SAME LIKELY ADDRESS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Create, register, and destroy repeatedly so heap addresses are reused
         For LoopIndex = 1 To 50
             Set PerfManager = New cPerformanceManager
@@ -8635,9 +8635,9 @@ Private Sub Test_TW_InstanceKey_NoStaleReuse()
             If PM_TW_ActiveCount() <> 0 Then CountsOk = False
         Next LoopIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT EXACT ACCOUNTING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that every cycle registered and deregistered exactly one session
         Test_Assert_True CountsOk, _
             "Session accounting stays exact across repeated instance reuse"
@@ -8646,9 +8646,9 @@ Private Sub Test_TW_InstanceKey_NoStaleReuse()
         Test_Assert_EqualLong 0, PM_TW_ActiveCount(), _
             "No TW session survives after all instances are released"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A SURVIVING INSTANCE IS NOT DISPLACED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Hold one session open, then cycle short-lived instances alongside it
         Set HoldingManager = New cPerformanceManager
         HoldingManager.TW_Turn_OFF
@@ -8667,9 +8667,9 @@ Private Sub Test_TW_InstanceKey_NoStaleReuse()
         Test_Assert_EqualBoolean True, HoldingManager.TW_IsActive, _
             "The held instance still owns its shared TW session"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release both instances and force a clean shared baseline
         On Error Resume Next
@@ -8689,9 +8689,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_TW_InstanceKey_NoStaleReuse" ' style-ignore: ErrorCapture
@@ -8703,9 +8703,9 @@ End Sub
 Private Sub Test_Stats_KnownVector()
 
 '
-'------------------------------------------------------------------------------
-'                           TEST STATS KNOWN VECTOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                            TEST STATS KNOWN VECTOR
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates every statistic against a hand-computed sample vector
 '
@@ -8746,13 +8746,13 @@ Private Sub Test_Stats_KnownVector()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_Stats_KnownVector"
 
     Dim PerfManager         As cPerformanceManager  'Class under test
@@ -8760,9 +8760,9 @@ Private Sub Test_Stats_KnownVector()
     Dim Shuffled(1 To 10)   As Double               'Same values in a scrambled order
     Dim SampleIndex         As Long                 'Loop index
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Statistics on a known vector"
     'Enable case-level unexpected-error handling
@@ -8787,9 +8787,9 @@ Private Sub Test_Stats_KnownVector()
         Shuffled(9) = 8#
         Shuffled(10) = 5#
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT COUNT AND EXTREMES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the element count and the observed extremes
         Test_Assert_EqualLong 10, PerfManager.Stats_Count(Samples), _
             "Stats_Count returns the element count"
@@ -8798,43 +8798,43 @@ Private Sub Test_Stats_KnownVector()
         Test_Assert_ApproxDouble 10#, PerfManager.Stats_Max(Samples), 0.000000001, _
             "Stats_Max returns the largest value"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CENTRAL TENDENCY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the mean and the even-count median
         Test_Assert_ApproxDouble 5.5, PerfManager.Stats_Mean(Samples), 0.000000001, _
             "Stats_Mean returns the arithmetic mean"
         Test_Assert_ApproxDouble 5.5, PerfManager.Stats_Median(Samples), 0.000000001, _
             "Stats_Median averages the two central values for an even count"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT SPREAD
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the sample standard deviation and the coefficient of variation
         Test_Assert_ApproxDouble 3.0276503541, PerfManager.Stats_StdDev(Samples), 0.000001, _
             "Stats_StdDev returns the sample standard deviation"
         Test_Assert_ApproxDouble 0.5504818826, PerfManager.Stats_CoefficientOfVariation(Samples), 0.000001, _
             "Stats_CoefficientOfVariation returns StdDev divided by mean"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT ORDER INDEPENDENCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that input order does not change any order-sensitive statistic
         Test_Assert_ApproxDouble 5.5, PerfManager.Stats_Median(Shuffled), 0.000000001, _
             "Stats_Median is independent of input order"
         Test_Assert_ApproxDouble PerfManager.Stats_Percentile(Shuffled, 95#), 10#, 0.000000001, _
             "Stats_Percentile is independent of input order"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE CALLER ARRAY IS NEVER REORDERED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the scrambled array still holds its original first element
         Test_Assert_ApproxDouble 7#, Shuffled(1), 0.000000001, _
             "Statistics routines do not reorder the caller's array"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -8849,9 +8849,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Stats_KnownVector" ' style-ignore: ErrorCapture
@@ -8865,9 +8865,9 @@ Private Function Test_Stats_RaisesFor( _
     ByRef Samples() As Double) _
     As Boolean
 '
-'------------------------------------------------------------------------------
-'                            TEST STATS RAISES FOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                             TEST STATS RAISES FOR
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE when Stats_IsContaminated raises for the supplied vector
 '
@@ -8882,18 +8882,18 @@ Private Function Test_Stats_RaisesFor( _
 ' RETURNS
 '   Boolean
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Dim Discarded   As Boolean  'Discarded return value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ROUTINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The callers supply negative samples: require the documented domain error (#76)
         On Error Resume Next
         Discarded = cPM.Stats_IsContaminated(Samples)
@@ -8906,9 +8906,9 @@ End Function
 Private Sub Test_Stats_BoundariesAndErrors()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                       TEST STATS BOUNDARIES AND ERRORS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates percentile bounds, single-sample behavior, and error paths
 '
@@ -8950,13 +8950,13 @@ Private Sub Test_Stats_BoundariesAndErrors()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_Stats_BoundariesAndErrors"
 
     Dim PerfManager         As cPerformanceManager  'Class under test
@@ -8966,9 +8966,9 @@ Private Sub Test_Stats_BoundariesAndErrors()
     Dim SampleIndex         As Long                 'Loop index
     Dim Raised              As Boolean              'TRUE when the expected error was raised
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Statistics boundaries and errors"
     'Enable case-level unexpected-error handling
@@ -8984,9 +8984,9 @@ Private Sub Test_Stats_BoundariesAndErrors()
     'Build a single-element vector
         Single1(1) = 42#
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT PERCENTILE BOUNDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the extreme ranks clamp to real observed values
         Test_Assert_ApproxDouble PerfManager.Stats_Percentile(Samples, 0#), 1#, 0.000000001, _
             "Stats_Percentile clamps rank 0 to the smallest value"
@@ -8995,9 +8995,9 @@ Private Sub Test_Stats_BoundariesAndErrors()
         Test_Assert_ApproxDouble PerfManager.Stats_Percentile(Samples, 50#), 5#, 0.000000001, _
             "Stats_Percentile uses nearest-rank at 50"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT SINGLE-SAMPLE BEHAVIOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that a single sample has no spread and reports itself everywhere
         Test_Assert_ApproxDouble 42#, PerfManager.Stats_Median(Single1), 0.000000001, _
             "Stats_Median returns the only value for a single sample"
@@ -9006,9 +9006,9 @@ Private Sub Test_Stats_BoundariesAndErrors()
         Test_Assert_EqualBoolean False, PerfManager.Stats_IsContaminated(Single1), _
             "A single sample is not reported as contaminated"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT EMPTY-VECTOR HANDLING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that Stats_Count tolerates an uninitialized array
         Test_Assert_EqualLong 0, PerfManager.Stats_Count(EmptySamples), _
             "Stats_Count returns 0 for an uninitialized array"
@@ -9027,9 +9027,9 @@ Private Sub Test_Stats_BoundariesAndErrors()
         Test_Assert_True Raised, _
             "Stats_Mean raises on an empty sample vector"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT INVALID PERCENTILE HANDLING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Expect a raise for an out-of-range percentile
         Raised = False
         On Error Resume Next
@@ -9044,9 +9044,9 @@ Private Sub Test_Stats_BoundariesAndErrors()
         Test_Assert_True Raised, _
             "Stats_Percentile raises for a percentile above 100"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CONTAMINATION DETECTION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the wide 1..10 vector is flagged as noisy
         Test_Assert_EqualBoolean True, PerfManager.Stats_IsContaminated(Samples), _
             "A high-variance vector is reported as contaminated"
@@ -9055,9 +9055,9 @@ Private Sub Test_Stats_BoundariesAndErrors()
         Test_Assert_ContainsString PerfManager.Stats_Text(Samples), "Samples", _
             "Stats_Text reports the sample count"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -9072,9 +9072,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Stats_BoundariesAndErrors" ' style-ignore: ErrorCapture
@@ -9086,9 +9086,9 @@ End Sub
 Private Sub Test_Measure_Harness()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                             TEST MEASURE HARNESS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates MeasureProcedure and MeasureOverhead_Samples
 '
@@ -9131,13 +9131,13 @@ Private Sub Test_Measure_Harness()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Measure_Harness"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -9148,9 +9148,9 @@ Private Sub Test_Measure_Harness()
     Dim AllPositive     As Boolean                'TRUE while every sample is positive
     Dim SampleIndex     As Long                   'Loop index
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "MeasureProcedure and overhead samples"
     'Enable case-level unexpected-error handling
@@ -9160,17 +9160,17 @@ Private Sub Test_Measure_Harness()
     'Seed the sample-sign flag
         AllPositive = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ESTABLISH A CALLER SESSION TO PROTECT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a session on the caller instance and take a measurement
         PerfManager.StartTimer 5, False, "Harness caller"
         PerfManager.Pause 0.02, 1
         CallerET = PerfManager.ElapsedSeconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' MEASURE A NAMED PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Run the workload through the harness
         Samples = PerfManager.MeasureProcedure("cPM_Test_Workload", 5, 2)
 
@@ -9187,9 +9187,9 @@ Private Sub Test_Measure_Harness()
         Test_Assert_True AllPositive, _
             "Every MeasureProcedure sample is strictly positive"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CALLER STATE IS UNDISTURBED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert that the caller's cached measurement survived the harness run
         Test_Assert_ApproxDouble PerfManager.ET, CallerET, 0.000000001, _
             "MeasureProcedure leaves the caller's cached ET untouched"
@@ -9198,9 +9198,9 @@ Private Sub Test_Measure_Harness()
         Test_Assert_EqualString "Harness caller", PerfManager.RunLabel, _
             "MeasureProcedure leaves the caller's run label untouched"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' MEASURE BACKEND OVERHEAD
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Collect a small overhead sample vector
         Overhead = PerfManager.MeasureOverhead_Samples(50, 5)
 
@@ -9216,9 +9216,9 @@ Private Sub Test_Measure_Harness()
         Test_Assert_True (PerfManager.Stats_Median(Overhead) >= PerfManager.Stats_Min(Overhead)), _
             "Overhead median is at least the observed minimum"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT BLANK PROCEDURE NAME IS REJECTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Expect a raise for a blank procedure name
         Raised = False
         On Error Resume Next
@@ -9233,9 +9233,9 @@ Private Sub Test_Measure_Harness()
         Test_Assert_True Raised, _
             "MeasureProcedure raises on a blank procedure name"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -9250,9 +9250,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Measure_Harness" ' style-ignore: ErrorCapture
@@ -9264,9 +9264,9 @@ End Sub
 Private Sub Test_FaultInject_QpcStartFailure_Strict()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                  TEST FAULT INJECT QPC START FAILURE STRICT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a failed QPC start read raises in strict mode and leaves the
 '   previous timing session completely untouched
@@ -9321,13 +9321,13 @@ Private Sub Test_FaultInject_QpcStartFailure_Strict()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_FaultInject_QpcStartFailure_Strict"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -9335,9 +9335,9 @@ Private Sub Test_FaultInject_QpcStartFailure_Strict()
     Dim MethodBefore    As Integer                'Backend bound by the good session
     Dim RaisedNumber    As Long                   'Error number raised by the rejected start
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Fault injection: QPC start failure, strict"
     'Enable case-level unexpected-error handling
@@ -9346,9 +9346,9 @@ Private Sub Test_FaultInject_QpcStartFailure_Strict()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ESTABLISH A GOOD SESSION TO PROTECT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start a normal QPC session and record its committed state
         PerfManager.StartTimer 5, False, "Protected run"
         T1Before = PerfManager.T1
@@ -9358,9 +9358,9 @@ Private Sub Test_FaultInject_QpcStartFailure_Strict()
         Test_Assert_EqualLong 5, CLng(MethodBefore), _
             "Baseline session is bound to method 5"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORCE THE NEXT QPC READ TO FAIL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Arm a single forced failure, then attempt a new session
         PerfManager.Test_ForceNextQPCReadFailure
 
@@ -9371,18 +9371,18 @@ Private Sub Test_FaultInject_QpcStartFailure_Strict()
         Err.Clear
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT STRICT MODE RAISED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the start was rejected, and rejected for the stated reason. "Some
     'error was raised" would pass for the wrong error, which is exactly what a
     'regression on this path would look like
         Test_Assert_EqualLong CLng(ERR_CPM_QPC_READ_FAILED), RaisedNumber, _
             "A failed QPC start read raises ERR_CPM_QPC_READ_FAILED in strict mode"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE PRIOR SESSION SURVIVED INTACT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert no part of the previous session was overwritten
         Test_Assert_EqualBoolean True, PerfManager.HasActiveSession, _
             "The previous session is still active"
@@ -9393,16 +9393,16 @@ Private Sub Test_FaultInject_QpcStartFailure_Strict()
         Test_Assert_EqualString "Protected run", PerfManager.RunLabel, _
             "The previous run label is unchanged"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE FAILURE IS REPORTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the status names the specific failure
         Test_Assert_EqualLong CLng(cPM_ReadQpcFailed), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus reports a QPC read failure"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE INJECTION FLAG WAS ONE-SHOT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the very next start succeeds, proving the flag self-cleared
         PerfManager.StartTimer 5
         Test_Assert_EqualLong 5, CLng(PerfManager.ActiveMethodID), _
@@ -9410,9 +9410,9 @@ Private Sub Test_FaultInject_QpcStartFailure_Strict()
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus resets to OK on the next successful start"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ALIGNED START, SAME CONTRACT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'AlignToNextTick routes the capture through QPC_TryGetNextTick rather than
     'QPC_TryReadTick. That is a different function with its own early exit, and
     'until now every forced-failure case used the unaligned default, so the
@@ -9457,9 +9457,9 @@ Private Sub Test_FaultInject_QpcStartFailure_Strict()
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(PerfManager.LastReadStatus), _
             "Aligned LastReadStatus resets to OK on the next success"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -9474,9 +9474,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_FaultInject_QpcStartFailure_Strict" ' style-ignore: ErrorCapture
@@ -9488,9 +9488,9 @@ End Sub
 Private Sub Test_FaultInject_QpcStartFailure_NonStrict()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                TEST FAULT INJECT QPC START FAILURE NON-STRICT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a failed QPC start read falls back to method 2 BEFORE any
 '   session state is committed
@@ -9541,21 +9541,21 @@ Private Sub Test_FaultInject_QpcStartFailure_NonStrict()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_FaultInject_QpcStartFailure_NonStrict"
 
     Dim PerfManager As cPerformanceManager    'Class under test
     Dim ElapsedS    As Double                 'Elapsed value from the fallback session
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Fault injection: QPC start failure, non-strict"
     'Enable case-level unexpected-error handling
@@ -9564,16 +9564,16 @@ Private Sub Test_FaultInject_QpcStartFailure_NonStrict()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORCE THE NEXT QPC READ TO FAIL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Arm a single forced failure, then request a QPC session
         PerfManager.Test_ForceNextQPCReadFailure
         PerfManager.StartTimer 5
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE FALLBACK WAS APPLIED BEFORE COMMIT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert method 2 was actually bound, not method 5 with a sentinel start
         Test_Assert_EqualLong 2, CLng(PerfManager.ActiveMethodID), _
             "Non-strict QPC start failure binds method 2"
@@ -9586,16 +9586,16 @@ Private Sub Test_FaultInject_QpcStartFailure_NonStrict()
         Test_Assert_EqualLong CLng(cPM_ReadFallbackToMethod2), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus reports the fallback to method 2"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NO SENTINEL START WAS COMMITTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A method-2 start is seconds since boot, so it must be strictly positive
         Test_Assert_True (PerfManager.T1 > 0#), _
             "The committed start timestamp is a real method-2 reading"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE MEASUREMENT IS SANE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Measure a short, known interval through the fallback session
         PerfManager.Pause 0.05, 1
         ElapsedS = PerfManager.ElapsedSeconds
@@ -9609,9 +9609,9 @@ Private Sub Test_FaultInject_QpcStartFailure_NonStrict()
         Test_Assert_True (ElapsedS >= 0.01), _
             "Elapsed time reflects the requested pause"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ALIGNED START, SAME CONTRACT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The aligned capture routes through QPC_TryGetNextTick. Its failure must
     'produce the same usable method-2 session, not a half-bound one
         PerfManager.Test_ForceNextQPCReadFailure
@@ -9642,9 +9642,9 @@ Private Sub Test_FaultInject_QpcStartFailure_NonStrict()
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(PerfManager.LastReadStatus), _
             "Aligned LastReadStatus resets to OK after the fallback"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -9659,9 +9659,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_FaultInject_QpcStartFailure_NonStrict" ' style-ignore: ErrorCapture
@@ -9673,9 +9673,9 @@ End Sub
 Private Sub Test_FaultInject_QpcElapsedFailure_NonStrict()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '               TEST FAULT INJECT QPC ELAPSED FAILURE NON-STRICT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a failed QPC end read reports failure without corrupting the
 '   cached measurement or the session
@@ -9716,13 +9716,13 @@ Private Sub Test_FaultInject_QpcElapsedFailure_NonStrict()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_FaultInject_QpcElapsedFailure_NonStrict"
 
     Dim PerfManager As cPerformanceManager    'Class under test
@@ -9730,9 +9730,9 @@ Private Sub Test_FaultInject_QpcElapsedFailure_NonStrict()
     Dim GoodT2      As Double                 'Last good end timestamp
     Dim FailedRead  As Double                 'Value returned by the failed read
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Fault injection: QPC elapsed failure, non-strict"
     'Enable case-level unexpected-error handling
@@ -9741,9 +9741,9 @@ Private Sub Test_FaultInject_QpcElapsedFailure_NonStrict()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ESTABLISH A GOOD MEASUREMENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Take a real measurement and retain it
         PerfManager.StartTimer 5
         PerfManager.Pause 0.05, 1
@@ -9754,16 +9754,16 @@ Private Sub Test_FaultInject_QpcElapsedFailure_NonStrict()
         Test_Assert_True (GoodET > 0#), _
             "The baseline measurement is positive"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORCE THE NEXT QPC READ TO FAIL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Arm a single forced failure, then attempt an elapsed read
         PerfManager.Test_ForceNextQPCReadFailure
         FailedRead = PerfManager.ElapsedSeconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE FAILURE IS REPORTED, NOT DISGUISED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the failed read returns zero rather than a fabricated value
         Test_Assert_ApproxDouble 0#, FailedRead, 0.000000001, _
             "A failed elapsed read returns 0 in non-strict mode"
@@ -9772,9 +9772,9 @@ Private Sub Test_FaultInject_QpcElapsedFailure_NonStrict()
         Test_Assert_EqualLong CLng(cPM_ReadQpcFailed), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus distinguishes failure from zero elapsed"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE CACHE AND SESSION SURVIVED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the last known good measurement was preserved
         Test_Assert_ApproxDouble PerfManager.ET, GoodET, 0.000000001, _
             "A failed read does not overwrite the cached ET"
@@ -9787,18 +9787,18 @@ Private Sub Test_FaultInject_QpcElapsedFailure_NonStrict()
         Test_Assert_EqualLong 5, CLng(PerfManager.ActiveMethodID), _
             "The backend binding survives a failed elapsed read"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT RECOVERY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the next read succeeds and clears the status
         Test_Assert_True (PerfManager.ElapsedSeconds > 0#), _
             "The next elapsed read succeeds normally"
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus resets to OK on a successful read"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -9813,9 +9813,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_FaultInject_QpcElapsedFailure_NonStrict" ' style-ignore: ErrorCapture
@@ -9827,9 +9827,9 @@ End Sub
 Private Sub Test_FaultInject_SystemTimeStartFailure()
 
 '
-'------------------------------------------------------------------------------
-'                 TEST FAULT INJECT SYSTEM TIME START FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                  TEST FAULT INJECT SYSTEM TIME START FAILURE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a failed method-4 start read follows the same contract as a
 '   failed QPC start read, in both strict and non-strict modes
@@ -9870,22 +9870,22 @@ Private Sub Test_FaultInject_SystemTimeStartFailure()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_FaultInject_SystemTimeStartFailure"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
     Dim T1Before        As Double                 'Start timestamp of the good session
     Dim Raised          As Boolean                'TRUE when the expected error was raised
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Fault injection: method-4 start failure"
     'Enable case-level unexpected-error handling
@@ -9894,9 +9894,9 @@ Private Sub Test_FaultInject_SystemTimeStartFailure()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' STRICT MODE - ASSERT RAISE AND SESSION PRESERVATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Establish a good method-4 session
         PerfManager.StartTimer 4
         T1Before = PerfManager.T1
@@ -9925,9 +9925,9 @@ Private Sub Test_FaultInject_SystemTimeStartFailure()
         Test_Assert_EqualLong CLng(cPM_ReadSystemTimeFailed), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus reports a timeGetSystemTime failure"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' NON-STRICT MODE - ASSERT FALLBACK TO METHOD 2
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Switch to non-strict and force another failure
         PerfManager.StrictMode = False
         PerfManager.Test_ForceNextSystemTimeReadFailure
@@ -9941,9 +9941,9 @@ Private Sub Test_FaultInject_SystemTimeStartFailure()
         Test_Assert_True (PerfManager.T1 > 0#), _
             "The committed start timestamp is a real method-2 reading"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -9958,9 +9958,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_FaultInject_SystemTimeStartFailure" ' style-ignore: ErrorCapture
@@ -9972,9 +9972,9 @@ End Sub
 Private Sub Test_FaultInject_SystemTimeElapsedFailure_NoRollover()
 
 '
-'------------------------------------------------------------------------------
-'          TEST FAULT INJECT SYSTEM TIME ELAPSED FAILURE NO ROLLOVER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'           TEST FAULT INJECT SYSTEM TIME ELAPSED FAILURE NO ROLLOVER
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a failed method-4 end read never enters rollover arithmetic
 '
@@ -10017,13 +10017,13 @@ Private Sub Test_FaultInject_SystemTimeElapsedFailure_NoRollover()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_FaultInject_SystemTimeElapsedFailure_NoRollover"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -10031,9 +10031,9 @@ Private Sub Test_FaultInject_SystemTimeElapsedFailure_NoRollover()
     Dim FailedRead      As Double                 'Value returned by the failed read
     Dim RolloverPeriod  As Double                 'The 32-bit rollover period in seconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Fault injection: method-4 elapsed failure, no rollover"
     'Enable case-level unexpected-error handling
@@ -10044,9 +10044,9 @@ Private Sub Test_FaultInject_SystemTimeElapsedFailure_NoRollover()
     'Resolve the value the defect used to produce
         RolloverPeriod = 4294967296# / 1000#
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ESTABLISH A GOOD MEASUREMENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Take a real method-4 measurement and retain it
         PerfManager.StartTimer 4
         PerfManager.Pause 0.05, 1
@@ -10056,16 +10056,16 @@ Private Sub Test_FaultInject_SystemTimeElapsedFailure_NoRollover()
         Test_Assert_InRangeDouble 0#, 60#, GoodET, _
             "The baseline method-4 measurement is a real interval"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORCE THE NEXT SYSTEM TIME READ TO FAIL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Arm a single forced failure, then attempt an elapsed read
         PerfManager.Test_ForceNextSystemTimeReadFailure
         FailedRead = PerfManager.ElapsedSeconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NO ROLLOVER CORRECTION WAS APPLIED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The defect produced approximately 4 294 967 seconds here
         Test_Assert_True (FailedRead < 1000#), _
             "A failed read is never inflated by rollover correction"
@@ -10078,9 +10078,9 @@ Private Sub Test_FaultInject_SystemTimeElapsedFailure_NoRollover()
         Test_Assert_ApproxDouble 0#, FailedRead, 0.000000001, _
             "A failed method-4 elapsed read returns 0 in non-strict mode"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE FAILURE IS REPORTED AND THE CACHE SURVIVED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the caller can tell this apart from a genuine zero measurement
         Test_Assert_EqualLong CLng(cPM_ReadSystemTimeFailed), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus reports a timeGetSystemTime failure"
@@ -10089,18 +10089,18 @@ Private Sub Test_FaultInject_SystemTimeElapsedFailure_NoRollover()
         Test_Assert_ApproxDouble PerfManager.ET, GoodET, 0.000000001, _
             "A failed read does not overwrite the cached ET"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT RECOVERY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the next read succeeds and stays within a sane range
         Test_Assert_InRangeDouble 0#, 60#, PerfManager.ElapsedSeconds, _
             "The next method-4 read succeeds and is sane"
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus resets to OK on a successful read"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -10115,9 +10115,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_FaultInject_SystemTimeElapsedFailure_NoRollover" ' style-ignore: ErrorCapture
@@ -10129,9 +10129,9 @@ End Sub
 Private Sub Test_FaultInject_CheckpointFailure()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                     TEST FAULT INJECT CHECKPOINT FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a failed read during Checkpoint leaves the checkpoint count
 '   and the last-checkpoint marker completely unchanged
@@ -10172,13 +10172,13 @@ Private Sub Test_FaultInject_CheckpointFailure()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-10-21
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-10-21
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_FaultInject_CheckpointFailure"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -10186,9 +10186,9 @@ Private Sub Test_FaultInject_CheckpointFailure()
     Dim CountBefore     As Long                   'Checkpoint count before the failure
     Dim DeltaAfter      As Double                 'Delta of the checkpoint after the failure
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Fault injection: checkpoint read failure"
     'Enable case-level unexpected-error handling
@@ -10197,9 +10197,9 @@ Private Sub Test_FaultInject_CheckpointFailure()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE TWO GOOD CHECKPOINTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Establish a session with two successful checkpoints
         PerfManager.StartTimer 5, False, "Fault run"
         PerfManager.Pause 0.03, 1
@@ -10213,17 +10213,17 @@ Private Sub Test_FaultInject_CheckpointFailure()
         Test_Assert_EqualLong 2, CountBefore, _
             "Two checkpoints were captured successfully"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORCE THE NEXT READ TO FAIL DURING CHECKPOINT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Allow time to pass, then arm a single forced failure
         PerfManager.Pause 0.03, 1
         PerfManager.Test_ForceNextQPCReadFailure
         PerfManager.Checkpoint "Phase 3 - should not be recorded"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE FAILED CHECKPOINT WAS ABANDONED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert no row was appended
         Test_Assert_EqualLong PerfManager.CheckpointCount, CountBefore, _
             "A failed read appends no checkpoint row"
@@ -10237,9 +10237,9 @@ Private Sub Test_FaultInject_CheckpointFailure()
         Test_Assert_EqualLong UBound(Arr, 1), CountBefore + 1, _
             "The exported report still holds only the successful rows"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE MARKER WAS NOT ADVANCED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Capture a successful checkpoint after the failure
         PerfManager.Checkpoint "Phase 4"
 
@@ -10255,18 +10255,18 @@ Private Sub Test_FaultInject_CheckpointFailure()
         Test_Assert_True (DeltaAfter >= 0.02), _
             "The delta still measures from the last successful checkpoint"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT SESSION INTEGRITY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the session and its label survived the failed capture
         Test_Assert_EqualBoolean True, PerfManager.HasActiveSession, _
             "The session survives a failed checkpoint read"
         Test_Assert_EqualString "Fault run", PerfManager.RunLabel, _
             "The run label survives a failed checkpoint read"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -10281,9 +10281,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_FaultInject_CheckpointFailure" ' style-ignore: ErrorCapture
@@ -10295,9 +10295,9 @@ End Sub
 Private Sub Test_TW_Calculation_BaselineValidity()
 
 '
-'------------------------------------------------------------------------------
-'                    TEST TW CALCULATION BASELINE VALIDITY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                     TEST TW CALCULATION BASELINE VALIDITY
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a normal workbook host captures a real Calculation baseline
 '   and applies suppression to it
@@ -10337,13 +10337,13 @@ Private Sub Test_TW_Calculation_BaselineValidity()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_TW_Calculation_BaselineValidity"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -10351,9 +10351,9 @@ Private Sub Test_TW_Calculation_BaselineValidity()
     Dim CalcDuring      As XlCalculation          'Calculation while suppressed
     Dim CalcAfter       As XlCalculation          'Calculation after restore
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "TW Calculation baseline validity"
     'Enable case-level unexpected-error handling
@@ -10363,9 +10363,9 @@ Private Sub Test_TW_Calculation_BaselineValidity()
     'Record the real Calculation baseline
         CalcBefore = Application.Calculation
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' SUPPRESS AND RESTORE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Begin a strict scope that includes Calculation suppression
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = True
@@ -10377,9 +10377,9 @@ Private Sub Test_TW_Calculation_BaselineValidity()
         PerfManager.TW_Turn_ON
         CalcAfter = Application.Calculation
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE ORDINARY PATH IS UNAFFECTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert suppression was actually applied
         Test_Assert_EqualLong CLng(xlCalculationManual), CLng(CalcDuring), _
             "Calculation is suppressed to manual while the scope is active"
@@ -10392,9 +10392,9 @@ Private Sub Test_TW_Calculation_BaselineValidity()
         Test_Assert_EqualBoolean False, PerfManager.TW_CalculationExempted, _
             "Calculation is not exempted when a workbook is open"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release the instance and force a clean shared baseline
         On Error Resume Next
@@ -10410,9 +10410,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_TW_Calculation_BaselineValidity" ' style-ignore: ErrorCapture
@@ -10424,9 +10424,9 @@ End Sub
 Private Sub Test_TW_Calculation_ExemptedRequest()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                     TEST TW CALCULATION EXEMPTED REQUEST
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that exempting Calculation leaves the host setting untouched and
 '   reports no exemption condition
@@ -10468,22 +10468,22 @@ Private Sub Test_TW_Calculation_ExemptedRequest()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_TW_Calculation_ExemptedRequest"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
     Dim CalcBefore      As XlCalculation          'Calculation before suppression
     Dim CalcDuring      As XlCalculation          'Calculation while suppressed
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "TW Calculation exempted by request"
     'Enable case-level unexpected-error handling
@@ -10493,9 +10493,9 @@ Private Sub Test_TW_Calculation_ExemptedRequest()
     'Record the real Calculation baseline
         CalcBefore = Application.Calculation
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' SUPPRESS EVERYTHING EXCEPT CALCULATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Begin a scope that deliberately exempts Calculation
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = True
@@ -10503,16 +10503,16 @@ Private Sub Test_TW_Calculation_ExemptedRequest()
 
         CalcDuring = Application.Calculation
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE HOST SETTING IS UNTOUCHED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert an exempted flag is left exactly as it was
         Test_Assert_EqualLong CLng(CalcBefore), CLng(CalcDuring), _
             "An exempted Calculation flag is left untouched"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A DELIBERATE EXEMPTION IS NOT A FAILURE SIGNAL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the health signal stays clear when control was never wanted
         Test_Assert_EqualBoolean False, PerfManager.TW_CalculationExempted, _
             "Choosing to exempt Calculation is not reported as unhonoured"
@@ -10521,17 +10521,17 @@ Private Sub Test_TW_Calculation_ExemptedRequest()
         Test_Assert_EqualBoolean False, Application.ScreenUpdating, _
             "Non-exempted flags are still suppressed"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT CLEAN RESTORE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'End the scope and confirm Calculation is still the original value
         PerfManager.TW_Turn_ON
         Test_Assert_EqualLong CLng(CalcBefore), CLng(Application.Calculation), _
             "Calculation is unchanged after an exempted scope ends"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release the instance and force a clean shared baseline
         On Error Resume Next
@@ -10547,9 +10547,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_TW_Calculation_ExemptedRequest" ' style-ignore: ErrorCapture
@@ -10561,9 +10561,9 @@ End Sub
 Private Sub Test_TW_Calculation_OverlappingScopes()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                    TEST TW CALCULATION OVERLAPPING SCOPES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that Calculation follows the aggregate mask across overlapping
 '   instances and is restored exactly once
@@ -10606,13 +10606,13 @@ Private Sub Test_TW_Calculation_OverlappingScopes()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-10-21
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-10-21
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_TW_Calculation_OverlappingScopes"
 
     Dim PerfManagerA    As cPerformanceManager    'Instance exempting Calculation
@@ -10623,9 +10623,9 @@ Private Sub Test_TW_Calculation_OverlappingScopes()
     Dim CalcAfterBEnds  As XlCalculation          'Calculation after B releases
     Dim CalcFinal       As XlCalculation          'Calculation after both release
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "TW Calculation across overlapping scopes"
     'Enable case-level unexpected-error handling
@@ -10635,9 +10635,9 @@ Private Sub Test_TW_Calculation_OverlappingScopes()
     'Record the real Calculation baseline
         CalcBefore = Application.Calculation
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' A EXEMPTS CALCULATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A wants everything suppressed except Calculation
         Set PerfManagerA = New cPerformanceManager
         PerfManagerA.TW_Turn_OFF Except:=TW_Enum.Calculation
@@ -10647,9 +10647,9 @@ Private Sub Test_TW_Calculation_OverlappingScopes()
         Test_Assert_EqualLong CLng(CalcBefore), CLng(CalcAfterA), _
             "Calculation is untouched while only the exempting instance is active"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' B JOINS AND REQUESTS CALCULATION SUPPRESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'B wants everything suppressed, including Calculation
         Set PerfManagerB = New cPerformanceManager
         PerfManagerB.TW_Turn_OFF
@@ -10659,9 +10659,9 @@ Private Sub Test_TW_Calculation_OverlappingScopes()
         Test_Assert_EqualLong CLng(xlCalculationManual), CLng(CalcAfterB), _
             "Calculation is suppressed once any active instance requests it"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' B RELEASES, A REMAINS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Removing B should restore Calculation while leaving A's scope intact
         PerfManagerB.TW_Turn_ON
         CalcAfterBEnds = Application.Calculation
@@ -10674,9 +10674,9 @@ Private Sub Test_TW_Calculation_OverlappingScopes()
         Test_Assert_EqualLong 1, PM_TW_ActiveCount(), _
             "The exempting instance still holds the shared scope"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' A RELEASES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The final release restores everything exactly once
         PerfManagerA.TW_Turn_ON
         CalcFinal = Application.Calculation
@@ -10687,9 +10687,9 @@ Private Sub Test_TW_Calculation_OverlappingScopes()
         Test_Assert_EqualLong 0, PM_TW_ActiveCount(), _
             "No shared session remains"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release both instances and force a clean shared baseline
         On Error Resume Next
@@ -10709,9 +10709,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_TW_Calculation_OverlappingScopes" ' style-ignore: ErrorCapture
@@ -10723,9 +10723,9 @@ End Sub
 Private Sub Test_TW_Calculation_NoSyntheticBaseline()
 
 '
-'------------------------------------------------------------------------------
-'                  TEST TW CALCULATION NO SYNTHETIC BASELINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                   TEST TW CALCULATION NO SYNTHETIC BASELINE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a scope which never captured a real Calculation baseline can
 '   never write one, and that repeated scopes do not corrupt the host setting
@@ -10774,13 +10774,13 @@ Private Sub Test_TW_Calculation_NoSyntheticBaseline()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_TW_Calculation_NoSyntheticBaseline"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -10788,9 +10788,9 @@ Private Sub Test_TW_Calculation_NoSyntheticBaseline()
     Dim LoopIndex       As Long                   'Loop index
     Dim Survived        As Boolean                'TRUE while the setting is preserved
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "TW Calculation never writes a synthetic baseline"
     'Enable case-level unexpected-error handling
@@ -10802,16 +10802,16 @@ Private Sub Test_TW_Calculation_NoSyntheticBaseline()
     'Seed the survival flag
         Survived = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ESTABLISH A NON-AUTOMATIC BASELINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Semi-automatic is distinguishable from both Manual and Automatic, so a
     'synthetic Automatic baseline would be immediately visible
         Application.Calculation = xlSemiautomatic
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN REPEATED SUPPRESSION SCOPES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Each scope must capture, suppress, and restore the real baseline
         For LoopIndex = 1 To 5
             Set PerfManager = New cPerformanceManager
@@ -10827,9 +10827,9 @@ Private Sub Test_TW_Calculation_NoSyntheticBaseline()
             If Application.Calculation <> xlSemiautomatic Then Survived = False
         Next LoopIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE REAL BASELINE SURVIVED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert no scope substituted a synthetic Automatic baseline
         Test_Assert_True Survived, _
             "A non-Automatic baseline survives repeated suppression scopes"
@@ -10838,9 +10838,9 @@ Private Sub Test_TW_Calculation_NoSyntheticBaseline()
         Test_Assert_EqualLong CLng(xlSemiautomatic), CLng(Application.Calculation), _
             "The captured baseline is restored, not a synthetic Automatic"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NO EXEMPTION WAS REPORTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert a healthy host never reports an exemption
         Set PerfManager = New cPerformanceManager
         PerfManager.TW_Turn_OFF
@@ -10848,9 +10848,9 @@ Private Sub Test_TW_Calculation_NoSyntheticBaseline()
             "No exemption is reported while a workbook is open"
         PerfManager.TW_Turn_ON
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release the instance and force a clean shared baseline
         On Error Resume Next
@@ -10868,9 +10868,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_TW_Calculation_NoSyntheticBaseline" ' style-ignore: ErrorCapture
@@ -10882,9 +10882,9 @@ End Sub
 Private Sub Test_TW_Calculation_StickyExemption()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                     TEST TW CALCULATION STICKY EXEMPTION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that once a scope records a Calculation exemption, no later begin,
 '   update, end or final teardown in that scope writes or restores Calculation,
@@ -10940,13 +10940,13 @@ Private Sub Test_TW_Calculation_StickyExemption()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-10-07
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-10-07
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_TW_Calculation_StickyExemption"
 
     Dim PerfManagerA    As cPerformanceManager    'Scope owner with a real baseline
@@ -10954,9 +10954,9 @@ Private Sub Test_TW_Calculation_StickyExemption()
     Dim PerfManagerC    As cPerformanceManager    'Fresh scope after teardown
     Dim CalcOriginal    As XlCalculation          'The caller's original setting
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "TW Calculation exemption is sticky across the workbook lifecycle"
     'Enable case-level unexpected-error handling
@@ -10969,9 +10969,9 @@ Private Sub Test_TW_Calculation_StickyExemption()
     'host value that a stale write or restore would overwrite
         Application.Calculation = xlCalculationAutomatic
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BEGIN A SCOPE WITH A REAL BASELINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A captures Automatic and forces Manual while a workbook is open
         Set PerfManagerA = New cPerformanceManager
         PerfManagerA.StrictMode = False
@@ -10982,9 +10982,9 @@ Private Sub Test_TW_Calculation_StickyExemption()
         Test_Assert_EqualBoolean False, PerfManagerA.TW_CalculationExempted, _
             "No exemption before the workbook disappears"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RECORD THE EXEMPTION ON A WORKBOOK-LESS HOST
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'B joins while no workbook is available; the apply path records the exemption
         PM_TW_Test_SimulateNoWorkbook True
         Set PerfManagerB = New cPerformanceManager
@@ -10996,9 +10996,9 @@ Private Sub Test_TW_Calculation_StickyExemption()
         Test_Assert_EqualLong CLng(xlCalculationManual), CLng(Application.Calculation), _
             "Recording the exemption does not touch Calculation"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' A WORKBOOK BECOMES AVAILABLE AGAIN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the probe to the live workbook count and change the host value
         PM_TW_Test_SimulateNoWorkbook False
         Application.Calculation = xlSemiautomatic
@@ -11015,9 +11015,9 @@ Private Sub Test_TW_Calculation_StickyExemption()
         Test_Assert_EqualBoolean True, PerfManagerA.TW_CalculationExempted, _
             "The exemption persists for the rest of the scope"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FINAL TEARDOWN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Final teardown must not restore the stale Automatic baseline
         PerfManagerA.TW_Turn_ON
         Test_Assert_EqualLong CLng(xlSemiautomatic), CLng(Application.Calculation), _
@@ -11027,9 +11027,9 @@ Private Sub Test_TW_Calculation_StickyExemption()
         Test_Assert_EqualBoolean False, PM_TW_CalculationExempted(), _
             "Final teardown clears the exemption"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' A FRESH SCOPE IS HEALTHY AGAIN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Teardown cleared the exemption and baseline, so a new scope captures and
     'restores the current host value normally
         Set PerfManagerC = New cPerformanceManager
@@ -11043,9 +11043,9 @@ Private Sub Test_TW_Calculation_StickyExemption()
         Test_Assert_EqualBoolean False, PM_TW_CalculationExempted(), _
             "A fresh scope on a live host reports no exemption"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Disarm the seam, release the instances and force a clean shared baseline
         On Error Resume Next
@@ -11072,9 +11072,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_TW_Calculation_StickyExemption" ' style-ignore: ErrorCapture
@@ -11086,9 +11086,9 @@ End Sub
 Private Sub Test_TW_UpdateFailure_RollbackPreservesOriginalError()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '           TEST TW UPDATE FAILURE ROLLBACK PRESERVES ORIGINAL ERROR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Proves that an update apply failure rolls registration and Application state
 '   back while re-raising the exact original failure
@@ -11135,13 +11135,13 @@ Private Sub Test_TW_UpdateFailure_RollbackPreservesOriginalError()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-08
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-08
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME    As String = "M_cPM_Test.Test_TW_UpdateFailure_RollbackPreservesOriginalError"
 
     Const ForcedNumber      As Long = vbObjectError + 2991
@@ -11156,9 +11156,9 @@ Private Sub Test_TW_UpdateFailure_RollbackPreservesOriginalError()
     Dim SeenSource         As String
     Dim SeenDescription    As String
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Case_Begin "TW update rollback preserves original error"
         On Error GoTo CleanFail
 
@@ -11171,18 +11171,18 @@ Private Sub Test_TW_UpdateFailure_RollbackPreservesOriginalError()
         ExceptAll = ExceptAllButScreen Or TW_Enum.ScreenUpdating
         InstanceKey = PM_TW_NewInstanceKey()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ESTABLISH THE PREVIOUS EFFECTIVE STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PM_TW_BeginSession InstanceKey, ExceptAllButScreen, False
         Test_Assert_EqualBoolean False, Application.ScreenUpdating, _
             "Initial session suppresses ScreenUpdating"
         Test_Assert_EqualLong 1, PM_TW_ActiveCount(), _
             "Initial registration is active"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORCE AN UPDATE FAILURE AFTER SCREENUPDATING HAS CHANGED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PM_TW_Test_FailNextApply ForcedNumber, ForcedSource, ForcedDescription
 
         On Error Resume Next
@@ -11193,9 +11193,9 @@ Private Sub Test_TW_UpdateFailure_RollbackPreservesOriginalError()
         Err.Clear
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT ORIGINAL ERROR AND ROLLBACK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Test_Assert_EqualLong ForcedNumber, SeenNumber, _
             "Update re-raises the original apply error number"
         Test_Assert_EqualString ForcedSource, SeenSource, _
@@ -11209,18 +11209,18 @@ Private Sub Test_TW_UpdateFailure_RollbackPreservesOriginalError()
         Test_Assert_EqualBoolean False, Application.ScreenUpdating, _
             "Rollback reapplies the previous ScreenUpdating state"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PROVE NORMAL TEARDOWN STILL WORKS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PM_TW_EndSession InstanceKey
         Test_Assert_EqualLong 0, PM_TW_ActiveCount(), _
             "Successful teardown clears the registration"
         Test_Assert_EqualBoolean True, Application.ScreenUpdating, _
             "Successful teardown restores the captured baseline"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
         On Error Resume Next
         PM_TW_Test_FailNextApply 0
@@ -11231,9 +11231,9 @@ CleanExit:
         Case_Finalize
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
         RecordUnexpectedError "Test_TW_UpdateFailure_RollbackPreservesOriginalError" ' style-ignore: ErrorCapture
         Resume CleanExit
@@ -11243,9 +11243,9 @@ End Sub
 Private Sub Test_TW_EndRestoreFailure_IsRecoverable()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                  TEST TW END RESTORE FAILURE IS RECOVERABLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Proves that a failed final baseline restore reinstates session bookkeeping
 '   and that a later ordinary end can complete cleanly
@@ -11292,13 +11292,13 @@ Private Sub Test_TW_EndRestoreFailure_IsRecoverable()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-08
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-08
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME    As String = "M_cPM_Test.Test_TW_EndRestoreFailure_IsRecoverable"
 
     Const ForcedNumber      As Long = vbObjectError + 2992
@@ -11312,9 +11312,9 @@ Private Sub Test_TW_EndRestoreFailure_IsRecoverable()
     Dim SeenSource         As String
     Dim SeenDescription    As String
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Case_Begin "TW end restore failure leaves recoverable bookkeeping"
         On Error GoTo CleanFail
 
@@ -11326,21 +11326,21 @@ Private Sub Test_TW_EndRestoreFailure_IsRecoverable()
             TW_Enum.Calculation Or TW_Enum.Cursor
         InstanceKey = PM_TW_NewInstanceKey()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ESTABLISH AN ACTIVE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PM_TW_BeginSession InstanceKey, ExceptAllButScreen, False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORCE A FINAL RESTORE FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PM_TW_Test_FailNextApply ForcedNumber, ForcedSource, ForcedDescription
 
         On Error Resume Next
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PROVE A RETRIED END COMPLETES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PM_TW_EndSession InstanceKey
         SeenNumber = Err.Number
         SeenSource = Err.Source
@@ -11348,9 +11348,9 @@ Private Sub Test_TW_EndRestoreFailure_IsRecoverable()
         Err.Clear
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT ORIGINAL ERROR AND RECOVERED BOOKKEEPING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Test_Assert_EqualLong ForcedNumber, SeenNumber, _
             "End re-raises the original restore error number"
         Test_Assert_EqualString ForcedSource, SeenSource, _
@@ -11371,9 +11371,9 @@ Private Sub Test_TW_EndRestoreFailure_IsRecoverable()
         Test_Assert_EqualBoolean True, Application.ScreenUpdating, _
             "Retrying EndSession restores the baseline"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
         On Error Resume Next
         PM_TW_Test_FailNextApply 0
@@ -11384,9 +11384,9 @@ CleanExit:
         Case_Finalize
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
         RecordUnexpectedError "Test_TW_EndRestoreFailure_IsRecoverable" ' style-ignore: ErrorCapture
         Resume CleanExit
@@ -11396,9 +11396,9 @@ End Sub
 Private Sub Test_TW_EndAllSessions_EmergencyRecovery()
 
 '
-'------------------------------------------------------------------------------
-'                  TEST TW ENDALLSESSIONS EMERGENCY RECOVERY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                   TEST TW ENDALLSESSIONS EMERGENCY RECOVERY
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Proves that PM_TW_EndAllSessions can recover the shared manager after a
 '   normal final teardown fails and rolls its registration back
@@ -11447,13 +11447,13 @@ Private Sub Test_TW_EndAllSessions_EmergencyRecovery()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-08
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-08
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME    As String = "M_cPM_Test.Test_TW_EndAllSessions_EmergencyRecovery"
 
     Const ForcedNumber As Long = vbObjectError + 2993
@@ -11463,9 +11463,9 @@ Private Sub Test_TW_EndAllSessions_EmergencyRecovery()
     Dim ExceptAllButScreen As Long
     Dim SeenNumber         As Long
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Case_Begin "TW EndAllSessions emergency recovery"
         On Error GoTo CleanFail
 
@@ -11477,14 +11477,14 @@ Private Sub Test_TW_EndAllSessions_EmergencyRecovery()
             TW_Enum.Calculation Or TW_Enum.Cursor
         InstanceKey = PM_TW_NewInstanceKey()
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ESTABLISH AN ACTIVE SESSION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PM_TW_BeginSession InstanceKey, ExceptAllButScreen, False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORCE A FAILED NORMAL TEARDOWN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PM_TW_Test_FailNextApply ForcedNumber, _
             "M_cPM_TimeWasters.Test.Recovery", _
             "Forced teardown failure before emergency recovery"
@@ -11495,17 +11495,17 @@ Private Sub Test_TW_EndAllSessions_EmergencyRecovery()
         Err.Clear
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE RECOVERABLE FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Test_Assert_EqualLong ForcedNumber, SeenNumber, _
             "The setup failure occurred before emergency recovery"
         Test_Assert_EqualLong 1, PM_TW_ActiveCount(), _
             "Failed normal teardown leaves a recoverable session"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RECOVER WITH ENDALLSESSIONS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PM_TW_EndAllSessions
 
         Test_Assert_EqualLong 0, PM_TW_ActiveCount(), _
@@ -11517,9 +11517,9 @@ Private Sub Test_TW_EndAllSessions_EmergencyRecovery()
         Test_Assert_EqualBoolean False, PM_TW_CalculationExempted(), _
             "EndAllSessions clears Calculation exemption bookkeeping"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
         On Error Resume Next
         PM_TW_Test_FailNextApply 0
@@ -11530,9 +11530,9 @@ CleanExit:
         Case_Finalize
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
         RecordUnexpectedError "Test_TW_EndAllSessions_EmergencyRecovery" ' style-ignore: ErrorCapture
         Resume CleanExit
@@ -11542,9 +11542,9 @@ End Sub
 Private Sub Test_TW_Calculation_ZeroWorkbookLifecycleMatrix()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '              TEST TW CALCULATION ZERO-WORKBOOK LIFECYCLE MATRIX
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Repeats the deterministic zero-workbook begin -> workbook appears ->
 '   workbook disappears before final teardown lifecycle twice
@@ -11587,13 +11587,13 @@ Private Sub Test_TW_Calculation_ZeroWorkbookLifecycleMatrix()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-08
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-08
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME        As String = "M_cPM_Test.Test_TW_Calculation_ZeroWorkbookLifecycleMatrix"
 
     Dim InstanceKey        As String
@@ -11601,9 +11601,9 @@ Private Sub Test_TW_Calculation_ZeroWorkbookLifecycleMatrix()
     Dim ExceptNonCalc      As Long
     Dim Iteration          As Long
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Case_Begin "TW Calculation zero-workbook lifecycle matrix"
         On Error GoTo CleanFail
 
@@ -11612,9 +11612,9 @@ Private Sub Test_TW_Calculation_ZeroWorkbookLifecycleMatrix()
         ExceptNonCalc = TW_Enum.ScreenUpdating Or TW_Enum.EnableEvents Or _
             TW_Enum.DisplayAlerts Or TW_Enum.Cursor
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' REPEAT THE ZERO-WORKBOOK LIFECYCLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         For Iteration = 1 To 2
             Application.Calculation = xlSemiautomatic
 
@@ -11659,9 +11659,9 @@ Private Sub Test_TW_Calculation_ZeroWorkbookLifecycleMatrix()
             PM_TW_Test_SimulateNoWorkbook False
         Next Iteration
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
         On Error Resume Next
         PM_TW_Test_SimulateNoWorkbook False
@@ -11672,9 +11672,9 @@ CleanExit:
         Case_Finalize
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
         RecordUnexpectedError "Test_TW_Calculation_ZeroWorkbookLifecycleMatrix" ' style-ignore: ErrorCapture
         Resume CleanExit
@@ -11684,9 +11684,9 @@ End Sub
 Private Sub Test_FaultInject_SystemTimeFormatInvalid()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                 TEST FAULT INJECT SYSTEM TIME FORMAT INVALID
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a wrong-format timeGetSystemTime result is reported as a
 '   distinct condition from an outright read failure
@@ -11734,13 +11734,13 @@ Private Sub Test_FaultInject_SystemTimeFormatInvalid()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_FaultInject_SystemTimeFormatInvalid"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -11749,9 +11749,9 @@ Private Sub Test_FaultInject_SystemTimeFormatInvalid()
     Dim RolloverPeriod  As Double                 'The 32-bit rollover period in seconds
     Dim Raised          As Boolean                'TRUE when the expected error was raised
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Fault injection: method-4 wrong format"
     'Enable case-level unexpected-error handling
@@ -11762,9 +11762,9 @@ Private Sub Test_FaultInject_SystemTimeFormatInvalid()
     'Resolve the value an unguarded rollover correction would produce
         RolloverPeriod = 4294967296# / 1000#
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ESTABLISH A GOOD MEASUREMENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Take a real method-4 measurement and retain it
         PerfManager.StartTimer 4
         PerfManager.Pause 0.05, 1
@@ -11774,16 +11774,16 @@ Private Sub Test_FaultInject_SystemTimeFormatInvalid()
         Test_Assert_InRangeDouble 0#, 60#, GoodET, _
             "The baseline method-4 measurement is a real interval"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORCE A WRONG-FORMAT RESULT ON THE NEXT READ
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Arm a single forced wrong-format result, then attempt an elapsed read
         PerfManager.Test_ForceNextSystemTimeFormatInvalid
         FailedRead = PerfManager.ElapsedSeconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE SPECIFIC CONDITION IS REPORTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the status names the format problem, not a generic read failure
         Test_Assert_EqualLong CLng(cPM_ReadSystemTimeFormatInvalid), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus distinguishes a wrong format from a read failure"
@@ -11792,23 +11792,23 @@ Private Sub Test_FaultInject_SystemTimeFormatInvalid()
         Test_Assert_ApproxDouble 0#, FailedRead, 0.000000001, _
             "A wrong-format read returns 0 in non-strict mode"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT NO ROLLOVER CORRECTION WAS APPLIED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A wrong-format result must never reach the rollover arithmetic
         Test_Assert_True (Abs(FailedRead - RolloverPeriod) > 1000#), _
             "A wrong-format read is never inflated by rollover correction"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE CACHE SURVIVED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the last known good measurement was preserved
         Test_Assert_ApproxDouble GoodET, PerfManager.ET, 0.000000001, _
             "A wrong-format read does not overwrite the cached ET"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT STRICT MODE RAISES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Switch to strict policy and force the condition again
         PerfManager.StrictMode = True
         PerfManager.Test_ForceNextSystemTimeFormatInvalid
@@ -11826,9 +11826,9 @@ Private Sub Test_FaultInject_SystemTimeFormatInvalid()
         Test_Assert_True Raised, _
             "A wrong-format read raises in strict mode"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE INJECTION FLAG WAS ONE-SHOT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the next read succeeds, proving the flag self-cleared
         PerfManager.StrictMode = False
         Test_Assert_InRangeDouble 0#, 60#, PerfManager.ElapsedSeconds, _
@@ -11836,9 +11836,9 @@ Private Sub Test_FaultInject_SystemTimeFormatInvalid()
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus resets to OK on a successful read"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -11853,9 +11853,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_FaultInject_SystemTimeFormatInvalid" ' style-ignore: ErrorCapture
@@ -11867,9 +11867,9 @@ End Sub
 Private Sub Test_Stats_CV_UndefinedForNonPositiveMean()
 
 '
-'------------------------------------------------------------------------------
-'                TEST STATS CV UNDEFINED FOR NON-POSITIVE MEAN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                 TEST STATS CV UNDEFINED FOR NON-POSITIVE MEAN
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that the coefficient of variation is returned when defined and
 '   raises when it is not
@@ -11911,13 +11911,13 @@ Private Sub Test_Stats_CV_UndefinedForNonPositiveMean()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Stats_CV_UndefinedForNonPositiveMean"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
@@ -11928,9 +11928,9 @@ Private Sub Test_Stats_CV_UndefinedForNonPositiveMean()
     Dim Raised              As Boolean                'TRUE when the expected error was raised
     Dim Dummy               As Double                 'Discarded return value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Statistics: CV undefined for a non-positive mean"
     'Enable case-level unexpected-error handling
@@ -11950,16 +11950,16 @@ Private Sub Test_Stats_CV_UndefinedForNonPositiveMean()
         Negative(2) = -2#
         Negative(3) = -3#
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A DEFINED VALUE IS RETURNED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert the known vector still returns its hand-computed value
         Test_Assert_ApproxDouble 0.5504818826, PerfManager.Stats_CoefficientOfVariation(Samples), 0.000001, _
             "CV returns the expected value for a positive mean"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT AN ALL-ZERO VECTOR RAISES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Expect a raise rather than a misleading zero
         Raised = False
         On Error Resume Next
@@ -11974,9 +11974,9 @@ Private Sub Test_Stats_CV_UndefinedForNonPositiveMean()
         Test_Assert_True Raised, _
             "CV raises for an all-zero vector rather than returning 0"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A NEGATIVE MEAN RAISES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Expect a raise for a mean that cannot arise from valid timing data
         Raised = False
         On Error Resume Next
@@ -11993,18 +11993,18 @@ Private Sub Test_Stats_CV_UndefinedForNonPositiveMean()
         Test_Assert_True Raised, _
             "A negative vector raises before reaching the CV arithmetic"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE OTHER STATISTICS ARE UNAFFECTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'An all-zero vector still has a well-defined mean and spread
         Test_Assert_ApproxDouble 0#, PerfManager.Stats_Mean(AllZero), 0.000000001, _
             "Stats_Mean is still defined for an all-zero vector"
         Test_Assert_ApproxDouble 0#, PerfManager.Stats_StdDev(AllZero), 0.000000001, _
             "Stats_StdDev is still defined for an all-zero vector"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -12019,9 +12019,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Stats_CV_UndefinedForNonPositiveMean" ' style-ignore: ErrorCapture
@@ -12033,9 +12033,9 @@ End Sub
 Private Sub Test_Stats_IsContaminated_FailsSafe()
 
 '
-'------------------------------------------------------------------------------
-'                    TEST STATS IS CONTAMINATED FAILS SAFE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                     TEST STATS IS CONTAMINATED FAILS SAFE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a sample set whose validity cannot be established is reported
 '   as contaminated rather than clean, and that a negative threshold is rejected
@@ -12077,13 +12077,13 @@ Private Sub Test_Stats_IsContaminated_FailsSafe()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Stats_IsContaminated_FailsSafe"
 
     Dim PerfManager             As cPerformanceManager  'Class under test
@@ -12095,9 +12095,9 @@ Private Sub Test_Stats_IsContaminated_FailsSafe()
     Dim Raised                  As Boolean              'TRUE when the expected error was raised
     Dim Dummy                   As Boolean              'Discarded return value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Statistics: IsContaminated fails safe"
     'Enable case-level unexpected-error handling
@@ -12124,9 +12124,9 @@ Private Sub Test_Stats_IsContaminated_FailsSafe()
         Negative(2) = -2#
         Negative(3) = -3#
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE ORDINARY CASES STILL WORK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assert a tight positive vector reads as clean
         Test_Assert_EqualBoolean False, PerfManager.Stats_IsContaminated(Steady), _
             "A low-variance positive vector is not contaminated"
@@ -12135,9 +12135,9 @@ Private Sub Test_Stats_IsContaminated_FailsSafe()
         Test_Assert_EqualBoolean True, PerfManager.Stats_IsContaminated(Samples), _
             "A high-variance positive vector is contaminated"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A FAILED-READ VECTOR IS NOT CERTIFIED AS CLEAN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'This is the defect: an all-zero vector from failed reads reported FALSE
         Test_Assert_EqualBoolean True, PerfManager.Stats_IsContaminated(FailedReads), _
             "A failed-read all-zero vector is reported as contaminated"
@@ -12148,9 +12148,9 @@ Private Sub Test_Stats_IsContaminated_FailsSafe()
         Test_Assert_True Test_Stats_RaisesFor(PerfManager, Negative), _
             "A negative vector raises rather than being judged contaminated"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THRESHOLD VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A zero threshold is valid: any positive spread exceeds it
         Test_Assert_EqualBoolean True, PerfManager.Stats_IsContaminated(Samples, 0#), _
             "A zero threshold is accepted and reports any spread"
@@ -12169,9 +12169,9 @@ Private Sub Test_Stats_IsContaminated_FailsSafe()
         Test_Assert_True Raised, _
             "A negative CvThreshold raises"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -12186,9 +12186,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Stats_IsContaminated_FailsSafe" ' style-ignore: ErrorCapture
@@ -12200,9 +12200,9 @@ End Sub
 Private Sub Test_Stats_Text_ReportsUndefinedCV()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                     TEST STATS TEXT REPORTS UNDEFINED CV
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that the summary reports an undefined coefficient of variation
 '   diagnostically rather than raising
@@ -12240,13 +12240,13 @@ Private Sub Test_Stats_Text_ReportsUndefinedCV()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Stats_Text_ReportsUndefinedCV"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
@@ -12255,9 +12255,9 @@ Private Sub Test_Stats_Text_ReportsUndefinedCV()
     Dim SampleIndex         As Long                   'Loop index
     Dim TextOut             As String                 'Generated summary
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Statistics: Stats_Text reports an undefined CV"
     'Enable case-level unexpected-error handling
@@ -12272,9 +12272,9 @@ Private Sub Test_Stats_Text_ReportsUndefinedCV()
 
     'AllZero is left at its default of zero throughout
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A NUMERIC CV IS STILL PRINTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A positive mean must still produce a numeric coefficient of variation
         TextOut = PerfManager.Stats_Text(Samples, "Positive mean")
         Test_Assert_ContainsString TextOut, "CoeffOfVariation", _
@@ -12286,9 +12286,9 @@ Private Sub Test_Stats_Text_ReportsUndefinedCV()
         Test_Assert_True (InStr(1, TextOut, "undefined", vbTextCompare) = 0), _
             "Stats_Text prints a numeric CV, not 'undefined', for a positive mean"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT AN UNDEFINED CV IS REPORTED, NOT RAISED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The summary must survive the sample set it is being used to diagnose
         TextOut = PerfManager.Stats_Text(AllZero, "Failed reads")
         Test_Assert_ContainsString TextOut, "undefined", _
@@ -12296,17 +12296,17 @@ Private Sub Test_Stats_Text_ReportsUndefinedCV()
         Test_Assert_ContainsString TextOut, "validity cannot be established", _
             "Stats_Text warns that validity cannot be established"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE TWO WARNINGS ARE DISTINGUISHABLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A merely noisy run gets the variance warning, not the validity warning
         TextOut = PerfManager.Stats_Text(Samples, "Noisy")
         Test_Assert_ContainsString TextOut, "high variance", _
             "A noisy but valid run gets the variance warning"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -12321,9 +12321,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Stats_Text_ReportsUndefinedCV" ' style-ignore: ErrorCapture
@@ -12335,9 +12335,9 @@ End Sub
 Public Sub cPM_Test_BaselineEmpty()
 
 '
-'------------------------------------------------------------------------------
-'                           CPM TEST BASELINE EMPTY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                            CPM TEST BASELINE EMPTY
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Empty procedure used as the target of MeasureBaseline
 '
@@ -12356,9 +12356,9 @@ Public Sub cPM_Test_BaselineEmpty()
 ' ERROR POLICY
 '   None
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
     'Deliberately empty
 
@@ -12367,9 +12367,9 @@ End Sub
 Private Sub Test_Measure_QualifiedResolution()
 
 '
-'------------------------------------------------------------------------------
-'                      TEST MEASURE QUALIFIED RESOLUTION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                       TEST MEASURE QUALIFIED RESOLUTION
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that the harness resolves its target deterministically, and that
 '   an explicitly qualified name is honored
@@ -12407,13 +12407,13 @@ Private Sub Test_Measure_QualifiedResolution()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_Measure_QualifiedResolution"
 
     Dim PerfManager As cPerformanceManager    'Class under test
@@ -12421,9 +12421,9 @@ Private Sub Test_Measure_QualifiedResolution()
     Dim Qualified() As Double                 'Samples from an explicit qualification
     Dim TargetName  As String                 'Explicitly qualified target
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: qualified procedure resolution"
     'Enable case-level unexpected-error handling
@@ -12433,9 +12433,9 @@ Private Sub Test_Measure_QualifiedResolution()
     'Build the qualified form the class should produce internally
         TargetName = "'" & ThisWorkbook.Name & "'!cPM_Test_Workload"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT AN UNQUALIFIED NAME STILL RESOLVES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A bare name must keep working, now resolved against this workbook
         Bare = PerfManager.MeasureProcedure("cPM_Test_Workload", 3, 1)
         Test_Assert_EqualLong 3, PerfManager.Stats_Count(Bare), _
@@ -12443,9 +12443,9 @@ Private Sub Test_Measure_QualifiedResolution()
         Test_Assert_True (PerfManager.Stats_Min(Bare) > 0#), _
             "Unqualified resolution produced real measurements"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT AN EXPLICIT QUALIFICATION IS HONORED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A caller-supplied qualification must be passed through untouched
         Qualified = PerfManager.MeasureProcedure(TargetName, 3, 1)
         Test_Assert_EqualLong 3, PerfManager.Stats_Count(Qualified), _
@@ -12453,16 +12453,16 @@ Private Sub Test_Measure_QualifiedResolution()
         Test_Assert_True (PerfManager.Stats_Min(Qualified) > 0#), _
             "Explicit qualification produced real measurements"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT AN UNRESOLVABLE NAME FAILS LOUDLY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A name that cannot resolve must raise rather than return empty samples
         Test_Assert_True Test_Measure_RaisesFor(PerfManager, "cPM_NoSuchProcedure_XYZ"), _
             "An unresolvable procedure name raises"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -12477,9 +12477,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Measure_QualifiedResolution" ' style-ignore: ErrorCapture
@@ -12491,9 +12491,9 @@ End Sub
 Private Sub Test_Measure_RejectsStartFallback()
 
 '
-'------------------------------------------------------------------------------
-'                     TEST MEASURE REJECTS START FALLBACK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                      TEST MEASURE REJECTS START FALLBACK
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Asserts that a measured cycle whose requested backend fell back is rejected
 '   rather than retained, and counted separately from a failed read
@@ -12533,13 +12533,13 @@ Private Sub Test_Measure_RejectsStartFallback()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-10-21
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-10-21
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Measure_RejectsStartFallback"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -12548,9 +12548,9 @@ Private Sub Test_Measure_RejectsStartFallback()
     Dim LastStatus      As cPM_ReadStatus         'Reported failure or rejection status
     Dim Rejected        As Long                   'Reported rejection count
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: start fallback rejected"
     'Enable case-level unexpected-error handling
@@ -12559,9 +12559,9 @@ Private Sub Test_Measure_RejectsStartFallback()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A CLEAN RUN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Nothing armed, so nothing should be failed or rejected
         Samples = PerfManager.MeasureProcedure("cPM_Test_Workload", 4, 1, cPM_MethodQPC, _
             FailedReads, LastStatus, Rejected)
@@ -12572,9 +12572,9 @@ Private Sub Test_Measure_RejectsStartFallback()
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(LastStatus), _
             "A clean run reports cPM_ReadOK"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A FORCED QPC START FALLBACK IS REJECTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Two measured cycles fail to start on QPC and fall back to method 2
         PerfManager.Test_ForceWorkerStartReadFailures 2
         Samples = PerfManager.MeasureProcedure("cPM_Test_Workload", 5, 1, cPM_MethodQPC, _
@@ -12598,9 +12598,9 @@ Private Sub Test_Measure_RejectsStartFallback()
         Test_Assert_True PerfManager.Stats_Count(Samples) < 5, _
             "The vector is shorter than the requested iterations"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE SAME FOR METHOD 4
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The seam selects the fault the requested backend can actually suffer
         PerfManager.Test_ForceWorkerStartReadFailures 1
         Samples = PerfManager.MeasureProcedure("cPM_Test_Workload", 4, 1, cPM_MethodSystemTime, _
@@ -12610,9 +12610,9 @@ Private Sub Test_Measure_RejectsStartFallback()
         Test_Assert_EqualLong 3, PerfManager.Stats_Count(Samples), _
             "Method-4 rejection removes exactly one sample"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT FAILURES AND REJECTIONS ARE COUNTED INDEPENDENTLY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'One cycle rejected at the start, one failed at the endpoint
         PerfManager.Test_ForceWorkerStartReadFailures 1
         PerfManager.Test_ForceWorkerEndpointReadFailures 1
@@ -12623,18 +12623,18 @@ Private Sub Test_Measure_RejectsStartFallback()
         Test_Assert_EqualLong 3, PerfManager.Stats_Count(Samples), _
             "Both classes of loss remove one sample each"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE SEAMS SELF-CLEAR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'An armed count consumed by one run must not survive into the next
         Samples = PerfManager.MeasureProcedure("cPM_Test_Workload", 4, 1, cPM_MethodQPC, _
             FailedReads, LastStatus, Rejected)
         Test_Assert_EqualLong 0, Rejected, "Armed start failures do not leak"
         Test_Assert_EqualLong 0, FailedReads, "Armed endpoint failures do not leak"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -12649,9 +12649,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Measure_RejectsStartFallback" ' style-ignore: ErrorCapture
@@ -12663,9 +12663,9 @@ End Sub
 Private Sub Test_Measure_AllRejectedPublishesEvidence()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                 TEST MEASURE ALL REJECTED PUBLISHES EVIDENCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Asserts that when every measured cycle is rejected, the harness publishes
 '   its evidence BEFORE raising, and that the message names the real cause
@@ -12701,13 +12701,13 @@ Private Sub Test_Measure_AllRejectedPublishesEvidence()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Measure_AllRejectedPublishesEvidence"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -12718,9 +12718,9 @@ Private Sub Test_Measure_AllRejectedPublishesEvidence()
     Dim RaisedNumber    As Long                   'Trapped error number
     Dim RaisedText      As String                 'Trapped error description
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: all cycles rejected"
     'Enable case-level unexpected-error handling
@@ -12729,9 +12729,9 @@ Private Sub Test_Measure_AllRejectedPublishesEvidence()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORCE EVERY MEASURED CYCLE TO FALL BACK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Arm one start failure per measured iteration
         PerfManager.Test_ForceWorkerStartReadFailures 4
         On Error Resume Next
@@ -12742,9 +12742,9 @@ Private Sub Test_Measure_AllRejectedPublishesEvidence()
         Err.Clear
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE RAISE AND THE PUBLISHED EVIDENCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'An empty vector is not a measurement
         Test_Assert_EqualLong CLng(ERR_CPM_MEASURE_NO_VALID_SAMPLES), RaisedNumber, _
             "An all-rejected run raises the no-valid-samples error"
@@ -12763,9 +12763,9 @@ Private Sub Test_Measure_AllRejectedPublishesEvidence()
         Test_Assert_ContainsString RaisedText, "rejected", _
             "The message says the observations were rejected"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -12780,9 +12780,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Measure_AllRejectedPublishesEvidence" ' style-ignore: ErrorCapture
@@ -12794,9 +12794,9 @@ End Sub
 Private Sub Test_Measure_WorkerRaiseEvidenceBoundary()
 
 '
-'------------------------------------------------------------------------------
-'                 TEST MEASURE WORKER RAISE EVIDENCE BOUNDARY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                  TEST MEASURE WORKER RAISE EVIDENCE BOUNDARY
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Asserts that when the worker raises before the harness can classify a cycle,
 '   the optional count outputs read the not-published sentinel (-1) and cannot
@@ -12838,13 +12838,13 @@ Private Sub Test_Measure_WorkerRaiseEvidenceBoundary()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-10-21
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-10-21
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Measure_WorkerRaiseEvidenceBoundary"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -12854,9 +12854,9 @@ Private Sub Test_Measure_WorkerRaiseEvidenceBoundary()
     Dim Rejected        As Long                   'Reported rejection count
     Dim RaisedNumber    As Long                   'Trapped error number
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: worker-raise evidence boundary"
     'Enable case-level unexpected-error handling
@@ -12865,9 +12865,9 @@ Private Sub Test_Measure_WorkerRaiseEvidenceBoundary()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' SEED THE OUTPUTS WITH VALUES THE CLASS MUST OVERWRITE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Seeding with 99 rather than -1 proves the class assigned the sentinel
     'itself. If it merely left the caller's values alone, this would still read
     '99 and the assertions below would fail
@@ -12875,9 +12875,9 @@ Private Sub Test_Measure_WorkerRaiseEvidenceBoundary()
         Rejected = 99
         LastStatus = cPM_ReadElapsedInvalid
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORCE A STRICT-MODE START FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The worker mirrors strict mode, so this raises from inside StartTimer
         PerfManager.Test_ForceWorkerStartReadFailures 1
         On Error Resume Next
@@ -12887,9 +12887,9 @@ Private Sub Test_Measure_WorkerRaiseEvidenceBoundary()
         Err.Clear
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE BOUNDARY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The forced QPC start read must propagate its exact error (#76)
         Test_Assert_EqualLong ERR_CPM_QPC_READ_FAILED, RaisedNumber, _
             "A strict-mode start failure propagates to the caller (ERR_CPM_QPC_READ_FAILED)"
@@ -12907,9 +12907,9 @@ Private Sub Test_Measure_WorkerRaiseEvidenceBoundary()
         Test_Assert_True FailedReads < 0, _
             "A negative count is the caller's not-published signal"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE SENTINEL PRECEDES VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A blank name raises during validation, before any measurement work. The
     'sentinel has to be assigned before that, or this earliest of all failures
     'would be the one case that still reports a clean-run shape
@@ -12929,9 +12929,9 @@ Private Sub Test_Measure_WorkerRaiseEvidenceBoundary()
         Test_Assert_EqualLong -1, Rejected, _
             "Both counts are sentinelled before validation"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE SEAM STILL SELF-CLEARS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A raise must not leave a forced failure armed for the next caller
         PerfManager.StrictMode = False
         FailedReads = 0
@@ -12943,9 +12943,9 @@ Private Sub Test_Measure_WorkerRaiseEvidenceBoundary()
         Test_Assert_EqualLong 4, PerfManager.Stats_Count(Discarded), _
             "The following run is unaffected by the raised one"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -12960,9 +12960,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Measure_WorkerRaiseEvidenceBoundary" ' style-ignore: ErrorCapture
@@ -12974,9 +12974,9 @@ End Sub
 Private Sub Test_MeasureBaseline_ForwardsEvidence()
 
 '
-'------------------------------------------------------------------------------
-'                   TEST MEASURE BASELINE FORWARDS EVIDENCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                    TEST MEASURE BASELINE FORWARDS EVIDENCE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Asserts that MeasureBaseline exposes the same harness evidence as
 '   MeasureProcedure, forwarded from the delegated run
@@ -13010,13 +13010,13 @@ Private Sub Test_MeasureBaseline_ForwardsEvidence()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_MeasureBaseline_ForwardsEvidence"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -13026,9 +13026,9 @@ Private Sub Test_MeasureBaseline_ForwardsEvidence()
     Dim Rejected        As Long                   'Reported rejection count
     Dim RaisedNumber    As Long                   'Trapped error number
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: baseline forwards evidence"
     'Enable case-level unexpected-error handling
@@ -13037,9 +13037,9 @@ Private Sub Test_MeasureBaseline_ForwardsEvidence()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A CLEAN BASELINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Nothing armed, so the baseline should be complete
         Baseline = PerfManager.MeasureBaseline("cPM_Test_BaselineEmpty", 5, 1, cPM_MethodQPC, _
             FailedReads, LastStatus, Rejected)
@@ -13048,9 +13048,9 @@ Private Sub Test_MeasureBaseline_ForwardsEvidence()
         Test_Assert_EqualLong 0, FailedReads, "A clean baseline reports no failed reads"
         Test_Assert_EqualLong 0, Rejected, "A clean baseline reports no rejections"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A REJECTED BASELINE CYCLE IS VISIBLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The forwarded outputs are the only way a caller can learn this
         PerfManager.Test_ForceWorkerStartReadFailures 2
         Baseline = PerfManager.MeasureBaseline("cPM_Test_BaselineEmpty", 5, 1, cPM_MethodQPC, _
@@ -13062,9 +13062,9 @@ Private Sub Test_MeasureBaseline_ForwardsEvidence()
         Test_Assert_EqualLong CLng(cPM_ReadFallbackToMethod2), CLng(LastStatus), _
             "The forwarded status names the fallback"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE SENTINEL PRECEDES BASELINE VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'MeasureBaseline raises its own blank-name error before delegating, so it
     'must apply the sentinel itself. Otherwise this is the one path where the
     'guarantee would not hold
@@ -13084,17 +13084,17 @@ Private Sub Test_MeasureBaseline_ForwardsEvidence()
         Test_Assert_EqualLong -1, Rejected, _
             "Both baseline counts are sentinelled before validation"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE OUTPUTS REMAIN OPTIONAL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The pre-v1.4.0 call shape must still compile and behave
         Baseline = PerfManager.MeasureBaseline("cPM_Test_BaselineEmpty", 4, 1, cPM_MethodQPC)
         Test_Assert_EqualLong 4, PerfManager.Stats_Count(Baseline), _
             "The four-argument baseline call is unchanged"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -13109,9 +13109,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_MeasureBaseline_ForwardsEvidence" ' style-ignore: ErrorCapture
@@ -13123,9 +13123,9 @@ End Sub
 Private Sub Test_MeasureBaseline_DegradationPaths()
 
 '
-'------------------------------------------------------------------------------
-'                   TEST MEASURE BASELINE DEGRADATION PATHS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                    TEST MEASURE BASELINE DEGRADATION PATHS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Asserts the partially failed, all-failed and all-fallback baseline runs
 '
@@ -13164,13 +13164,13 @@ Private Sub Test_MeasureBaseline_DegradationPaths()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_MeasureBaseline_DegradationPaths"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -13181,9 +13181,9 @@ Private Sub Test_MeasureBaseline_DegradationPaths()
     Dim RaisedNumber    As Long                   'Trapped error number
     Dim RaisedText      As String                 'Trapped error description
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: baseline degradation paths"
     'Enable case-level unexpected-error handling
@@ -13192,9 +13192,9 @@ Private Sub Test_MeasureBaseline_DegradationPaths()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A PARTIALLY FAILED BASELINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Two endpoint reads fail. These shorten the vector but do not change the
     'backend, so they are failures and not rejections
         PerfManager.Test_ForceWorkerEndpointReadFailures 2
@@ -13209,9 +13209,9 @@ Private Sub Test_MeasureBaseline_DegradationPaths()
         Test_Assert_EqualLong CLng(cPM_ReadQpcFailed), CLng(LastStatus), _
             "The forwarded status names the read failure"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT AN ALL-FAILED BASELINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Every endpoint read fails, so no sample survives
         PerfManager.Test_ForceWorkerEndpointReadFailures 4
         FailedReads = 99
@@ -13233,9 +13233,9 @@ Private Sub Test_MeasureBaseline_DegradationPaths()
         Test_Assert_ContainsString RaisedText, "failed", _
             "The all-failed message reports failed reads"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT AN ALL-FALLBACK BASELINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Every start capture fails, so every cycle falls back and is rejected. The
     'reads themselves would all have succeeded
         PerfManager.Test_ForceWorkerStartReadFailures 4
@@ -13260,9 +13260,9 @@ Private Sub Test_MeasureBaseline_DegradationPaths()
         Test_Assert_ContainsString RaisedText, "fell back", _
             "The all-fallback message names the backend, not a read failure"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT RECOVERY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Neither raise may leave a forced failure armed for the next caller
         Baseline = PerfManager.MeasureBaseline("cPM_Test_BaselineEmpty", 4, 1, cPM_MethodQPC, _
             FailedReads, LastStatus, Rejected)
@@ -13271,9 +13271,9 @@ Private Sub Test_MeasureBaseline_DegradationPaths()
         Test_Assert_EqualLong 0, FailedReads, "No failures leak past a raise"
         Test_Assert_EqualLong 0, Rejected, "No rejections leak past a raise"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -13288,9 +13288,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_MeasureBaseline_DegradationPaths" ' style-ignore: ErrorCapture
@@ -13302,9 +13302,9 @@ End Sub
 Private Sub Test_MeasureOverhead_EvidenceContract()
 
 '
-'------------------------------------------------------------------------------
-'                   TEST MEASURE OVERHEAD EVIDENCE CONTRACT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                    TEST MEASURE OVERHEAD EVIDENCE CONTRACT
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Asserts that MeasureOverhead_Samples reports failures and rejections on the
 '   same contract as MeasureProcedure
@@ -13349,13 +13349,13 @@ Private Sub Test_MeasureOverhead_EvidenceContract()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-10-21
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-10-21
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_MeasureOverhead_EvidenceContract"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -13366,9 +13366,9 @@ Private Sub Test_MeasureOverhead_EvidenceContract()
     Dim RaisedNumber    As Long                   'Trapped error number
     Dim RaisedText      As String                 'Trapped error description
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: overhead evidence contract"
     'Enable case-level unexpected-error handling
@@ -13377,9 +13377,9 @@ Private Sub Test_MeasureOverhead_EvidenceContract()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A CLEAN RUN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Nothing armed, so nothing should be failed or rejected
         Samples = PerfManager.MeasureOverhead_Samples(6, 2, cPM_MethodQPC, _
             FailedReads, LastStatus, Rejected)
@@ -13390,9 +13390,9 @@ Private Sub Test_MeasureOverhead_EvidenceContract()
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(LastStatus), _
             "A clean overhead run reports cPM_ReadOK"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT ENDPOINT FAILURES ARE COUNTED AS FAILURES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The v1.3.0 seam could reach this path but reported nothing about it
         PerfManager.Test_ForceWorkerEndpointReadFailures 2
         Samples = PerfManager.MeasureOverhead_Samples(6, 2, cPM_MethodQPC, _
@@ -13404,9 +13404,9 @@ Private Sub Test_MeasureOverhead_EvidenceContract()
         Test_Assert_EqualLong 0, Rejected, _
             "An endpoint failure is not an overhead rejection"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT START FALLBACKS ARE COUNTED AS REJECTIONS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'This path was entirely unreachable before v1.4.0: the old seam armed after
     'the session was already open
         PerfManager.Test_ForceWorkerStartReadFailures 2
@@ -13421,9 +13421,9 @@ Private Sub Test_MeasureOverhead_EvidenceContract()
         Test_Assert_EqualLong CLng(cPM_ReadFallbackToMethod2), CLng(LastStatus), _
             "The overhead status names the fallback"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A FORCED FAILURE LANDS ON A MEASURED CYCLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Neither seam is armed during warm-up, so a forced failure always lands on a
     'measured cycle. That is what makes the counts above attributable
         PerfManager.Test_ForceWorkerEndpointReadFailures 1
@@ -13434,9 +13434,9 @@ Private Sub Test_MeasureOverhead_EvidenceContract()
         Test_Assert_EqualLong 1, FailedReads, _
             "Exactly one failure is reported"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE ALL-REJECTED RAISE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Every measured cycle falls back, so nothing survives
         PerfManager.Test_ForceWorkerStartReadFailures 4
         FailedReads = 99
@@ -13464,9 +13464,9 @@ Private Sub Test_MeasureOverhead_EvidenceContract()
         Test_Assert_ContainsString RaisedText, "fell back", _
             "The overhead message names the fallback"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE ALL-ENDPOINT-FAILED RAISE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The counterpart to the all-rejected path. Every measured cycle starts on
     'the requested backend and then fails to read, so nothing survives for a
     'different reason. The message must say so rather than naming a fallback
@@ -13496,9 +13496,9 @@ Private Sub Test_MeasureOverhead_EvidenceContract()
         Test_Assert_ContainsString RaisedText, "produced a value", _
             "The all-failed overhead message reports failed reads"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE EVIDENCE BOUNDARY AND SEAM RECOVERY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A blank-free routine still has one raise before classification: strict mode
         PerfManager.StrictMode = True
         PerfManager.Test_ForceWorkerStartReadFailures 1
@@ -13527,17 +13527,17 @@ Private Sub Test_MeasureOverhead_EvidenceContract()
         Test_Assert_EqualLong 0, Rejected, "No overhead rejections leak past a raise"
         Test_Assert_EqualLong 0, FailedReads, "No overhead failures leak past a raise"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE OUTPUTS REMAIN OPTIONAL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The pre-v1.4.0 call shape must still compile and behave
         Samples = PerfManager.MeasureOverhead_Samples(5, 1, cPM_MethodQPC)
         Test_Assert_EqualLong 5, PerfManager.Stats_Count(Samples), _
             "The three-argument overhead call is unchanged"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -13552,9 +13552,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_MeasureOverhead_EvidenceContract" ' style-ignore: ErrorCapture
@@ -13566,9 +13566,9 @@ End Sub
 Private Sub Test_LegacyOverhead_ValidatedPath()
 
 '
-'------------------------------------------------------------------------------
-'                     TEST LEGACY OVERHEAD VALIDATED PATH
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                      TEST LEGACY OVERHEAD VALIDATED PATH
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Asserts that OverheadMeasurement_Seconds averages only retained samples and
 '   that OverheadMeasurement_Text degrades for the expected condition alone
@@ -13612,13 +13612,13 @@ Private Sub Test_LegacyOverhead_ValidatedPath()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_LegacyOverhead_ValidatedPath"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -13628,9 +13628,9 @@ Private Sub Test_LegacyOverhead_ValidatedPath()
     Dim TextOut         As String                 'Rendered overhead line
     Dim RaisedNumber    As Long                   'Trapped error number
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: legacy overhead validity"
     'Enable case-level unexpected-error handling
@@ -13639,9 +13639,9 @@ Private Sub Test_LegacyOverhead_ValidatedPath()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A CLEAN MEAN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'An undisturbed run must produce a positive, finite overhead figure
         CleanMean = PerfManager.OverheadMeasurement_Seconds(cPM_MethodQPC, 20)
         Test_Assert_True (CleanMean > 0#), _
@@ -13649,9 +13649,9 @@ Private Sub Test_LegacyOverhead_ValidatedPath()
         Test_Assert_InRangeDouble 0#, 1#, CleanMean, _
             "A clean overhead mean is a plausible per-cycle cost"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT FAILED READS NO LONGER DRAG THE MEAN DOWN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Half the measured reads fail. In v1.3.0 each contributed a zero while still
     'counting in the denominator, roughly halving the reported mean. The
     'validated path averages only what survived, so the figure stays comparable
@@ -13662,9 +13662,9 @@ Private Sub Test_LegacyOverhead_ValidatedPath()
         Test_Assert_True (DegradedMean > CleanMean / 4#), _
             "Failed reads no longer pull the mean toward zero"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE ALL-FAILED RAISE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Every measured read fails, so there is nothing to average. Returning zero
     'here would be a number with no measurement behind it
         PerfManager.Test_ForceWorkerEndpointReadFailures 5
@@ -13676,9 +13676,9 @@ Private Sub Test_LegacyOverhead_ValidatedPath()
         Test_Assert_EqualLong CLng(ERR_CPM_MEASURE_NO_VALID_SAMPLES), RaisedNumber, _
             "An all-failed legacy overhead run raises"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE ALL-REJECTED RAISE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Every measured cycle falls back instead, so the reads all succeed on the
     'wrong clock. v1.3.0 averaged those method-2 numbers and called them QPC
         PerfManager.Test_ForceWorkerStartReadFailures 5
@@ -13690,9 +13690,9 @@ Private Sub Test_LegacyOverhead_ValidatedPath()
         Test_Assert_EqualLong CLng(ERR_CPM_MEASURE_NO_VALID_SAMPLES), RaisedNumber, _
             "An all-rejected legacy overhead run raises"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE TEXT FORMATTER DEGRADES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A formatter should render the expected condition, not push it at its caller
         PerfManager.Test_ForceWorkerEndpointReadFailures 5
         TextOut = PerfManager.OverheadMeasurement_Text(cPM_MethodQPC, 5)
@@ -13710,9 +13710,9 @@ Private Sub Test_LegacyOverhead_ValidatedPath()
         Test_Assert_ContainsString TextOut, "fell back", _
             "All-rejected overhead text names the fallback instead"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE FORMATTER STILL PROPAGATES OTHER ERRORS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Only the no-valid-samples condition is caught. An invalid argument is not
     'an undefined measurement, and hiding it would be worse than raising it
         PerfManager.StrictMode = True
@@ -13727,9 +13727,9 @@ Private Sub Test_LegacyOverhead_ValidatedPath()
             "An invalid backend is not reported as an undefined measurement"
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A SUPPLIED VALUE STILL FORMATS WITHOUT MEASURING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The pre-existing shortcut must be untouched by any of the above. The
     'expected string is built with the same Format$ mask the property uses,
     'because Format$ honours the system decimal separator: hard-coding a period
@@ -13740,9 +13740,9 @@ Private Sub Test_LegacyOverhead_ValidatedPath()
         Test_Assert_True (InStr(1, TextOut, "undefined", vbBinaryCompare) = 0), _
             "A supplied value never renders as undefined"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -13757,9 +13757,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_LegacyOverhead_ValidatedPath" ' style-ignore: ErrorCapture
@@ -13771,9 +13771,9 @@ End Sub
 Private Sub Test_Measure_QualificationMatrix()
 
 '
-'------------------------------------------------------------------------------
-'                      TEST MEASURE QUALIFICATION MATRIX
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                       TEST MEASURE QUALIFICATION MATRIX
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Asserts the workbook-qualification rule across the workbook-name and
 '   procedure-name shapes that reach it
@@ -13813,20 +13813,20 @@ Private Sub Test_Measure_QualificationMatrix()
 '   an apostrophe-named workbook needs a second workbook on disk, so it is
 '   verified by hand and recorded in the release evidence for the exact commit
 '
-' UPDATED
-'   2026-08-27
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-27
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_cPM_Test.Test_Measure_QualificationMatrix"
 
     Dim PerfManager         As cPerformanceManager    'Class under test
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: qualification matrix"
     'Enable case-level unexpected-error handling
@@ -13834,9 +13834,9 @@ Private Sub Test_Measure_QualificationMatrix()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT WORKBOOK NAME SHAPES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'An ordinary name still quotes exactly as before
         Test_Assert_EqualString "'Book1.xlsm'!Proc", _
             PerfManager.Test_QualifyProcedureNameFor("Book1.xlsm", "Proc"), _
@@ -13862,9 +13862,9 @@ Private Sub Test_Measure_QualificationMatrix()
             PerfManager.Test_QualifyProcedureNameFor("O'Brien's Book.xlsm", "Proc"), _
             "Workbook name containing two apostrophes"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT SPACE POLICY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Leading and trailing spaces are removed from the procedure name
         Test_Assert_EqualString "'Book1.xlsm'!Proc", _
             PerfManager.Test_QualifyProcedureNameFor("Book1.xlsm", "  Proc  "), _
@@ -13882,9 +13882,9 @@ Private Sub Test_Measure_QualificationMatrix()
             PerfManager.Test_QualifyProcedureNameFor("Book1.xlsm", "My Proc"), _
             "Interior spaces are preserved"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT EXPLICIT QUALIFICATION WINS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A target already containing "!" keeps its own quoting untouched
         Test_Assert_EqualString "'Other Book.xlsm'!Proc", _
             PerfManager.Test_QualifyProcedureNameFor("Book1.xlsm", "'Other Book.xlsm'!Proc"), _
@@ -13900,9 +13900,9 @@ Private Sub Test_Measure_QualificationMatrix()
             PerfManager.Test_QualifyProcedureNameFor("Book1.xlsm", "  'Other Book.xlsm'!Proc  "), _
             "Explicit target outer spaces are normalized"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -13917,9 +13917,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Measure_QualificationMatrix" ' style-ignore: ErrorCapture
@@ -13933,9 +13933,9 @@ Private Function Test_Measure_RaisesFor( _
     ByVal ProcedureName As String) _
     As Boolean
 '
-'------------------------------------------------------------------------------
-'                           TEST MEASURE RAISES FOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                            TEST MEASURE RAISES FOR
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE when MeasureProcedure raises for the supplied name
 '
@@ -13950,18 +13950,18 @@ Private Function Test_Measure_RaisesFor( _
 ' RETURNS
 '   Boolean
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Dim Discarded() As Double   'Discarded sample vector
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ROUTINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Attempt the call and report whether it raised
         On Error Resume Next
         Discarded = cPM.MeasureProcedure(ProcedureName, 1, 0)
@@ -13974,9 +13974,9 @@ End Function
 Private Sub Test_Measure_SurfacesWorkerReadFailures()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                  TEST MEASURE SURFACES WORKER READ FAILURES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that read failures inside the harness worker are reported to the
 '   caller, and that the caller's own status is not overwritten
@@ -14016,13 +14016,13 @@ Private Sub Test_Measure_SurfacesWorkerReadFailures()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Measure_SurfacesWorkerReadFailures"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -14031,9 +14031,9 @@ Private Sub Test_Measure_SurfacesWorkerReadFailures()
     Dim LastStatus      As cPM_ReadStatus         'Reported failure status
     Dim CallerET        As Double                 'Caller measurement to protect
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: worker read failures are surfaced"
     'Enable case-level unexpected-error handling
@@ -14042,17 +14042,17 @@ Private Sub Test_Measure_SurfacesWorkerReadFailures()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ESTABLISH A CALLER MEASUREMENT TO PROTECT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Take a real measurement on the caller instance
         PerfManager.StartTimer cPM_MethodQPC
         PerfManager.Pause 0.02, cPM_PauseSleep
         CallerET = PerfManager.ElapsedSeconds
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A HEALTHY RUN REPORTS NO FAILURES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A normal run must report a clean outcome
         Samples = PerfManager.MeasureProcedure("cPM_Test_Workload", 4, 1, _
             cPM_MethodQPC, FailedReads, LastStatus)
@@ -14061,9 +14061,9 @@ Private Sub Test_Measure_SurfacesWorkerReadFailures()
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(LastStatus), _
             "A healthy harness run reports cPM_ReadOK"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT INJECTED WORKER FAILURES ARE COUNTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Force two of the measured reads to fail inside the worker
         PerfManager.Test_ForceWorkerReadFailures 2
         Samples = PerfManager.MeasureProcedure("cPM_Test_Workload", 4, 1, _
@@ -14081,27 +14081,27 @@ Private Sub Test_Measure_SurfacesWorkerReadFailures()
         Test_Assert_EqualLong 2, PerfManager.Stats_Count(Samples), _
             "Failed reads are excluded from the sample vector"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE CALLER STATE IS UNDISTURBED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The harness must not overwrite the caller's own measurement or status
         Test_Assert_ApproxDouble CallerET, PerfManager.ET, 0.000000001, _
             "The harness leaves the caller's cached ET untouched"
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(PerfManager.LastReadStatus), _
             "The harness does not overwrite the caller's LastReadStatus"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE INJECTION IS CLEARED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A later run must not inherit the previous injection
         Samples = PerfManager.MeasureProcedure("cPM_Test_Workload", 3, 1, _
             cPM_MethodQPC, FailedReads, LastStatus)
         Test_Assert_EqualLong 0, FailedReads, _
             "Worker fault injection does not leak into a later run"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -14116,9 +14116,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Measure_SurfacesWorkerReadFailures" ' style-ignore: ErrorCapture
@@ -14130,9 +14130,9 @@ End Sub
 Private Sub Test_Measure_DispatchMatchedBaseline()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                    TEST MEASURE DISPATCH MATCHED BASELINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that MeasureBaseline measures the dispatch path and that its cost
 '   sits below a real workload measured the same way
@@ -14174,13 +14174,13 @@ Private Sub Test_Measure_DispatchMatchedBaseline()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_Measure_DispatchMatchedBaseline"
 
     Dim PerfManager As cPerformanceManager    'Class under test
@@ -14189,9 +14189,9 @@ Private Sub Test_Measure_DispatchMatchedBaseline()
     Dim Raised      As Boolean                'TRUE when the expected error was raised
     Dim Discarded() As Double                 'Discarded sample vector
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: dispatch-matched baseline"
     'Enable case-level unexpected-error handling
@@ -14199,9 +14199,9 @@ Private Sub Test_Measure_DispatchMatchedBaseline()
     'Create a fresh class instance
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE BASELINE MEASURES SOMETHING REAL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'An empty procedure still costs a dispatch
         Baseline = PerfManager.MeasureBaseline("cPM_Test_BaselineEmpty", 10, 2)
         Test_Assert_EqualLong 10, PerfManager.Stats_Count(Baseline), _
@@ -14209,24 +14209,24 @@ Private Sub Test_Measure_DispatchMatchedBaseline()
         Test_Assert_NonNegativeDouble PerfManager.Stats_Min(Baseline), _
             "The dispatch baseline is nonnegative"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE BASELINE SITS BELOW A REAL WORKLOAD
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Measured the same way, an empty procedure must cost less than a real one
         Workload = PerfManager.MeasureProcedure("cPM_Test_Workload", 10, 2)
         Test_Assert_True (PerfManager.Stats_Median(Baseline) < PerfManager.Stats_Median(Workload)), _
             "The dispatch baseline is cheaper than a real workload"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT SUBTRACTION YIELDS A SANE NET COST
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Subtracting medians must leave a positive net workload cost
         Test_Assert_True ((PerfManager.Stats_Median(Workload) - PerfManager.Stats_Median(Baseline)) > 0#), _
             "Subtracting the baseline leaves a positive net cost"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A BLANK NAME RAISES WITH GUIDANCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A blank name must explain what to create rather than failing bare
         Raised = False
         On Error Resume Next
@@ -14241,9 +14241,9 @@ Private Sub Test_Measure_DispatchMatchedBaseline()
         Test_Assert_True Raised, _
             "MeasureBaseline raises on a blank procedure name"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -14258,9 +14258,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Measure_DispatchMatchedBaseline" ' style-ignore: ErrorCapture
@@ -14272,9 +14272,9 @@ End Sub
 Private Sub Test_LastReadStatus_AfterStrictFailure()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                   TEST LASTREADSTATUS AFTER STRICT FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that LastReadStatus describes the failed read after a strict-mode
 '   error has been trapped
@@ -14322,13 +14322,13 @@ Private Sub Test_LastReadStatus_AfterStrictFailure()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_LastReadStatus_AfterStrictFailure"
 
     Dim PerfManager As cPerformanceManager    'Class under test
@@ -14338,9 +14338,9 @@ Private Sub Test_LastReadStatus_AfterStrictFailure()
     Dim ErrNum      As Long                   'Trapped error number
     Dim Dummy       As Double                 'Discarded return value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "LastReadStatus after a strict-mode failure"
     'Enable case-level unexpected-error handling
@@ -14349,9 +14349,9 @@ Private Sub Test_LastReadStatus_AfterStrictFailure()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ESTABLISH A GOOD MEASUREMENT TO PROTECT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Take a real measurement and retain it
         PerfManager.StartTimer cPM_MethodQPC
         PerfManager.Pause 0.02, cPM_PauseSleep
@@ -14362,9 +14362,9 @@ Private Sub Test_LastReadStatus_AfterStrictFailure()
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(PerfManager.LastReadStatus), _
             "A successful read reports cPM_ReadOK"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' STRICT QPC ENDPOINT FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Force the next QPC read to fail and trap the resulting error
         PerfManager.Test_ForceNextQPCReadFailure
 
@@ -14389,9 +14389,9 @@ Private Sub Test_LastReadStatus_AfterStrictFailure()
         Test_Assert_ApproxDouble GoodT2, PerfManager.T2, 0.000000001, _
             "A strict failure leaves the cached T2 untouched"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' STRICT METHOD-4 ENDPOINT FAILURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Establish a method-4 session, then force its next read to fail
         PerfManager.StartTimer cPM_MethodSystemTime
         PerfManager.Pause 0.02, cPM_PauseSleep
@@ -14412,9 +14412,9 @@ Private Sub Test_LastReadStatus_AfterStrictFailure()
         Test_Assert_EqualLong CLng(cPM_ReadSystemTimeFailed), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus reports the timeGetSystemTime failure"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' STRICT WRONG-FORMAT ENDPOINT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Force a wrong-format result and trap the error
         PerfManager.Test_ForceNextSystemTimeFormatInvalid
 
@@ -14431,9 +14431,9 @@ Private Sub Test_LastReadStatus_AfterStrictFailure()
         Test_Assert_EqualLong CLng(cPM_ReadSystemTimeFormatInvalid), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus distinguishes a wrong format from a read failure"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' STRICT FAILURE DURING CHECKPOINT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Establish a QPC session with one good checkpoint
         PerfManager.StartTimer cPM_MethodQPC, False, "Strict run"
         PerfManager.Pause 0.02, cPM_PauseSleep
@@ -14460,18 +14460,18 @@ Private Sub Test_LastReadStatus_AfterStrictFailure()
         Test_Assert_EqualLong CountBefore, PerfManager.CheckpointCount, _
             "A strict checkpoint failure appends no row"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT RECOVERY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A successful read afterwards must clear the status again
         Test_Assert_True (PerfManager.ElapsedSeconds > 0#), _
             "The next read succeeds normally"
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(PerfManager.LastReadStatus), _
             "LastReadStatus resets to OK on a successful read"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -14486,9 +14486,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_LastReadStatus_AfterStrictFailure" ' style-ignore: ErrorCapture
@@ -14500,9 +14500,9 @@ End Sub
 Private Sub Test_Measure_ExcludesFailedSamples()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                     TEST MEASURE EXCLUDES FAILED SAMPLES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a failed read contributes no sample to the returned vector
 '
@@ -14548,13 +14548,13 @@ Private Sub Test_Measure_ExcludesFailedSamples()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_Measure_ExcludesFailedSamples"
 
     Dim PerfManager As cPerformanceManager    'Class under test
@@ -14563,9 +14563,9 @@ Private Sub Test_Measure_ExcludesFailedSamples()
     Dim LastStatus  As cPM_ReadStatus         'Reported failure status
     Dim Raised      As Boolean                'TRUE when the expected error was raised
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Measure: failed reads are excluded from the vector"
     'Enable case-level unexpected-error handling
@@ -14575,9 +14575,9 @@ Private Sub Test_Measure_ExcludesFailedSamples()
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A HEALTHY RUN IS UNAFFECTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Every iteration should contribute a sample when nothing fails
         Samples = PerfManager.MeasureProcedure("cPM_Test_Workload", 6, 1, _
             cPM_MethodQPC, FailedReads, LastStatus)
@@ -14586,9 +14586,9 @@ Private Sub Test_Measure_ExcludesFailedSamples()
         Test_Assert_EqualLong 0, FailedReads, _
             "A healthy run reports no failed reads"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT FAILED READS DO NOT ENTER THE VECTOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Force two of the six measured reads to fail
         PerfManager.Test_ForceWorkerReadFailures 2
         Samples = PerfManager.MeasureProcedure("cPM_Test_Workload", 6, 1, _
@@ -14602,25 +14602,25 @@ Private Sub Test_Measure_ExcludesFailedSamples()
         Test_Assert_EqualLong CLng(cPM_ReadQpcFailed), CLng(LastStatus), _
             "The reported status names the failure"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE STATISTICS ARE NOT POISONED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'This is the defect: a stored zero would become the minimum
         Test_Assert_True (PerfManager.Stats_Min(Samples) > 0#), _
             "No zero-valued failed read survives as the minimum"
         Test_Assert_True (PerfManager.Stats_Median(Samples) > 0#), _
             "The median is computed only from real readings"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE SHORTFALL IS SELF-DESCRIBING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Iterations minus the sample count is the measured-failure count
         Test_Assert_EqualLong 2, 6 - PerfManager.Stats_Count(Samples), _
             "The shortfall against Iterations is the failure count"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A TOTAL FAILURE RAISES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'An empty vector is not a measurement, so it must not be returned
         PerfManager.Test_ForceWorkerReadFailures 4
 
@@ -14638,9 +14638,9 @@ Private Sub Test_Measure_ExcludesFailedSamples()
         Test_Assert_True Raised, _
             "A run in which every read failed raises"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE CALLER IS UNDISTURBED AND INJECTION IS CLEARED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The harness must not overwrite the caller's own status
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(PerfManager.LastReadStatus), _
             "The harness does not overwrite the caller's LastReadStatus"
@@ -14653,9 +14653,9 @@ Private Sub Test_Measure_ExcludesFailedSamples()
         Test_Assert_EqualLong 0, FailedReads, _
             "Worker fault injection does not leak into a later run"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -14670,9 +14670,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Measure_ExcludesFailedSamples" ' style-ignore: ErrorCapture
@@ -14684,9 +14684,9 @@ End Sub
 Private Sub Test_Stats_DomainValidation()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                         TEST STATS DOMAIN VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that the statistics accept only finite, non-negative timing
 '   observations, and reject anything else at a single gate
@@ -14732,13 +14732,13 @@ Private Sub Test_Stats_DomainValidation()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Stats_DomainValidation"
 
     Dim PerfManager         As cPerformanceManager  'Class under test
@@ -14747,9 +14747,9 @@ Private Sub Test_Stats_DomainValidation()
     Dim WithNeg(1 To 3)     As Double               'Contains a negative value
     Dim SampleIndex         As Long                 'Loop index
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Statistics: supported domain"
     'Enable case-level unexpected-error handling
@@ -14772,9 +14772,9 @@ Private Sub Test_Stats_DomainValidation()
         WithNeg(2) = -0.002
         WithNeg(3) = 0.003
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT IN-DOMAIN DATA IS ACCEPTED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Ordinary timing vectors must be unaffected
         Test_Assert_ApproxDouble 0.001, PerfManager.Stats_Min(Valid), 0.000000001, _
             "An in-domain vector is accepted"
@@ -14785,9 +14785,9 @@ Private Sub Test_Stats_DomainValidation()
         Test_Assert_ApproxDouble 0.002, PerfManager.Stats_Median(WithZero), 0.000000001, _
             "A vector containing zero still yields a median"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT A NEGATIVE SAMPLE IS REJECTED BY EVERY ROUTINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The gate is shared, so every statistic must reject the same vector
         Test_Assert_True Test_Stats_MinRaisesFor(PerfManager, WithNeg), _
             "Stats_Min rejects a negative sample"
@@ -14796,26 +14796,26 @@ Private Sub Test_Stats_DomainValidation()
         Test_Assert_True Test_Stats_RaisesFor(PerfManager, WithNeg), _
             "Stats_IsContaminated rejects a negative sample"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE ERROR IDENTIFIES THE OFFENDING SAMPLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A domain error is only actionable if it says which value is wrong
         Test_Assert_ContainsString Test_Stats_ErrorTextFor(PerfManager, WithNeg), "2", _
             "The domain error names the offending index"
         Test_Assert_ContainsString Test_Stats_ErrorTextFor(PerfManager, WithNeg), "negative", _
             "The domain error names the reason"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT HARNESS OUTPUT IS ALWAYS IN DOMAIN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Whatever the harness returns must be usable by the statistics without
     'the caller having to sanitize it first
         Test_Assert_True (PerfManager.Stats_Min(PerfManager.MeasureOverhead_Samples(20, 2)) >= 0#), _
             "Harness output is always within the supported domain"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -14830,9 +14830,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Stats_DomainValidation" ' style-ignore: ErrorCapture
@@ -14846,9 +14846,9 @@ Private Function Test_Stats_MinRaisesFor( _
     ByRef Samples() As Double) _
     As Boolean
 '
-'------------------------------------------------------------------------------
-'                          TEST STATS MIN RAISES FOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                           TEST STATS MIN RAISES FOR
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE when Stats_Min raises for the supplied vector
 '
@@ -14859,18 +14859,18 @@ Private Function Test_Stats_MinRaisesFor( _
 ' RETURNS
 '   Boolean
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Dim Discarded   As Double   'Discarded return value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ROUTINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The callers supply negative samples: require the documented domain error (#76)
         On Error Resume Next
         Discarded = cPM.Stats_Min(Samples)
@@ -14885,9 +14885,9 @@ Private Function Test_Stats_MedianRaisesFor( _
     ByRef Samples() As Double) _
     As Boolean
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                         TEST STATS MEDIAN RAISES FOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns TRUE when Stats_Median raises for the supplied vector
 '
@@ -14898,18 +14898,18 @@ Private Function Test_Stats_MedianRaisesFor( _
 ' RETURNS
 '   Boolean
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Dim Discarded   As Double   'Discarded return value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ROUTINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The callers supply negative samples: require the documented domain error (#76)
         On Error Resume Next
         Discarded = cPM.Stats_Median(Samples)
@@ -14924,9 +14924,9 @@ Private Function Test_Stats_ErrorTextFor( _
     ByRef Samples() As Double) _
     As String
 '
-'------------------------------------------------------------------------------
-'                          TEST STATS ERROR TEXT FOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                           TEST STATS ERROR TEXT FOR
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the description raised by Stats_Min for the supplied vector
 '
@@ -14941,18 +14941,18 @@ Private Function Test_Stats_ErrorTextFor( _
 ' RETURNS
 '   String
 '
-' UPDATED
-'   2026-08-16
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-08-16
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Dim Discarded   As Double   'Discarded return value
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ROUTINE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Attempt the call and capture the description
         On Error Resume Next
         Discarded = cPM.Stats_Min(Samples)
@@ -14965,9 +14965,9 @@ End Function
 Private Sub Test_Method3_AlignTimeout_PeriodRollback()
 
 '
-'------------------------------------------------------------------------------
-'                 TEST METHOD 3 ALIGN TIMEOUT PERIOD ROLLBACK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                  TEST METHOD 3 ALIGN TIMEOUT PERIOD ROLLBACK
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that a failed aligned method-3 start releases only the 1 ms
 '   multimedia timer period it acquired itself, and that ResetEnvironment stays
@@ -15014,13 +15014,13 @@ Private Sub Test_Method3_AlignTimeout_PeriodRollback()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-03
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-03
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Method3_AlignTimeout_PeriodRollback"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -15028,9 +15028,9 @@ Private Sub Test_Method3_AlignTimeout_PeriodRollback()
     Dim RaisedSource    As String                 'Error source raised by the rejected start
     Dim T1Before        As Double                 'Start timestamp of the protected session
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Method 3 aligned-start timeout releases only the timer period it acquired"
     'Enable case-level unexpected-error handling
@@ -15043,9 +15043,9 @@ Private Sub Test_Method3_AlignTimeout_PeriodRollback()
         Test_Assert_EqualBoolean False, PerfManager.Test_TimerPeriodHeld, _
             "A new instance holds no timer period"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' A FAILED START RELEASES THE PERIOD IT ACQUIRED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Force the next alignment to time out, then attempt an aligned method-3 start
         PerfManager.Test_ForceNextAlignmentTimeout
         RaisedNumber = 0
@@ -15068,9 +15068,9 @@ Private Sub Test_Method3_AlignTimeout_PeriodRollback()
         Test_Assert_EqualBoolean False, PerfManager.Test_TimerPeriodHeld, _
             "The failed start releases the timer period it acquired"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' A PERIOD HELD BEFORE THE ATTEMPT IS KEPT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A successful aligned method-3 start holds the period for its session
         PerfManager.StartTimer cPM_MethodTimeGetTime, True, "Held period"
         T1Before = PerfManager.T1
@@ -15099,9 +15099,9 @@ Private Sub Test_Method3_AlignTimeout_PeriodRollback()
         Test_Assert_EqualString "Held period", PerfManager.RunLabel, _
             "The previous run label is unchanged"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESET ENVIRONMENT STAYS BALANCED AND IDEMPOTENT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'One release for the one outstanding request
         PerfManager.ResetEnvironment
         Test_Assert_EqualBoolean False, PerfManager.Test_TimerPeriodHeld, _
@@ -15111,9 +15111,9 @@ Private Sub Test_Method3_AlignTimeout_PeriodRollback()
         Test_Assert_EqualBoolean False, PerfManager.Test_TimerPeriodHeld, _
             "A second ResetEnvironment is a balanced no-op"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' NON-STRICT TIMEOUT KEEPS THE REQUEST, AS BEFORE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Non-strict mode settles for a current timestamp and starts the session
         PerfManager.StrictMode = False
         PerfManager.Test_ForceNextAlignmentTimeout
@@ -15125,18 +15125,18 @@ Private Sub Test_Method3_AlignTimeout_PeriodRollback()
         Test_Assert_EqualBoolean True, PerfManager.Test_TimerPeriodHeld, _
             "A successful non-strict start keeps the timer period"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' THE SEAM WAS ONE-SHOT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'An ordinary strict aligned start succeeds once no timeout is armed
         PerfManager.StrictMode = True
         PerfManager.StartTimer cPM_MethodTimeGetTime, True, "Ordinary aligned run"
         Test_Assert_EqualString "Ordinary aligned run", PerfManager.RunLabel, _
             "An ordinary aligned method-3 start succeeds after the forced timeouts"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release any environment changes held by the instance on a best-effort basis
         On Error Resume Next
@@ -15151,9 +15151,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Method3_AlignTimeout_PeriodRollback" ' style-ignore: ErrorCapture
@@ -15165,9 +15165,9 @@ End Sub
 Private Sub Test_Measure_ValidationDisarmsWorkerFaults()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                   TEST MEASUREMENT VALIDATION SEAM CLEANUP
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   A rejected measurement must not leave either worker-failure seam armed.
 '
@@ -15205,13 +15205,13 @@ Private Sub Test_Measure_ValidationDisarmsWorkerFaults()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-08
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-08
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Measure_ValidationDisarmsWorkerFaults"
 
     Dim PerfManager     As cPerformanceManager    'Instance under test
@@ -15224,16 +15224,16 @@ Private Sub Test_Measure_ValidationDisarmsWorkerFaults()
     Dim LastStatus      As cPM_ReadStatus         'Status output
     Dim Context         As String                 'Assertion scenario label
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Case_Begin "Measure: validation disarms worker faults"
         On Error GoTo CleanFail
         Set PerfManager = New cPerformanceManager
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT VALIDATION AND FOLLOWING CLEAN RUN
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         For Scenario = 1 To 7
             Context = "Validation scenario " & CStr(Scenario) & ": "
             PerfManager.StrictMode = True
@@ -15289,9 +15289,9 @@ Private Sub Test_Measure_ValidationDisarmsWorkerFaults()
             Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(LastStatus), Context & "next run is clean"
         Next Scenario
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
         On Error Resume Next
         If Not PerfManager Is Nothing Then PerfManager.ResetEnvironment
@@ -15300,9 +15300,9 @@ CleanExit:
         Case_Finalize
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
         RecordUnexpectedError "Test_Measure_ValidationDisarmsWorkerFaults" ' style-ignore: ErrorCapture
         Resume CleanExit
@@ -15312,9 +15312,9 @@ End Sub
 Private Sub Test_AlignLoop_QpcInjection()
 
 '
-'------------------------------------------------------------------------------
-'                        TEST ALIGN LOOP QPC INJECTION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                         TEST ALIGN LOOP QPC INJECTION
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates the QPC next-tick alignment branches that follow a successful
 '   initial read: a failed loop read and an exhausted spin guard, each in
@@ -15349,26 +15349,26 @@ Private Sub Test_AlignLoop_QpcInjection()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-11
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-11
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_AlignLoop_QpcInjection"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "QPC alignment: loop-read failure and spin-guard timeout, strict and non-strict"
     'Enable case-level unexpected-error handling
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN THE INJECTED ALIGNMENT SCENARIOS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Loop-read failure: strict raises the read error; non-strict falls back to method 2
         AlignInjection_Check cPM_MethodQPC, True, True, ERR_CPM_QPC_READ_FAILED, vbNullString, _
             cPM_MethodQPC, cPM_ReadOK, "QPC loop-read failure, strict"
@@ -15382,18 +15382,18 @@ Private Sub Test_AlignLoop_QpcInjection()
         AlignInjection_Check cPM_MethodQPC, False, False, 0, vbNullString, _
             cPM_MethodQPC, cPM_ReadOK, "QPC timeout, non-strict"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Finalize the current case
         Case_Finalize
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_AlignLoop_QpcInjection" ' style-ignore: ErrorCapture
@@ -15405,9 +15405,9 @@ End Sub
 Private Sub Test_AlignLoop_SystemTimeInjection()
 
 '
-'------------------------------------------------------------------------------
-'                    TEST ALIGN LOOP SYSTEM TIME INJECTION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                     TEST ALIGN LOOP SYSTEM TIME INJECTION
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates the method-4 (timeGetSystemTime) next-tick alignment branches
 '   that follow a successful initial read: a failed loop read and an exhausted
@@ -15441,26 +15441,26 @@ Private Sub Test_AlignLoop_SystemTimeInjection()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-11
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-11
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_cPM_Test.Test_AlignLoop_SystemTimeInjection"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Method-4 alignment: loop-read failure and spin-guard timeout, strict and non-strict"
     'Enable case-level unexpected-error handling
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RUN THE INJECTED ALIGNMENT SCENARIOS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Loop-read failure: strict raises the read error; non-strict falls back to method 2
         AlignInjection_Check cPM_MethodSystemTime, True, True, ERR_CPM_TIMEGETSYSTEMTIME_FAILED, _
             vbNullString, cPM_MethodSystemTime, cPM_ReadOK, _
@@ -15475,18 +15475,18 @@ Private Sub Test_AlignLoop_SystemTimeInjection()
         AlignInjection_Check cPM_MethodSystemTime, False, False, 0, vbNullString, _
             cPM_MethodSystemTime, cPM_ReadOK, "Method-4 timeout, non-strict"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Finalize the current case
         Case_Finalize
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_AlignLoop_SystemTimeInjection" ' style-ignore: ErrorCapture
@@ -15505,9 +15505,9 @@ Private Sub AlignInjection_Check( _
     ByVal ExpectedStatus As cPM_ReadStatus, _
     ByVal Context As String)
 '
-'------------------------------------------------------------------------------
-'                            ALIGN INJECTION CHECK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                             ALIGN INJECTION CHECK
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Runs one injected aligned start against a protected session and asserts the
 '   outcome, then proves every seam self-cleared (#44)
@@ -15559,13 +15559,13 @@ Private Sub AlignInjection_Check( _
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-11
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-11
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.AlignInjection_Check"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -15574,17 +15574,17 @@ Private Sub AlignInjection_Check( _
     Dim RaisedSource    As String                 'Error source of the injected start
     Dim RaisedText      As String                 'Error description of the injected start
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' COMMIT A SESSION TO PROTECT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Set PerfManager = New cPerformanceManager
         PerfManager.StrictMode = True
         PerfManager.StartTimer cPM_MethodTickCount, False, "Protected"
         T1Before = PerfManager.T1
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INJECT AND START
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PerfManager.StrictMode = StrictRun
         If InjectLoopRead Then
             PerfManager.Test_ForceNextAlignmentLoopReadFailure
@@ -15599,9 +15599,9 @@ Private Sub AlignInjection_Check( _
         Err.Clear
         On Error GoTo 0
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSERT THE OUTCOME
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         If StrictRun Then
             Test_Assert_EqualLong ExpectedNumber, RaisedNumber, Context & ": raises the expected error"
             If Len(ExpectedSource) > 0 Then
@@ -15626,9 +15626,9 @@ Private Sub AlignInjection_Check( _
             Test_Assert_True PerfManager.T1 > 0#, Context & ": commits a real start timestamp, not a sentinel"
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EVERY SEAM SELF-CLEARED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PerfManager.StrictMode = True
         PerfManager.StartTimer Method, True, "Ordinary"
         Test_Assert_EqualLong CLng(Method), CLng(PerfManager.ActiveMethodID), _
@@ -15636,9 +15636,9 @@ Private Sub AlignInjection_Check( _
         Test_Assert_EqualLong CLng(cPM_ReadOK), CLng(PerfManager.LastReadStatus), _
             Context & ": an ordinary aligned start reads cleanly afterwards"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CLEANUP
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         PerfManager.ResetEnvironment
         Set PerfManager = Nothing
 
@@ -15647,9 +15647,9 @@ End Sub
 Private Sub Test_TW_KeySeed_Boundaries()
 
 '
-'------------------------------------------------------------------------------
-'                         TEST TW KEY SEED BOUNDARIES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                          TEST TW KEY SEED BOUNDARIES
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that shared TW instance keys keep their format past the Long
 '   boundary, stay distinct for live registrations, are not rewound by
@@ -15696,13 +15696,13 @@ Private Sub Test_TW_KeySeed_Boundaries()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-10
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-10
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_TW_KeySeed_Boundaries"
 
     Dim PerfManagerA    As cPerformanceManager    'First instance keyed past the boundary
@@ -15713,9 +15713,9 @@ Private Sub Test_TW_KeySeed_Boundaries()
     Dim RaisedNumber    As Long                   'Error number raised at exhaustion
     Dim RaisedSource    As String                 'Error source raised at exhaustion
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "TW instance keys continue past the Long boundary and fail explicitly at exhaustion"
     'Enable case-level unexpected-error handling
@@ -15726,9 +15726,9 @@ Private Sub Test_TW_KeySeed_Boundaries()
         PreviousSeed = PM_TW_Test_SetKeySeed(2147483646#)
         SeedReplaced = True
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' KEYS ACROSS THE LONG BOUNDARY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Test_Assert_EqualString "cPM#2147483647", PM_TW_NewInstanceKey(), _
             "The largest Long seed issues its key in the usual format"
         Test_Assert_EqualString "cPM#2147483648", PM_TW_NewInstanceKey(), _
@@ -15748,17 +15748,17 @@ Private Sub Test_TW_KeySeed_Boundaries()
         Test_Assert_EqualLong 0, PM_TW_ActiveCount(), _
             "Both sessions end cleanly"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EMERGENCY RECOVERY DOES NOT REWIND THE SEED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The two instances took 2,147,483,649 and 2,147,483,650
         PM_TW_EndAllSessions
         Test_Assert_EqualString "cPM#2147483651", PM_TW_NewInstanceKey(), _
             "PM_TW_EndAllSessions does not rewind the key seed"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXHAUSTION IS EXPLICIT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'The last key of the space is still issued in full digits
         PM_TW_Test_SetKeySeed 999999999999999#
         Test_Assert_EqualString "cPM#1000000000000000", PM_TW_NewInstanceKey(), _
@@ -15778,9 +15778,9 @@ Private Sub Test_TW_KeySeed_Boundaries()
         Test_Assert_EqualString "M_cPM_TimeWasters.PM_TW_NewInstanceKey", RaisedSource, _
             "The exhaustion error names the issuing routine"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release the instances, then restore the seed: no key issued here is live
         On Error Resume Next
@@ -15801,9 +15801,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_TW_KeySeed_Boundaries" ' style-ignore: ErrorCapture
@@ -15815,9 +15815,9 @@ End Sub
 Private Sub Test_Demo_ButtonFallbackAction()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                       TEST DEMO BUTTON FALLBACK ACTION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that every demo-builder path that creates a button without an
 '   action macro assigns DEMO_DemoButton_NotAssigned, and that its message
@@ -15859,22 +15859,22 @@ Private Sub Test_Demo_ButtonFallbackAction()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-11
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-11
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Demo_ButtonFallbackAction"
 
     Dim WS              As Worksheet              'Sheet that hosts the test buttons
     Dim ShapeName       As Variant                'Each test button name
     Dim Fallback        As String                 'Expected fallback macro name
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Demo buttons built without an action run DEMO_DemoButton_NotAssigned"
     'Enable case-level unexpected-error handling
@@ -15883,9 +15883,9 @@ Private Sub Test_Demo_ButtonFallbackAction()
         Set WS = Suite_GetOrCreateLogSheet()
         Fallback = "DEMO_DemoButton_NotAssigned"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD BUTTONS THROUGH EVERY FALLBACK PATH
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Omitted action macro: the optional parameter's default
         DEMO_Add_DemoButton WS, "cPM_Test_FallbackDefault", "Default", 10, 10, 60, 20
     'Blank action macro
@@ -15901,9 +15901,9 @@ Private Sub Test_Demo_ButtonFallbackAction()
                 CStr(ShapeName) & " runs the fallback macro"
         Next ShapeName
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' THE MESSAGE NAMES THE BUTTON
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Test_Assert_EqualString _
             "The demo button ""cPM_Test_FallbackBlank"" has no action assigned.", _
             DEMO_DemoButton_NotAssignedText("cPM_Test_FallbackBlank"), _
@@ -15912,9 +15912,9 @@ Private Sub Test_Demo_ButtonFallbackAction()
             DEMO_DemoButton_NotAssignedText(vbNullString), _
             "The fallback message still reads well without a name"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Remove the test buttons from the log sheet
         On Error Resume Next
@@ -15933,9 +15933,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Demo_ButtonFallbackAction" ' style-ignore: ErrorCapture
@@ -15947,9 +15947,9 @@ End Sub
 Private Sub Test_Stats_TimingDomainLimit()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                        TEST STATS TIMING DOMAIN LIMIT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Validates that every statistics routine computes exactly at the upper
 '   bound of the timing domain, and that a value above it is rejected as out
@@ -15991,13 +15991,13 @@ Private Sub Test_Stats_TimingDomainLimit()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-11
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-11
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_cPM_Test.Test_Stats_TimingDomainLimit"
 
     Dim PerfManager     As cPerformanceManager    'Class under test
@@ -16007,9 +16007,9 @@ Private Sub Test_Stats_TimingDomainLimit()
     Dim RaisedNumber    As Long                   'Error number raised on rejection
     Dim RaisedText      As String                 'Error description raised on rejection
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Start the regression case
         Case_Begin "Statistics compute at the 1E+15 s bound and reject values above it"
     'Enable case-level unexpected-error handling
@@ -16022,9 +16022,9 @@ Private Sub Test_Stats_TimingDomainLimit()
         Huge(0) = 0#
         Huge(1) = 1E+200
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' AT THE BOUND EVERY ROUTINE HAS A DEFINED RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
         Test_Assert_ApproxDouble 500000000000000#, PerfManager.Stats_Mean(Edge), 0#, _
             "Mean at the bound is exact"
         Test_Assert_ApproxDouble 500000000000000#, PerfManager.Stats_Median(Edge), 0#, _
@@ -16038,9 +16038,9 @@ Private Sub Test_Stats_TimingDomainLimit()
         Test_Assert_True Len(PerfManager.Stats_Text(Edge)) > 0, _
             "Stats_Text summarizes a vector at the bound"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ABOVE THE BOUND IS OUT OF DOMAIN, NOT AN OVERFLOW
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'One second past the bound
         RaisedNumber = 0
         RaisedText = vbNullString
@@ -16069,9 +16069,9 @@ Private Sub Test_Stats_TimingDomainLimit()
         Test_Assert_True InStr(1, RaisedText, "not finite", vbTextCompare) = 0, _
             "A large finite value is not described as non-finite"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release the instance on a best-effort basis
         On Error Resume Next
@@ -16083,9 +16083,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_Stats_TimingDomainLimit" ' style-ignore: ErrorCapture
