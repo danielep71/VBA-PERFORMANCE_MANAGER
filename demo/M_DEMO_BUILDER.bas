@@ -4,9 +4,9 @@ Option Explicit
 Option Private Module
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' MODULE: M_DEMO_BUILDER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Provides reusable helper routines to build, reset, and format demo sheets
 '   consistently.
@@ -95,11 +95,11 @@ Option Private Module
 '
 ' UPDATED
 '   2026-10-21
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PUBLIC CONSTANTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Public Const COLOR_TITLE            As Long = 0                 'Title band color, RGB(0, 0, 0)
     Public Const COLOR_SUBTITLE         As Long = 6568980           'Subtitle band color
     Public Const COLOR_HEADER           As Long = 6568980           'Header band color
@@ -116,22 +116,22 @@ Option Private Module
     Public Const BTN_PRIMARY_P          As Long = &H853000          'Pressed state, #003085
     Public Const WHITE                  As Long = &HFFFFFF          'White
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PRIVATE CONSTANTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Private Const DEFAULT_BOOL_WS       As String = "DEMO"          'Default worksheet of the boolean list
     Private Const DEFAULT_BOOLLIST_NAME As String = "BoolList"      'Default name of the boolean list
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PRIVATE VARIABLES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Private mResetWorkbookName          As String                   'Reset workbook name
     Private mResetSheetName             As String                   'Reset sheet name
     Private mResetShapeName             As String                   'Reset shape name
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PUBLIC TYPES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Public Type tDemoFastModeState
         ScreenUpdating  As Boolean       'Saved Application.ScreenUpdating
         EnableEvents    As Boolean       'Saved Application.EnableEvents
@@ -139,9 +139,9 @@ Option Private Module
         Calculation     As XlCalculation 'Saved Application.Calculation
     End Type
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PRIVATE TYPES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Private Type tButtonAppearance
         FillVisible         As MsoTriState      'Original fill visibility
         FillColor           As Long             'Original fill color
@@ -163,9 +163,9 @@ Option Private Module
         LeftPos             As Double           'Original left position
     End Type
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ENUMS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Public Enum DemoInputValidationKind
         demoInputValidationNone = 0
         DemoInputValidationList = 1
@@ -189,9 +189,9 @@ Public Sub DEMO_Build_DemoTemplate( _
     Optional ByVal ShowFormulaBar As Boolean = True, Optional ByVal ShowHorizontalScrollBar As Boolean = True, _
     Optional ByVal ShowVerticalScrollBar As Boolean = True, Optional ByVal ZoomPercent As Long = 0)
 '
-'------------------------------------------------------------------------------
-'                             BUILD DEMO TEMPLATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                              BUILD DEMO TEMPLATE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Creates or rebuilds a demo worksheet with a standard title/subtitle layout
 '   and configurable base formatting
@@ -277,13 +277,13 @@ Public Sub DEMO_Build_DemoTemplate( _
 '   - SeparatorColumns and HideColumnsFrom are retained in the signature only
 '     for backward compatibility
 '
-' UPDATED
-'   2026-04-18
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-18
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME                 As String = "M_DEMO_BUILDER.DEMO_Build_DemoTemplate"
 
     Dim WB                          As Workbook       'Target workbook
@@ -315,9 +315,9 @@ Public Sub DEMO_Build_DemoTemplate( _
     Dim SavedErrSrc                 As String         'Captured error source
     Dim SavedErrDesc                As String         'Captured error description
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reject an empty worksheet name
         If Len(Trim$(WS_Name)) = 0 Then
             Err.Raise vbObjectError + 2000, PROC_NAME, _
@@ -378,27 +378,27 @@ Public Sub DEMO_Build_DemoTemplate( _
                 "TargetWorkbook must be a Workbook object when supplied."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESET SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Get or create the target worksheet
         Set WS = DEMO_GetOrCreateSheet(WB, WS_Name)
 
     'Preserve print pagination: demo layout does not need printer-dependent resets
         DEMO_Reset_Sheet WS, RemovePageBreaks:=False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE WORKSHEET LIMITS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Capture the last available worksheet row
         MaxRow = WS.Rows.Count
 
     'Capture the last available worksheet column
         MaxCol = WS.Columns.Count
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE CONTENT COLUMN BLOCK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve the trimmed content-column specification
         ContentText = Trim$(ContentColumns)
 
@@ -446,9 +446,9 @@ Public Sub DEMO_Build_DemoTemplate( _
                 "ContentColumns must extend at least through column B."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DERIVE SEPARATOR / HIDDEN COLUMN LOGIC
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Derive the separator column as the next column after the content block
         EffectiveSeparatorColIndex = ContentLastColIndex + 1
 
@@ -462,18 +462,18 @@ Public Sub DEMO_Build_DemoTemplate( _
     'Resolve the effective first hidden-column text
         EffectiveHideColumnsFrom = DEMO_ColumnLetter(EffectiveHideFromColIndex)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE ROW-HIDE REQUEST
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reject invalid row-hide requests
         If HideRowsFrom < 1 Or HideRowsFrom > MaxRow Then
             Err.Raise vbObjectError + 2019, PROC_NAME, _
                 "HideRowsFrom must be between 1 and the worksheet last row."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY GLOBAL SHEET FORMATTING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the standard tab color
         WS.Tab.Color = COLOR_SUBTITLE
 
@@ -487,9 +487,9 @@ Public Sub DEMO_Build_DemoTemplate( _
             .WrapText = False
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY COLUMN / ROW LAYOUT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the configured left-margin column widths
         If Len(Trim$(LeftMarginColumns)) > 0 Then
             WS.Columns(LeftMarginColumns).ColumnWidth = LeftMarginColumnWidth
@@ -510,18 +510,18 @@ Public Sub DEMO_Build_DemoTemplate( _
     'Apply the configured body-row height range
         WS.Rows(CStr(BodyRowFrom) & ":" & CStr(BodyRowTo)).RowHeight = BodyRowHeight
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE TITLE / SUBTITLE BANDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Resolve the title-band range from column B to the last content column
         Set TitleBandRange = WS.Range("B1:" & DEMO_ColumnLetter(ContentLastColIndex) & "1")
 
     'Resolve the subtitle-band range from column B to the last content column
         Set SubTitleBandRange = WS.Range("B2:" & DEMO_ColumnLetter(ContentLastColIndex) & "2")
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORMAT TITLE / SUBTITLE BANDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write and format the title band
         DEMO_Write_BandHeader _
             TargetRange:=TitleBandRange, _
@@ -544,9 +544,9 @@ Public Sub DEMO_Build_DemoTemplate( _
             IsBorder:=True, _
             IsCentered:=False
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' HIDE TRAILING ROWS / COLUMNS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Hide all rows from HideRowsFrom to the final worksheet row when requested
         If HideRowsFrom < MaxRow Then
             WS.Rows(CStr(HideRowsFrom) & ":" & CStr(MaxRow)).Hidden = True
@@ -557,9 +557,9 @@ Public Sub DEMO_Build_DemoTemplate( _
             WS.Range(WS.Columns(EffectiveHideFromColIndex), WS.Columns(MaxCol)).EntireColumn.Hidden = True
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY SCROLL AREA
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Compute the last visible worksheet row
         If HideRowsFrom < MaxRow Then
             LastVisibleRow = HideRowsFrom - 1
@@ -578,9 +578,9 @@ Public Sub DEMO_Build_DemoTemplate( _
             WS.ScrollArea = vbNullString
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY VIEW SETTINGS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply window-level view settings only when the target workbook is active
         If WB Is ActiveWorkbook Then
 
@@ -614,9 +614,9 @@ Public Sub DEMO_Build_DemoTemplate( _
             Application.DisplayFormulaBar = ShowFormulaBar
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Release the object references
         Set WB = Nothing
@@ -630,9 +630,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Capture the original error before cleanup
         SavedErrNum = Err.Number
@@ -647,9 +647,9 @@ End Sub
 Private Function DEMO_ColumnLetter(ByVal ColIndex As Long) As String
 
 '
-'------------------------------------------------------------------------------
-'                                COLUMN LETTER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                 COLUMN LETTER
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the Excel column letter for a 1-based column index
 '
@@ -668,31 +668,31 @@ Private Function DEMO_ColumnLetter(ByVal ColIndex As Long) As String
 ' ERROR POLICY
 '   Raises when ColIndex is less than 1
 '
-' UPDATED
-'   2026-04-18
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-18
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_DEMO_BUILDER.DEMO_ColumnLetter"
 
     Dim N                   As Long          'Working column index
     Dim R                   As Long          'Current base-26 remainder
     Dim S                   As String        'Accumulated column text
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reject invalid column indices
         If ColIndex < 1 Then
             Err.Raise vbObjectError + 2025, PROC_NAME, _
                 "Column index must be >= 1."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CONVERT INDEX TO LETTER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Initialize the working index
         N = ColIndex
 
@@ -703,9 +703,9 @@ Private Function DEMO_ColumnLetter(ByVal ColIndex As Long) As String
             N = (N - 1) \ 26
         Loop
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the resolved column letter
         DEMO_ColumnLetter = S
 
@@ -714,9 +714,9 @@ End Function
 Public Sub DEMO_Begin_FastMode(ByRef StateOut As tDemoFastModeState)
 
 '
-'------------------------------------------------------------------------------
-'                               BEGIN FAST MODE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                BEGIN FAST MODE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Captures the current Excel Application state and switches Excel into a
 '   reduced-noise fast mode suitable for sheet-building operations.
@@ -756,22 +756,22 @@ Public Sub DEMO_Begin_FastMode(ByRef StateOut As tDemoFastModeState)
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE CURRENT STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Capture the current Excel Application state
         StateOut.ScreenUpdating = Application.ScreenUpdating
         StateOut.EnableEvents = Application.EnableEvents
         StateOut.DisplayAlerts = Application.DisplayAlerts
         StateOut.Calculation = Application.Calculation
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY FAST MODE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reduce UI noise while building or rebuilding workbook structures
         Application.ScreenUpdating = False
         Application.EnableEvents = False
@@ -783,9 +783,9 @@ End Sub
 Public Sub DEMO_End_FastMode(ByRef StateIn As tDemoFastModeState)
 
 '
-'------------------------------------------------------------------------------
-'                                END FAST MODE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                 END FAST MODE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Restores a previously saved Excel Application state.
 '
@@ -809,13 +809,13 @@ Public Sub DEMO_End_FastMode(ByRef StateIn As tDemoFastModeState)
 ' ERROR POLICY
 '   Raises errors normally.
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESTORE SAVED STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Restore the previously captured Excel Application state
         Application.ScreenUpdating = StateIn.ScreenUpdating
         Application.EnableEvents = StateIn.EnableEvents
@@ -831,9 +831,9 @@ Public Sub DEMO_Set_RangeBorder( _
     Optional ByVal IncludeInside As Boolean = True, _
     Optional ByVal InsideColor As Long = vbWhite)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               SET RANGE BORDER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies a consistent border format to a target range.
 '
@@ -890,19 +890,19 @@ Public Sub DEMO_Set_RangeBorder( _
 '   - InsideColor defaults to white so the caller can visually separate inner
 '     grid lines from the outer frame when desired
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no target range was supplied
         If Target Is Nothing Then Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY OUTSIDE BORDERS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the left border
         With Target.Borders(xlEdgeLeft)
             .LineStyle = xlContinuous
@@ -931,9 +931,9 @@ Public Sub DEMO_Set_RangeBorder( _
             .Color = BorderColor
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY INSIDE BORDERS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply inside borders only when requested
         If IncludeInside Then
 
@@ -958,9 +958,9 @@ End Sub
 Public Function DEMO_GetOrCreateSheet(ByVal WB As Workbook, ByVal SheetName As String) As Worksheet
 
 '
-'------------------------------------------------------------------------------
-'                             GET OR CREATE SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                              GET OR CREATE SHEET
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns an existing worksheet by name, or creates it if missing.
 '
@@ -993,20 +993,20 @@ Public Function DEMO_GetOrCreateSheet(ByVal WB As Workbook, ByVal SheetName As S
 ' NOTES
 '   The sheet name is compared without regard to case (vbTextCompare)
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.DEMO_GetOrCreateSheet"
 
     Dim WS As Worksheet     'Worksheet iterator / result
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reject a missing workbook reference
         If WB Is Nothing Then
             Err.Raise vbObjectError + 2001, PROC_NAME, _
@@ -1019,9 +1019,9 @@ Public Function DEMO_GetOrCreateSheet(ByVal WB As Workbook, ByVal SheetName As S
                 "Worksheet name cannot be blank."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' SEARCH EXISTING SHEETS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Search for an existing worksheet with the requested name
         For Each WS In WB.Worksheets
             If StrComp(WS.Name, SheetName, vbTextCompare) = 0 Then
@@ -1030,24 +1030,24 @@ Public Function DEMO_GetOrCreateSheet(ByVal WB As Workbook, ByVal SheetName As S
             End If
         Next WS
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CREATE SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Create a new worksheet because the requested one does not yet exist
         Set WS = WB.Worksheets.Add(After:=WB.Worksheets(WB.Worksheets.Count))
 
     'Assign the requested name to the new worksheet
         WS.Name = SheetName
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the existing or newly created worksheet
         Set DEMO_GetOrCreateSheet = WS
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the worksheet reference
         Set WS = Nothing
 
@@ -1071,9 +1071,9 @@ Public Sub DEMO_Reset_Sheet( _
     Optional ByVal ProtectPassword As String = vbNullString, _
     Optional ByVal ReProtectAtEnd As Boolean = False)
 '
-'------------------------------------------------------------------------------
-'                                 RESET SHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                  RESET SHEET
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Clears a worksheet to a clean, reusable state for demo-sheet rebuilding
 '
@@ -1180,13 +1180,13 @@ Public Sub DEMO_Reset_Sheet( _
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_DEMO_BUILDER.DEMO_Reset_Sheet"
 
     Dim WS                  As Worksheet    'Resolved worksheet to reset
@@ -1196,15 +1196,15 @@ Public Sub DEMO_Reset_Sheet( _
     Dim SavedErrSource      As String       'Captured error source
     Dim SavedErrDescription As String       'Captured error description
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enable structured cleanup on failure
         On Error GoTo CleanFail
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE TARGET WORKSHEET
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Use ActiveSheet when no worksheet argument was supplied
         If IsMissing(WS_In) Or IsEmpty(WS_In) Then
 
@@ -1246,15 +1246,15 @@ Public Sub DEMO_Reset_Sheet( _
                 "WS_In must be omitted or be a Worksheet object."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE PROTECTION STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Capture whether the sheet is protected on entry
         WasProtected = WS.ProtectContents Or WS.ProtectDrawingObjects Or WS.ProtectScenarios
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' OPTIONAL UNPROTECT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Temporarily unprotect the sheet when protection is active
         If WasProtected Then
             If Len(ProtectPassword) > 0 Then
@@ -1265,9 +1265,9 @@ Public Sub DEMO_Reset_Sheet( _
             End If
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' REMOVE SHAPES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Delete all shapes currently present on the worksheet when requested
         If DeleteShapes Then
             For ItemIndex = WS.Shapes.Count To 1 Step -1
@@ -1275,9 +1275,9 @@ Public Sub DEMO_Reset_Sheet( _
             Next ItemIndex
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' REMOVE TABLES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Delete all ListObjects currently present on the worksheet when requested
         If DeleteTables Then
             For ItemIndex = WS.ListObjects.Count To 1 Step -1
@@ -1285,17 +1285,17 @@ Public Sub DEMO_Reset_Sheet( _
             Next ItemIndex
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' UNMERGE CELLS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Remove any existing merges when requested
         If UnmergeCells Then
             WS.Cells.UnMerge
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CLEAR VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Delete any data-validation rules from the sheet when requested
         If ClearValidation Then
             On Error Resume Next
@@ -1303,17 +1303,17 @@ Public Sub DEMO_Reset_Sheet( _
             On Error GoTo CleanFail
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CLEAR CELLS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Clear values, formulas, formats, and general cell state when requested
         If ClearCells Then
             WS.Cells.Clear
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CLEAR COMMENTS / NOTES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Explicitly clear comments and notes when requested
         If ClearCommentsAndNotes Then
             On Error Resume Next
@@ -1322,17 +1322,17 @@ Public Sub DEMO_Reset_Sheet( _
             On Error GoTo CleanFail
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESET CELL TEXT LAYOUT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Remove word wrap from all cells when requested
         If ResetWrapText Then
             WS.Cells.WrapText = False
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' UNHIDE ROWS / COLUMNS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Unhide all worksheet rows when requested
         If UnhideRows Then
             WS.Rows.Hidden = False
@@ -1343,9 +1343,9 @@ Public Sub DEMO_Reset_Sheet( _
             WS.Columns.Hidden = False
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESET VIEW-LIKE SHEET PROPERTIES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reset column widths to a neutral default when requested
         If ResetColumnWidths Then
             WS.Cells.ColumnWidth = 8.43
@@ -1361,9 +1361,9 @@ Public Sub DEMO_Reset_Sheet( _
             WS.Tab.ColorIndex = xlColorIndexNone
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' REMOVE PAGE BREAKS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Remove page breaks on a best-effort basis when requested
         If RemovePageBreaks Then
             On Error Resume Next
@@ -1377,18 +1377,18 @@ Public Sub DEMO_Reset_Sheet( _
             On Error GoTo CleanFail
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' OPTIONAL RE-PROTECT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanExit:
     'Re-protect the sheet when requested and when it was protected on entry
         If WasProtected And ReProtectAtEnd Then
             WS.Protect Password:=ProtectPassword
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the worksheet reference
         Set WS = Nothing
     'Re-raise the captured error after cleanup when needed
@@ -1398,9 +1398,9 @@ CleanExit:
     'Exit before the error handler
         Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ERROR HANDLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 CleanFail:
     'Capture the original error details before cleanup
         SavedErrNumber = Err.Number
@@ -1415,9 +1415,9 @@ End Sub
 Public Sub DEMO_Format_Labels(ByVal TargetRange As Range)
 
 '
-'------------------------------------------------------------------------------
-'                                FORMAT LABELS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                 FORMAT LABELS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies a standard label format to a target range.
 '
@@ -1447,19 +1447,19 @@ Public Sub DEMO_Format_Labels(ByVal TargetRange As Range)
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no target range was supplied
         If TargetRange Is Nothing Then Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY FORMAT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the standard label formatting
         With TargetRange
             .Interior.Color = COLOR_SUBHEADER
@@ -1469,9 +1469,9 @@ Public Sub DEMO_Format_Labels(ByVal TargetRange As Range)
             .Font.Color = vbWhite
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY BORDER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply borders to the label block
         DEMO_Set_RangeBorder TargetRange, RGB(0, 0, 0), xlThin, True
 
@@ -1480,9 +1480,9 @@ End Sub
 Public Sub DEMO_Format_InputCell(ByVal TargetRange As Range)
 
 '
-'------------------------------------------------------------------------------
-'                              FORMAT INPUT CELL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                               FORMAT INPUT CELL
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Formats one or more demo control-input cells consistently.
 '
@@ -1513,19 +1513,19 @@ Public Sub DEMO_Format_InputCell(ByVal TargetRange As Range)
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no target range was supplied
         If TargetRange Is Nothing Then Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY FORMAT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the standard control-input formatting
         With TargetRange
             .Interior.Color = COLOR_INPUT
@@ -1533,9 +1533,9 @@ Public Sub DEMO_Format_InputCell(ByVal TargetRange As Range)
             .HorizontalAlignment = xlCenter
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY BORDER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply borders to the input range
         DEMO_Set_RangeBorder TargetRange, RGB(0, 0, 0), xlThin, True
 
@@ -1544,9 +1544,9 @@ End Sub
 Public Sub DEMO_Format_OutputCell(ByVal TargetRange As Range)
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                              FORMAT OUTPUT CELL
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Formats one or more output/result cells consistently.
 '
@@ -1575,19 +1575,19 @@ Public Sub DEMO_Format_OutputCell(ByVal TargetRange As Range)
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no target range was supplied
         If TargetRange Is Nothing Then Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY FORMAT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the standard output formatting
         With TargetRange
             .Interior.Pattern = xlNone
@@ -1597,9 +1597,9 @@ Public Sub DEMO_Format_OutputCell(ByVal TargetRange As Range)
             .HorizontalAlignment = xlLeft
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY BORDER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply borders to the output range
         DEMO_Set_RangeBorder TargetRange, RGB(0, 0, 0), xlThin, True
 
@@ -1615,9 +1615,9 @@ Public Sub DEMO_Write_BandHeader( _
     Optional ByVal IsBorder As Boolean = True, _
     Optional ByVal IsCentered As Boolean = True)
 '
-'------------------------------------------------------------------------------
-'                              WRITE BAND HEADER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                               WRITE BAND HEADER
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Writes and formats one header band without merged cells, centered across
 '   the band by default or left aligned on request.
@@ -1677,33 +1677,33 @@ Public Sub DEMO_Write_BandHeader( _
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-10-21
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-10-21
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no target range was supplied
         If TargetRange Is Nothing Then Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESET RANGE STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Ensure the target range is not merged
         TargetRange.UnMerge
     'Clear any prior contents from the full target range
         TargetRange.ClearContents
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WRITE HEADER TEXT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the header text into the first cell only
         TargetRange.Cells(1, 1).Value = HeaderText
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY FORMAT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the requested band formatting
         With TargetRange
             .Interior.Color = FillColor
@@ -1718,9 +1718,9 @@ Public Sub DEMO_Write_BandHeader( _
             .VerticalAlignment = xlCenter
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY BORDER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the border when requested
         If IsBorder Then DEMO_Set_RangeBorder TargetRange, RGB(0, 0, 0), xlThin, False
 
@@ -1729,9 +1729,9 @@ End Sub
 Public Sub DEMO_Apply_ValidationList(ByVal TargetCell As Range, ByVal ListText As String)
 
 '
-'------------------------------------------------------------------------------
-'                            APPLY VALIDATION LIST
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                             APPLY VALIDATION LIST
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies an in-cell dropdown validation list to a target cell or range.
 '
@@ -1768,18 +1768,18 @@ Public Sub DEMO_Apply_ValidationList(ByVal TargetCell As Range, ByVal ListText A
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.DEMO_Apply_ValidationList"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no target range was supplied
         If TargetCell Is Nothing Then Exit Sub
 
@@ -1789,24 +1789,24 @@ Public Sub DEMO_Apply_ValidationList(ByVal TargetCell As Range, ByVal ListText A
                 "Validation list source cannot be blank."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESET VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Delete any prior validation from the target range
         TargetCell.Validation.Delete
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the requested dropdown validation list
         TargetCell.Validation.Add Type:=xlValidateList, _
             AlertStyle:=xlValidAlertStop, _
             Operator:=xlBetween, _
             Formula1:=ListText
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CONFIGURE VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Allow blanks
         TargetCell.Validation.IgnoreBlank = True
 
@@ -1827,9 +1827,9 @@ Public Sub DEMO_Apply_NumericValidation( _
     ByVal MaxValue As Double, _
     Optional ByVal AllowDecimals As Boolean = True)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                           APPLY NUMERIC VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies a Data Validation rule requiring numeric values between MinValue
 '   and MaxValue inclusive.
@@ -1879,28 +1879,28 @@ Public Sub DEMO_Apply_NumericValidation( _
 '   - When AllowDecimals = False, decimal values are rejected
 '   - Formula1 / Formula2 are passed as strings to the Validation object
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_DEMO_BUILDER.DEMO_Apply_NumericValidation"
 
     Dim Lo              As Double   'Normalized lower bound
     Dim Hi              As Double   'Normalized upper bound
     Dim ValidationType  As Long     'Validation type to apply
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no target range was supplied
         If Target Is Nothing Then Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' NORMALIZE BOUNDS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Store the lower and upper bounds in ascending order
         If MinValue <= MaxValue Then
             Lo = MinValue
@@ -1910,9 +1910,9 @@ Public Sub DEMO_Apply_NumericValidation( _
             Hi = MinValue
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' SELECT VALIDATION TYPE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Choose decimal or whole-number validation
         If AllowDecimals Then
             ValidationType = xlValidateDecimal
@@ -1920,15 +1920,15 @@ Public Sub DEMO_Apply_NumericValidation( _
             ValidationType = xlValidateWholeNumber
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESET VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Remove any existing validation rule from the target
         Target.Validation.Delete
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply numeric validation between the normalized bounds
         Target.Validation.Add Type:=ValidationType, _
             AlertStyle:=xlValidAlertStop, _
@@ -1936,9 +1936,9 @@ Public Sub DEMO_Apply_NumericValidation( _
             Formula1:=CStr(Lo), _
             Formula2:=CStr(Hi)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CONFIGURE ALERTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Allow blanks
         Target.Validation.IgnoreBlank = True
 
@@ -1953,9 +1953,9 @@ End Sub
 Public Sub DEMO_Apply_InputOnlyValidation(ByVal Target As Range)
 
 '
-'------------------------------------------------------------------------------
-'                         APPLY INPUT-ONLY VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                          APPLY INPUT-ONLY VALIDATION
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies a Data Validation rule that accepts any entry, so the cell can
 '   show an input message without restricting what the user types.
@@ -1988,33 +1988,33 @@ Public Sub DEMO_Apply_InputOnlyValidation(ByVal Target As Range)
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-12-04
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-12-04
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no target range was supplied
         If Target Is Nothing Then Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESET VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Remove any existing validation rule from the target
         Target.Validation.Delete
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply a rule that accepts any value
         Target.Validation.Add Type:=xlValidateInputOnly, _
             AlertStyle:=xlValidAlertStop, _
             Operator:=xlBetween
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CONFIGURE VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Allow blanks
         Target.Validation.IgnoreBlank = True
 
@@ -2030,9 +2030,9 @@ Public Sub DEMO_Set_ValidationMessages( _
     Optional ByVal ErrorTitle As String = "", _
     Optional ByVal ErrorMessage As String = "") ' style-ignore: NullString
 '
-'------------------------------------------------------------------------------
-'                           SET VALIDATION MESSAGES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                            SET VALIDATION MESSAGES
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Sets the input title and message, and the error title and message, of the
 '   Data Validation rule already applied to a target cell or range.
@@ -2077,21 +2077,21 @@ Public Sub DEMO_Set_ValidationMessages( _
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-12-04
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-12-04
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.DEMO_Set_ValidationMessages"
 
     Const cMaxTitle     As Long = 32    'Excel limit for validation titles
     Const cMaxMessage   As Long = 255   'Excel limit for validation messages
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no target range was supplied
         If Target Is Nothing Then Exit Sub
 
@@ -2105,9 +2105,9 @@ Public Sub DEMO_Set_ValidationMessages( _
                 "A validation message is longer than 255 characters."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WRITE MESSAGES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the input title and message
         If Len(InputTitle) > 0 Then Target.Validation.InputTitle = InputTitle
         If Len(InputMessage) > 0 Then Target.Validation.InputMessage = InputMessage
@@ -2121,9 +2121,9 @@ End Sub
 Public Sub DEMO_Create_BoolList(Optional ByVal WS_Name As String = DEFAULT_BOOL_WS)
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               CREATE BOOL LIST
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Creates a workbook-level named range "BoolList" containing the literal text
 '   values "TRUE" and "FALSE" for use in Data Validation lists.
@@ -2165,30 +2165,30 @@ Public Sub DEMO_Create_BoolList(Optional ByVal WS_Name As String = DEFAULT_BOOL_
 '   - This creates a text list, not a Boolean list
 '   - That is intentional so the dropdown remains locale-independent
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.DEMO_Create_BoolList"
 
     Dim WB      As Workbook      'Target workbook
     Dim WS      As Worksheet     'Target worksheet
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INITIALIZE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Use the workbook that contains this module
         Set WB = ThisWorkbook
 
     'Get or create the target worksheet
         Set WS = DEMO_GetOrCreateSheet(WB, WS_Name)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WRITE HELPER LIST
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the helper-list label
         WS.Range("AA1").Value = DEFAULT_BOOLLIST_NAME
 
@@ -2199,9 +2199,9 @@ Public Sub DEMO_Create_BoolList(Optional ByVal WS_Name As String = DEFAULT_BOOL_
         WS.Range("AA2").Value = "TRUE"
         WS.Range("AA3").Value = "FALSE"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RECREATE WORKBOOK NAME
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Delete the existing workbook-level name if already present
         On Error Resume Next
         WB.Names(DEFAULT_BOOLLIST_NAME).Delete
@@ -2211,15 +2211,15 @@ Public Sub DEMO_Create_BoolList(Optional ByVal WS_Name As String = DEFAULT_BOOL_
         WB.Names.Add Name:=DEFAULT_BOOLLIST_NAME, _
             RefersTo:="='" & WS.Name & "'!$AA$2:$AA$3"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' HIDE HELPER AREA
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Hide the helper columns used to store the list
         DEMO_Hide_HelperColumns WS, "AA:AZ"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the object references
         Set WS = Nothing
         Set WB = Nothing
@@ -2231,9 +2231,9 @@ Public Sub DEMO_Apply_BoolValidation( _
     Optional ByVal WS_Name As String = DEFAULT_BOOL_WS, _
     Optional ByVal ListName As String = DEFAULT_BOOLLIST_NAME)
 '
-'------------------------------------------------------------------------------
-'                            APPLY BOOL VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                             APPLY BOOL VALIDATION
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies a locale-independent TRUE/FALSE validation list to a target range.
 '
@@ -2266,25 +2266,25 @@ Public Sub DEMO_Apply_BoolValidation( _
 '   - DEMO_Create_BoolList
 '   - DEMO_Apply_ValidationList
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no target range was supplied
         If Target Is Nothing Then Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ENSURE BOOL LIST
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Ensure the workbook-level TRUE/FALSE helper list exists
         DEMO_Create_BoolList WS_Name
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply validation using the workbook-level BoolList name
         DEMO_Apply_ValidationList Target, "=" & ListName
 
@@ -2295,9 +2295,9 @@ Public Sub DEMO_Set_WorkbookName( _
     ByVal NameText As String, _
     ByVal TargetCell As Range)
 '
-'------------------------------------------------------------------------------
-'                              SET WORKBOOK NAME
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                               SET WORKBOOK NAME
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Creates or refreshes a workbook-level defined name pointing to one cell.
 '
@@ -2331,18 +2331,18 @@ Public Sub DEMO_Set_WorkbookName( _
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.DEMO_Set_WorkbookName"
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reject a missing workbook reference
         If WB Is Nothing Then
             Err.Raise vbObjectError + 2004, PROC_NAME, _
@@ -2361,17 +2361,17 @@ Public Sub DEMO_Set_WorkbookName( _
                 "Target cell cannot be Nothing."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DELETE EXISTING NAME
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Delete the existing workbook-level name when present
         On Error Resume Next
         WB.Names(NameText).Delete
         On Error GoTo 0
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CREATE NAME
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Create the workbook-level name so it refers to the requested target cell
         WB.Names.Add Name:=NameText, _
             RefersTo:="='" & TargetCell.Parent.Name & "'!" & TargetCell.Address
@@ -2388,9 +2388,9 @@ Public Sub DEMO_Add_DemoButton( _
     ByVal ShapeHeight As Double, _
     Optional ByVal ActionMacro As String = "DEMO_DemoButton_NotAssigned")
 '
-'------------------------------------------------------------------------------
-'                               ADD DEMO BUTTON
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                ADD DEMO BUTTON
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Creates one demo button as a worksheet Shape.
 '
@@ -2445,20 +2445,20 @@ Public Sub DEMO_Add_DemoButton( _
 '   An ActionMacro without "!" is qualified with the name of the workbook
 '   that holds this module
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.DEMO_Add_DemoButton"
 
     Dim Shp As Shape   'Created button shape
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reject a missing worksheet reference
         If WS Is Nothing Then
             Err.Raise vbObjectError + 2007, PROC_NAME, _
@@ -2475,9 +2475,9 @@ Public Sub DEMO_Add_DemoButton( _
                 "Button width and height must be positive."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CREATE SHAPE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Create a rounded-rectangle shape for the demo button
         Set Shp = WS.Shapes.AddShape(Type:=msoShapeRoundedRectangle, _
             Left:=LeftPos, _
@@ -2485,9 +2485,9 @@ Public Sub DEMO_Add_DemoButton( _
             Width:=ShapeWidth, _
             Height:=ShapeHeight)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN BASIC PROPERTIES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Assign the internal shape name
         Shp.Name = ShapeName
 
@@ -2500,9 +2500,9 @@ Public Sub DEMO_Add_DemoButton( _
             Shp.OnAction = "'" & ThisWorkbook.Name & "'!" & ActionMacro
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORMAT SHAPE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply button styling and visible caption text
         With Shp
             .Fill.ForeColor.RGB = COLOR_BUTTON
@@ -2515,9 +2515,9 @@ Public Sub DEMO_Add_DemoButton( _
             .TextFrame2.TextRange.ParagraphFormat.Alignment = msoAlignCenter
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the shape reference
         Set Shp = Nothing
 
@@ -2526,9 +2526,9 @@ End Sub
 Public Sub DEMO_DemoButton_NotAssigned()
 
 '
-'------------------------------------------------------------------------------
-'                        DEMO DEMO BUTTON NOT ASSIGNED
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                         DEMO DEMO BUTTON NOT ASSIGNED
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Fallback action of a demo button built without an action macro: tells the
 '   user that no action is assigned to it.
@@ -2558,28 +2558,28 @@ Public Sub DEMO_DemoButton_NotAssigned()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-11
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-11
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.DEMO_DemoButton_NotAssigned"
 
     Dim CallerName  As Variant   'Application.Caller value
     Dim ButtonName  As String    'Name of the clicked shape, if any
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' IDENTIFY THE BUTTON
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'A shape passes its name; any other caller passes an error value
         CallerName = Application.Caller
         If VarType(CallerName) = vbString Then ButtonName = CStr(CallerName)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' INFORM THE USER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Report the missing action without touching any state
         MsgBox DEMO_DemoButton_NotAssignedText(ButtonName), vbInformation, "Demo button"
 
@@ -2588,9 +2588,9 @@ End Sub
 Public Function DEMO_DemoButton_NotAssignedText(ByVal ButtonName As String) As String
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                      DEMO DEMO BUTTON NOT ASSIGNED TEXT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the message DEMO_DemoButton_NotAssigned shows.
 '
@@ -2619,13 +2619,13 @@ Public Function DEMO_DemoButton_NotAssignedText(ByVal ButtonName As String) As S
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-11-11
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-11-11
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD MESSAGE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Name the button when Excel identified it
         If Len(ButtonName) > 0 Then
             DEMO_DemoButton_NotAssignedText = "The demo button """ & ButtonName & _
@@ -2639,9 +2639,9 @@ End Function
 Public Sub DEMO_Hide_HelperColumns(ByVal WS As Worksheet, ByVal ColumnAddress As String)
 
 '
-'------------------------------------------------------------------------------
-'                             HIDE HELPER COLUMNS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                              HIDE HELPER COLUMNS
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Hides one or more helper columns used to store internal lists or support
 '   data on a demo sheet.
@@ -2674,22 +2674,22 @@ Public Sub DEMO_Hide_HelperColumns(ByVal WS As Worksheet, ByVal ColumnAddress As
 ' ERROR POLICY
 '   Raises errors normally.
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no worksheet was supplied
         If WS Is Nothing Then Exit Sub
 
     'Exit quietly when no column address was supplied
         If Len(Trim$(ColumnAddress)) = 0 Then Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY HIDE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Hide the requested helper columns
         WS.Columns(ColumnAddress).Hidden = True
 
@@ -2701,9 +2701,9 @@ Public Function DEMO_Create_Table( _
     Optional ByVal TableStyleName As String = "TableStyleMedium2") _
     As ListObject
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                                 CREATE TABLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Creates or recreates an Excel ListObject on a target range.
 '
@@ -2740,20 +2740,20 @@ Public Function DEMO_Create_Table( _
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.DEMO_Create_Table"
 
     Dim Lo As ListObject   'Created or replaced table
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Reject a missing target range
         If TargetRange Is Nothing Then
             Err.Raise vbObjectError + 2010, PROC_NAME, _
@@ -2766,17 +2766,17 @@ Public Function DEMO_Create_Table( _
                 "Table name cannot be blank."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DELETE EXISTING TABLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Delete an existing same-sheet table with the requested name when present
         On Error Resume Next
         TargetRange.Worksheet.ListObjects(TableName).Delete
         On Error GoTo 0
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CREATE TABLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Create the new table from the target range
         Set Lo = TargetRange.Worksheet.ListObjects.Add( _
             SourceType:=xlSrcRange, _
@@ -2789,15 +2789,15 @@ Public Function DEMO_Create_Table( _
     'Apply the requested table style
         Lo.TableStyle = TableStyleName
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the created table
         Set DEMO_Create_Table = Lo
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the table reference
         Set Lo = Nothing
 
@@ -2806,9 +2806,9 @@ End Function
 Public Sub DEMO_Clear_TableBody(ByVal TableObject As ListObject)
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               CLEAR TABLE BODY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Clears the data body of a table while preserving its header row and
 '   structure.
@@ -2831,19 +2831,19 @@ Public Sub DEMO_Clear_TableBody(ByVal TableObject As ListObject)
 ' ERROR POLICY
 '   Raises errors normally.
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no table was supplied
         If TableObject Is Nothing Then Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CLEAR BODY
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Delete the table body rows when present
         If Not TableObject.DataBodyRange Is Nothing Then
             TableObject.DataBodyRange.Delete
@@ -2854,9 +2854,9 @@ End Sub
 Public Sub DEMO_Append_TableRow(ByVal TableObject As ListObject, ByVal RowValues As Variant)
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                               APPEND TABLE ROW
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Appends one row of values to an Excel table.
 '
@@ -2893,13 +2893,13 @@ Public Sub DEMO_Append_TableRow(ByVal TableObject As ListObject, ByVal RowValues
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-03-30
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-03-30
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.DEMO_Append_TableRow"
 
     Dim LR          As ListRow  'Newly appended row
@@ -2908,9 +2908,9 @@ Public Sub DEMO_Append_TableRow(ByVal TableObject As ListObject, ByVal RowValues
     Dim HiBound     As Long     'Upper bound of the values array
     Dim MaxWrite    As Long     'Maximum number of values to write
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' VALIDATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Exit quietly when no table was supplied
         If TableObject Is Nothing Then Exit Sub
 
@@ -2920,9 +2920,9 @@ Public Sub DEMO_Append_TableRow(ByVal TableObject As ListObject, ByVal RowValues
                 "RowValues must be a one-dimensional array."
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ADD TABLE ROW
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Add one new row to the table
         Set LR = TableObject.ListRows.Add
 
@@ -2933,17 +2933,17 @@ Public Sub DEMO_Append_TableRow(ByVal TableObject As ListObject, ByVal RowValues
     'Determine how many values can be written
         MaxWrite = Application.Min(HiBound - LoBound + 1, TableObject.ListColumns.Count)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WRITE VALUES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the supplied values into the new row, left to right
         For ColumnIndex = 1 To MaxWrite
             LR.Range.Cells(1, ColumnIndex).Value = RowValues(LoBound + ColumnIndex - 1)
         Next ColumnIndex
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the new row reference
         Set LR = Nothing
 
@@ -2956,9 +2956,9 @@ Public Sub DEMO_Prepare_LabeledInputSection( _
     ByVal LabelRange As Range, _
     ByVal ValueRange As Range)
 '
-'------------------------------------------------------------------------------
-'                        PREPARE LABELED INPUT SECTION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                         PREPARE LABELED INPUT SECTION
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies the standard setup for a vertical label/value input section
 '
@@ -3002,13 +3002,13 @@ Public Sub DEMO_Prepare_LabeledInputSection( _
 '   - DEMO_Format_Labels
 '   - DEMO_Format_InputCell
 '
-' UPDATED
-'   2026-04-12
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-12
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY STANDARD SECTION FORMATTING
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section header band
         DEMO_Write_BandHeader SectionHeaderRange, SectionTitle
     'Apply standard formatting to the label cells
@@ -3037,9 +3037,9 @@ Public Sub DEMO_Write_NamedInputRow( _
     Optional ByVal ErrorTitle As String = "", _
     Optional ByVal ErrorMessage As String = "") ' style-ignore: NullString
 '
-'------------------------------------------------------------------------------
-'                            WRITE NAMED INPUT ROW
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                             WRITE NAMED INPUT ROW
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Writes one standard label/value row for a demo sheet control panel
 '
@@ -3127,21 +3127,21 @@ Public Sub DEMO_Write_NamedInputRow( _
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-12-04
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-12-04
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WRITE LABEL AND DEFAULT VALUE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the label text
         LabelCell.Value = LabelText
     'Write the default/input value
         ValueCell.Value = DefaultValue
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY VALIDATION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the validation selected by ValidationKind
         Select Case ValidationKind ' style-ignore: CaseElse
             Case demoInputValidationNone
@@ -3160,9 +3160,9 @@ Public Sub DEMO_Write_NamedInputRow( _
                 DEMO_Apply_ValidationList ValueCell, "=BoolList"
         End Select
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY VALIDATION MESSAGES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the help and error texts on the rule just applied
         If ValidationKind <> demoInputValidationNone Then
             DEMO_Set_ValidationMessages ValueCell, InputTitle, InputMessage, ErrorTitle, ErrorMessage
@@ -3170,17 +3170,17 @@ Public Sub DEMO_Write_NamedInputRow( _
             DEMO_Set_ValidationMessages ValueCell, InputTitle, InputMessage
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY OPTIONAL NUMBER FORMAT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the requested number format when provided
         If Len(NumberFormatText) > 0 Then
             ValueCell.NumberFormat = NumberFormatText
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY OPTIONAL WORKBOOK NAME
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Create or refresh the workbook-level name when requested
         If Len(WorkbookNameText) > 0 Then
             DEMO_Set_WorkbookName WB, WorkbookNameText, ValueCell
@@ -3200,9 +3200,9 @@ Public Sub DEMO_Add_ButtonGrid( _
     Optional ByVal OffsetLeft As Double = 4, _
     Optional ByVal OffsetTop As Double = 5)
 '
-'------------------------------------------------------------------------------
-'                               ADD BUTTON GRID
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                                ADD BUTTON GRID
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Creates a regular grid of demo buttons from a compact button specification
 '
@@ -3259,13 +3259,13 @@ Public Sub DEMO_Add_ButtonGrid( _
 '   An item with fewer than three elements gets DEMO_DemoButton_NotAssigned as
 '   its action
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.DEMO_Add_ButtonGrid"
 
     Dim SpecIndex   As Long     'Loop index
@@ -3275,9 +3275,9 @@ Public Sub DEMO_Add_ButtonGrid( _
     Dim ButtonTop   As Double   'Computed button top position
     Dim ActionMacro As String   'Optional button action macro
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' BUILD BUTTON GRID
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Create one button for each specification item
         For SpecIndex = LBound(ButtonSpecs) To UBound(ButtonSpecs)
 
@@ -3318,9 +3318,9 @@ Public Function DEMO_Create_TableSection( _
     ByVal TableName As String, _
     Optional ByVal TableStyleName As String = "TableStyleMedium6") As ListObject
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                             CREATE TABLE SECTION
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Builds a standard titled section containing a formatted ListObject table
 '
@@ -3377,13 +3377,13 @@ Public Function DEMO_Create_TableSection( _
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-04-12
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-12
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.DEMO_Create_TableSection"
 
     Dim HeaderCount As Long         'Number of table columns
@@ -3392,15 +3392,15 @@ Public Function DEMO_Create_TableSection( _
     Dim TableRange  As Range        'Range used to create the ListObject
     Dim Lo          As ListObject   'Created table object
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WRITE SECTION HEADER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the section title band
         DEMO_Write_BandHeader SectionHeaderRange, SectionTitle
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WRITE TABLE HEADERS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Determine the number of header captions
         HeaderCount = UBound(Headers) - LBound(Headers) + 1
     'Write each header caption across the target row
@@ -3410,9 +3410,9 @@ Public Function DEMO_Create_TableSection( _
     'Resolve the full header row range
         Set HeaderRange = HeaderTopLeft.Resize(1, HeaderCount)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORMAT HEADER ROW
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the header-row formatting
         With HeaderRange
             .Interior.Color = COLOR_SUBHEADER
@@ -3422,17 +3422,17 @@ Public Function DEMO_Create_TableSection( _
             .VerticalAlignment = xlCenter
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' SEED INITIAL TABLE RANGE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Clear the first data row so the ListObject can be created immediately
         HeaderRange.Offset(1, 0).Resize(1, HeaderCount).ClearContents
     'Define the 2-row source range for table creation
         Set TableRange = HeaderRange.Resize(2, HeaderCount)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CREATE TABLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Create the ListObject from the prepared header+blank-row range
         Set Lo = WS.ListObjects.Add( _
             SourceType:=xlSrcRange, _
@@ -3443,15 +3443,15 @@ Public Function DEMO_Create_TableSection( _
     'Apply the requested built-in table style
         Lo.TableStyle = TableStyleName
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RETURN TABLE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the created table
         Set DEMO_Create_TableSection = Lo
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the object references
         Set HeaderRange = Nothing
         Set TableRange = Nothing
@@ -3460,19 +3460,19 @@ Public Function DEMO_Create_TableSection( _
 End Function
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '
 '                                BUTTON STATES
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '
 
 Public Sub Btn_ApplyState(ByVal Shp As Shape, ByVal StateName As String)
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                              APPLY BUTTON STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies one named visual state to a shape-based button
 '
@@ -3507,20 +3507,20 @@ Public Sub Btn_ApplyState(ByVal Shp As Shape, ByVal StateName As String)
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-04-14
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-14
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.Btn_ApplyState"
 
     Dim Col As Long   'Resolved fill color for the requested state
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE STATE COLOR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Pick the fill color of the requested state
         Select Case UCase$(Trim$(StateName))
             Case "NORMAL"
@@ -3536,9 +3536,9 @@ Public Sub Btn_ApplyState(ByVal Shp As Shape, ByVal StateName As String)
                 Col = BTN_PRIMARY_N
         End Select
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the fill, line and text color of the state
         With Shp
             .Fill.Visible = msoTrue
@@ -3554,9 +3554,9 @@ End Sub
 Private Function Btn_CaptureAppearance(ByVal Shp As Shape) As tButtonAppearance
 
 '
-'------------------------------------------------------------------------------
-'                          CAPTURE BUTTON APPEARANCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                           CAPTURE BUTTON APPEARANCE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Captures the current visual appearance of a shape button
 '
@@ -3585,20 +3585,20 @@ Private Function Btn_CaptureAppearance(ByVal Shp As Shape) As tButtonAppearance
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-04-14
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-14
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.Btn_CaptureAppearance"
 
     Dim S As tButtonAppearance   'Captured appearance snapshot
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE SHAPE APPEARANCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Capture the fill, line, text, shadow and position of the shape
         With Shp
             'Capture fill appearance
@@ -3634,9 +3634,9 @@ Private Function Btn_CaptureAppearance(ByVal Shp As Shape) As tButtonAppearance
             S.LeftPos = .Left
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' ASSIGN RESULT
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Return the captured snapshot
         Btn_CaptureAppearance = S
 
@@ -3645,9 +3645,9 @@ End Function
 Private Sub Btn_RestoreAppearance(ByVal Shp As Shape, ByRef SavedState As tButtonAppearance)
 
 '
-'------------------------------------------------------------------------------
-'                          RESTORE BUTTON APPEARANCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
+'                           RESTORE BUTTON APPEARANCE
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Restores a previously captured visual appearance to a shape button
 '
@@ -3678,13 +3678,13 @@ Private Sub Btn_RestoreAppearance(ByVal Shp As Shape, ByRef SavedState As tButto
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-04-14
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-14
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESTORE SHAPE APPEARANCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Restore the fill, line, text, shadow and position of the shape
         With Shp
             'Restore fill appearance
@@ -3719,9 +3719,9 @@ End Sub
 Public Sub Btn_Click()
 
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                                 BUTTON CLICK
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Applies a short pressed-state visual feedback to the calling shape button
 '
@@ -3756,13 +3756,13 @@ Public Sub Btn_Click()
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-04-15
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-15
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME As String = "M_DEMO_BUILDER.Btn_Click"
 
     Dim WS          As Worksheet            'Caller worksheet
@@ -3771,9 +3771,9 @@ Public Sub Btn_Click()
     Dim CallerName  As Variant              'Application.Caller value
     Dim DelayEnd    As Double               'Small delay end time
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESOLVE CALLER
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Read the current caller context
         CallerName = Application.Caller
     'Exit quietly when not called by a shape
@@ -3787,15 +3787,15 @@ Public Sub Btn_Click()
     'Exit quietly when the shape cannot be resolved
         If Shp Is Nothing Then Exit Sub
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' CAPTURE ORIGINAL APPEARANCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Capture the exact original appearance before applying the pressed effect
         SavedState = Btn_CaptureAppearance(Shp)
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' APPLY PRESSED STATE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Apply the pressed color state
         Btn_ApplyState Shp, "Pressed"
     'Apply a small pressed-position effect
@@ -3809,9 +3809,9 @@ Public Sub Btn_Click()
             .OffsetY = 1
         End With
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' SMALL DELAY (VISUAL FEEDBACK)
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Compute the short feedback delay end time
         DelayEnd = Timer + 0.08
     'Wait briefly while keeping Excel responsive
@@ -3819,15 +3819,15 @@ Public Sub Btn_Click()
             DoEvents
         Loop
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RESTORE ORIGINAL APPEARANCE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Restore the exact original appearance
         Btn_RestoreAppearance Shp, SavedState
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' RELEASE REFERENCES
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Release the object references
         Set Shp = Nothing
         Set WS = Nothing
@@ -3839,9 +3839,9 @@ Public Sub Demo_SB_SetProgress( _
     ByVal TotalSteps As Long, _
     ByVal StepText As String)
 '
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 '                              SUITE SET PROGRESS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' PURPOSE
 '   Writes regression-suite progress to the Excel status bar
 '
@@ -3878,21 +3878,21 @@ Public Sub Demo_SB_SetProgress( _
 ' NOTES
 '   None
 '
-' UPDATED
-'   2026-04-18
-'------------------------------------------------------------------------------
+' Author: Daniele Penza
+' Updated: 2026-04-18
+'-------------------------------------------------------------------------------
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' DECLARE
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "M_DEMO_BUILDER.Demo_SB_SetProgress"
 
     Dim Pct                 As Double       'Completion ratio
     Dim PercentText         As String       'Formatted completion percentage
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' NORMALIZE INPUTS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Enforce a minimum total-step count
         If TotalSteps < 1 Then
             TotalSteps = 1
@@ -3905,17 +3905,17 @@ Public Sub Demo_SB_SetProgress( _
             CurrentStep = TotalSteps
         End If
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' FORMAT PROGRESS
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Compute the completion ratio
         Pct = CurrentStep / CDbl(TotalSteps)
     'Format the completion percentage
         PercentText = Format$(Pct, "0%")
 
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
 ' WRITE STATUS BAR
-'------------------------------------------------------------------------------
+'-------------------------------------------------------------------------------
     'Write the suite-progress message to the Excel status bar
         Application.StatusBar = _
             "cPerformanceManager Regression Suite | " & _
