@@ -141,6 +141,16 @@ Use only the categories needed by a release.
 
 ### Changed
 
+- The Windows API declarations and the stateless native-counter helpers move
+  out of `cPerformanceManager` into a new core module,
+  `src/modules/M_cPM_NATIVE_TIMING.bas`. Import it after
+  `M_cPM_TIMEWASTERS.bas` and before `cPerformanceManager.cls`; an upgrade
+  that replaces only the two earlier files no longer compiles. The
+  declarations carry a `PM_NT_` prefix, so they cannot clash with a `Sleep` or
+  `GetTickCount` the host project declares, and `Option Private Module` keeps
+  them out of other projects. Timing behaviour and the public surface are
+  unchanged. The installation documents, the import lists of the local Excel
+  tools and the static checks name the new module (#37).
 - CodeQL runs from `.github/workflows/codeql.yml` instead of GitHub's default
   setup, on every pull request, on pushes to `main` and the release branches,
   and weekly. Pull requests into a release branch are now scanned; default

@@ -100,7 +100,7 @@ Assess compatibility against documented behavior, not merely the VBA `Public` ke
 
 ### Production source and package
 
-The two-file production package: `src/modules/M_cPM_TIMEWASTERS.bas` and `src/classes/cPerformanceManager.cls`.
+The production package: `src/modules/M_cPM_TIMEWASTERS.bas`, `src/modules/M_cPM_NATIVE_TIMING.bas` and `src/classes/cPerformanceManager.cls`.
 
 - [ ] Required source files and import order are unchanged.
 - [ ] Required source files or order changed and `INSTALLATION.md` was updated.

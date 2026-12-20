@@ -18,7 +18,8 @@ param(
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$components = @('src\modules\M_cPM_TIMEWASTERS.bas', 'src\classes\cPerformanceManager.cls',
+$components = @('src\modules\M_cPM_TIMEWASTERS.bas', 'src\modules\M_cPM_NATIVE_TIMING.bas',
+    'src\classes\cPerformanceManager.cls',
     'demo\M_DEMO_BUILDER.bas', 'demo\M_cPM_DEMO.bas', 'demo\M_cPM_USAGE_EXAMPLES.bas',
     'test\M_cPM_Test.bas')
 $vbomKey = 'HKCU:\Software\Microsoft\Office\16.0\Excel\Security'

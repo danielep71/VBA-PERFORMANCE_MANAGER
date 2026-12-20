@@ -2,6 +2,7 @@
   "schema_version": 1,
   "components": {
     "src/modules/M_cPM_TIMEWASTERS.bas": "core",
+    "src/modules/M_cPM_NATIVE_TIMING.bas": "core",
     "src/classes/cPerformanceManager.cls": "core",
     "test/M_cPM_Test.bas": "optional",
     "demo/M_cPM_DEMO.bas": "optional",
@@ -21,6 +22,11 @@
       "PM_TW_Test_FailNextApply": "test",
       "PM_TW_Test_SetKeySeed": "test",
       "PM_TW_Test_SimulateNoWorkbook": "test"
+    },
+    "src/modules/M_cPM_NATIVE_TIMING.bas": {
+      "PM_NT_TickCountRolloverSeconds": "internal",
+      "PM_NT_TickCountSeconds": "internal",
+      "PM_NT_UInt32ToDouble": "internal"
     }
   }
 }
