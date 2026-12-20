@@ -104,7 +104,7 @@ project and recases imported code to it; the manifest lists each component
 that differed only in case under `case_normalized`. Any other difference fails.
 Source and output hashes are recorded. This is a development workbook with
 demo/test modules; it does
-not replace the two-file production installation or #47's workbook rebuild.
+not replace the production installation or #47's workbook rebuild.
 It does not rebuild sheets, fix button assignments, refresh Ribbon XML, run
 workbook startup, or validate arbitrary pre-existing code. Recompilation can
 invalidate a VBA signature; re-sign only through the established release process.

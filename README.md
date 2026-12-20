@@ -33,7 +33,7 @@
 
 <br>
 
-**Two-file runtime · No installer for source import · No admin rights normally required · No COM add-in · No third-party DLL · No external numerical runtime**
+**Source-only runtime · No installer for source import · No admin rights normally required · No COM add-in · No third-party DLL · No external numerical runtime**
 
 [Project website](https://danielep71.github.io/VBA-PERFORMANCE_MANAGER/)
 &nbsp;·&nbsp;
@@ -162,7 +162,7 @@ benchmark repetition, statistics, and Excel-state cleanup.
 | Excel state | Shared ownership | Screen updating, events, alerts, calculation, and cursor coordinated across instances |
 | Diagnostics | Timing environment | QPC frequency, system tick interval, backend overhead, active method and read status |
 | Failure policy | Strict by default | Raise on invalid measurement; optional non-strict fallback/zero with explicit status |
-| Deployment | Source-first | Two required production files; no official `.xlam` distribution |
+| Deployment | Source-first | Required source modules imported in a fixed order (see [INSTALLATION.md](INSTALLATION.md)); no official `.xlam` distribution |
 | Assurance | Static plus real Excel evidence | Exact-tag certification on 64-bit Excel for each release, recorded under [Execution evidence](#execution-evidence); Office 32-bit remains unverified |
 
 ---
