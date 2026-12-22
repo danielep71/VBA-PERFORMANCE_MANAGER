@@ -155,6 +155,7 @@ class RepositoryTests(unittest.TestCase):
         core, _, _ = source_roles(ROOT)
         self.assertEqual(core, ["src/modules/M_cPM_TIMEWASTERS.bas",
                                 "src/modules/M_cPM_NATIVE_TIMING.bas",
+                                "src/modules/M_cPM_STATISTICS.bas",
                                 "src/classes/cPerformanceManager.cls"])
 
     def test_repository_counts_match_the_documented_surface(self) -> None:

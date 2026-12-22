@@ -56,6 +56,7 @@ $ErrorActionPreference = 'Stop'
 $Components = @(
     'src\modules\M_cPM_TIMEWASTERS.bas',
     'src\modules\M_cPM_NATIVE_TIMING.bas',
+    'src\modules\M_cPM_STATISTICS.bas',
     'src\classes\cPerformanceManager.cls',
     'demo\M_DEMO_BUILDER.bas',
     'test\M_cPM_Test.bas'

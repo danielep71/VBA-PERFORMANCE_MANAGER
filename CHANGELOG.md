@@ -155,6 +155,16 @@ Use only the categories needed by a release.
   describe a two-file runtime. `INSTALLATION.md` has an "Upgrading from v1.4.1
   or earlier" section and a troubleshooting row for a missing
   `M_cPM_NATIVE_TIMING.bas` (#37).
+- Sample validation, the timing domain and every statistic behind the
+  `Stats_*` functions move out of `cPerformanceManager` into a new core
+  module, `src/modules/M_cPM_STATISTICS.bas`. Import it after
+  `M_cPM_NATIVE_TIMING.bas` and before `cPerformanceManager.cls`; an upgrade
+  that does not import it no longer compiles. The `Stats_*` functions stay on
+  the class as thin wrappers with the same signatures, defaults, error
+  numbers, error sources and messages; `Option Private Module` keeps the
+  module's `PM_ST_` helpers out of other projects and the macro list. The
+  installation documents, the import lists of the local Excel tools and the
+  static checks name the new module (#39).
 - CodeQL runs from `.github/workflows/codeql.yml` instead of GitHub's default
   setup, on every pull request, on pushes to `main` and the release branches,
   and weekly. Pull requests into a release branch are now scanned; default
