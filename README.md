@@ -187,6 +187,7 @@ Import these files in this order:
 src/modules/M_cPM_TIMEWASTERS.bas
 src/modules/M_cPM_NATIVE_TIMING.bas
 src/modules/M_cPM_STATISTICS.bas
+src/modules/M_cPM_MEASUREMENT.bas
 src/classes/cPerformanceManager.cls
 ```
 
@@ -197,10 +198,12 @@ VBA Editor → Debug → Compile VBAProject
 ```
 
 > [!WARNING]
-> Import `M_cPM_TIMEWASTERS.bas`, `M_cPM_NATIVE_TIMING.bas` and
-> `M_cPM_STATISTICS.bas` **before** `cPerformanceManager.cls`. The class calls
-> project-internal support procedures, native declarations and the statistics
-> implementation in those modules and is not a complete installation by itself.
+> Import `M_cPM_TIMEWASTERS.bas`, `M_cPM_NATIVE_TIMING.bas`,
+> `M_cPM_STATISTICS.bas` and `M_cPM_MEASUREMENT.bas` **before**
+> `cPerformanceManager.cls`. The class calls project-internal support
+> procedures, native declarations, the statistics implementation and the
+> measurement harness in those modules and is not a complete installation by
+> itself.
 
 For step-by-step installation, validation, upgrade, troubleshooting, and
 removal, see **[INSTALLATION.md](INSTALLATION.md)**.
@@ -772,9 +775,15 @@ the supported public wrappers: their signatures, defaults, error numbers and
 error sources are the compatibility contract. The `PM_ST_` procedures in
 `M_cPM_STATISTICS` are the numerical implementation helpers behind them, with
 sample validation and the timing domain in one place; call the wrappers, not
-the helpers.
+the helpers. The measurement harness works the same way: `MeasureProcedure`,
+`MeasureBaseline`, `MeasureOverhead_Samples` and `OverheadMeasurement_Seconds`
+are the supported members, and the `PM_MS_` procedures in `M_cPM_MEASUREMENT`
+are the loop behind them.
 
 <!-- facts:module-surface -->
+`M_cPM_MEASUREMENT` (`Option Private Module`) has **3 Public procedures**: 0
+supported entry points, 3 project-internal helpers and 0 test hooks.
+
 `M_cPM_NATIVE_TIMING` (`Option Private Module`) has **3 Public procedures**: 0
 supported entry points, 3 project-internal helpers and 0 test hooks.
 
@@ -860,6 +869,7 @@ flowchart TD
     CLASS[cPerformanceManager facade]
     NT["M_cPM_NATIVE_TIMING"]
     ST["M_cPM_STATISTICS"]
+    MS["M_cPM_MEASUREMENT"]
     WIN[Windows timing APIs]
     RUN["Trusted Application.Run target"]
     TW["M_cPM_TimeWasters"]
@@ -869,8 +879,10 @@ flowchart TD
     HOST --> CLASS
     CLASS --> NT
     CLASS --> ST
+    CLASS --> MS
+    MS -.->|isolated worker| CLASS
+    MS --> RUN
     NT --> WIN
-    CLASS --> RUN
     CLASS --> TW
     TW --> EXCEL
     TW --> REPORT
@@ -882,6 +894,7 @@ flowchart TD
 | `M_cPM_TIMEWASTERS.bas` | Shared Excel Application-state ownership and project-internal worksheet report support |
 | `M_cPM_NATIVE_TIMING.bas` | Windows API declarations and stateless native-counter helpers used by the timing backends |
 | `M_cPM_STATISTICS.bas` | Timing-sample domain, validation, sorting and the numerical implementation behind the public `Stats_*` wrappers |
+| `M_cPM_MEASUREMENT.bas` | Measurement harness behind the public `Measure*` functions: procedure qualification, isolated worker, warm-up, cycle classification and cleanup |
 | `M_cPM_Test.bas` | Interactive regression harness |
 | `M_DEMO_BUILDER.bas` | Worksheet/status-bar helpers required by the current regression runner |
 | `M_cPM_DEMO.bas` | Demo workbook construction and presentation |
@@ -891,6 +904,14 @@ flowchart TD
 
 The class remains the supported facade. The shared module owns process-wide
 state because class-local ownership cannot coordinate overlapping instances.
+
+Dependencies point from the class to the modules. The one edge back is
+deliberate: `M_cPM_MEASUREMENT` creates a fresh `cPerformanceManager` as an
+isolated worker for each run and releases it before returning. It holds no
+reference to the calling instance and no state of its own; the armed test
+seams stay in the calling instance and are passed in. The worker is
+early-bound because a late-bound call would add dispatch cost inside the
+measured window.
 
 ---
 
@@ -904,6 +925,7 @@ Import the optional regression dependencies:
 src/modules/M_cPM_TIMEWASTERS.bas
 src/modules/M_cPM_NATIVE_TIMING.bas
 src/modules/M_cPM_STATISTICS.bas
+src/modules/M_cPM_MEASUREMENT.bas
 src/classes/cPerformanceManager.cls
 demo/M_DEMO_BUILDER.bas
 test/M_cPM_Test.bas
@@ -1385,6 +1407,7 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ classes/
 │  │  └─ cPerformanceManager.cls
 │  └─ modules/
+│     ├─ M_cPM_MEASUREMENT.bas
 │     ├─ M_cPM_NATIVE_TIMING.bas
 │     ├─ M_cPM_STATISTICS.bas
 │     └─ M_cPM_TIMEWASTERS.bas

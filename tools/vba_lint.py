@@ -64,6 +64,7 @@ CLASS_FILE = ROOT / ROLES["class"]
 MODULE_FILE = ROOT / ROLES["module"]
 NATIVE_FILE = ROOT / ROLES["native"]
 STATS_FILE = ROOT / ROLES["statistics"]
+MEASURE_FILE = ROOT / ROLES["measurement"]
 TEST_FILE = ROOT / ROLES["test"]
 README_FILE = ROOT / "README.md"
 CHANGELOG_FILE = ROOT / "CHANGELOG.md"
@@ -281,7 +282,7 @@ def check_no_bare_error_numbers(rep: Report) -> None:
     than a failure, because they are not part of the distributed surface.
     """
     problems = []
-    for path in (CLASS_FILE, MODULE_FILE, NATIVE_FILE, STATS_FILE):
+    for path in (CLASS_FILE, MODULE_FILE, NATIVE_FILE, STATS_FILE, MEASURE_FILE):
         if not path.exists():
             continue
         for i, line in code_lines(read(path)):
@@ -309,7 +310,8 @@ def check_undefined_callees(rep: Report) -> None:
     """
     problems = []
     prefixes = ("Elapsed_", "Method_", "Checkpoint_", "Stats_", "Timestamp_",
-                "QPC_", "Start_", "Read_", "SystemTime_", "PM_TW_", "PM_ST_")
+                "QPC_", "Start_", "Read_", "SystemTime_", "PM_TW_", "PM_ST_",
+                "PM_MS_")
     call_re = re.compile(r"(?<![.\w])((?:%s)\w+)\b" % "|".join(prefixes))
 
     for path in VBA_SOURCES:
@@ -326,9 +328,10 @@ def check_undefined_callees(rep: Report) -> None:
 
         called = {m.group(1) for m in call_re.finditer(code)}
         # PM_TW_* live in the companion module; cross-file calls are expected.
-        # PM_ST_* are checked only inside the statistics module that owns them.
+        # PM_ST_* and PM_MS_* are checked only inside the module that owns them.
         local = {c for c in called if not c.startswith("PM_TW_")
-                 and (path == STATS_FILE or not c.startswith("PM_ST_"))}
+                 and (path == STATS_FILE or not c.startswith("PM_ST_"))
+                 and (path == MEASURE_FILE or not c.startswith("PM_MS_"))}
 
         for name in sorted(local - defined):
             problems.append(f"{path.name}: calls '{name}' which is not defined here")
@@ -378,7 +381,7 @@ def check_version_consistency(rep: Report) -> None:
         m = re.search(r"VERSION:\s*(\d+\.\d+\.\d+)", read(CLASS_FILE))
         if m:
             versions[CLASS_FILE.name] = m.group(1)
-    for path in (MODULE_FILE, NATIVE_FILE, STATS_FILE, TEST_FILE):
+    for path in (MODULE_FILE, NATIVE_FILE, STATS_FILE, MEASURE_FILE, TEST_FILE):
         if path.exists():
             m = re.search(r"^' VERSION\n'\s+(\d+\.\d+\.\d+)", read(path), re.M)
             if m:
@@ -674,7 +677,8 @@ def main() -> int:
     if INVENTORY_ERROR:
         print(f"FAIL  {INVENTORY_ERROR}")
         return 1
-    missing = [p for p in (CLASS_FILE, MODULE_FILE, NATIVE_FILE, STATS_FILE, TEST_FILE)
+    missing = [p for p in (CLASS_FILE, MODULE_FILE, NATIVE_FILE, STATS_FILE, MEASURE_FILE,
+                           TEST_FILE)
                if not p.exists()]
     if missing:
         for p in missing:

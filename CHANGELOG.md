@@ -165,6 +165,19 @@ Use only the categories needed by a release.
   module's `PM_ST_` helpers out of other projects and the macro list. The
   installation documents, the import lists of the local Excel tools and the
   static checks name the new module (#39).
+- The measurement harness behind `MeasureProcedure`, `MeasureBaseline`,
+  `MeasureOverhead_Samples` and `OverheadMeasurement_Seconds` moves out of
+  `cPerformanceManager` into a new core module,
+  `src/modules/M_cPM_MEASUREMENT.bas`. Import it after `M_cPM_STATISTICS.bas`
+  and before `cPerformanceManager.cls`; an upgrade that does not import it no
+  longer compiles. The two former measured loops become one: procedure and
+  overhead runs share the same warm-up, cycle classification, evidence and
+  worker cleanup. Signatures, defaults, error numbers, error sources and
+  messages are unchanged. The measured window of `MeasureOverhead_Samples`
+  now also holds the test that decides whether a workload is dispatched,
+  which adds a few nanoseconds to each empty cycle. The installation
+  documents, the import lists of the local Excel tools and the static checks
+  name the new module (#38).
 - CodeQL runs from `.github/workflows/codeql.yml` instead of GitHub's default
   setup, on every pull request, on pushes to `main` and the release branches,
   and weekly. Pull requests into a release branch are now scanned; default

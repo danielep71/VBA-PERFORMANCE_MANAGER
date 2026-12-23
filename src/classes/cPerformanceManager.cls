@@ -70,6 +70,8 @@ Option Explicit
 '     prefix, and the stateless counter helpers (#37)
 '   - M_cPM_STATISTICS: sample validation, the timing domain and every
 '     statistic behind the Stats_* wrappers (PM_ST_ procedures, #39)
+'   - M_cPM_MEASUREMENT: procedure qualification, the isolated worker and the
+'     measured loop behind the Measure* functions (PM_MS_ procedures, #38)
 '   - M_cPM_TimeWasters (PM_TW_ procedures, cPM_Report_WriteToRange)
 '   - Excel Application object model (Run, Wait, Calculation)
 '
@@ -166,7 +168,7 @@ Option Explicit
 ' VERSION: 1.4.1
 '
 ' UPDATED
-'   2026-12-22
+'   2026-12-23
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -4879,9 +4881,9 @@ Public Function MeasureProcedure( _
 ' BEHAVIOR
 '   - Validates the procedure name and coerces the loop counts
 '   - Normalizes and validates the requested timer method
-'   - Runs the warm-up iterations and discards their timings
-'   - Runs the measured iterations, classifying each before recording it
-'   - Always attempts to clean up the isolated worker instance
+'   - Qualifies the name, then delegates the warm-up, the measured
+'     iterations, their classification and the worker cleanup to
+'     PM_MS_RunSamples (M_cPM_MEASUREMENT)
 '
 ' ERROR POLICY
 '   - Raises on a blank procedure name
@@ -4892,10 +4894,7 @@ Public Function MeasureProcedure( _
 '
 ' DEPENDENCIES
 '   - Method_NormalizeStart
-'   - Application.Run
-'   - StartTimer
-'   - ElapsedSeconds
-'   - ResetEnvironment
+'   - PM_MS_QualifyProcedureName, PM_MS_RunSamples (M_cPM_MEASUREMENT)
 '
 ' NOTES
 '   - Application.Run only reaches Public procedures in standard modules. It
@@ -5016,7 +5015,7 @@ Public Function MeasureProcedure( _
 '   Pass literals, or names your own code controls.
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-30
+' Updated: 2026-12-23
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -5024,20 +5023,8 @@ Public Function MeasureProcedure( _
 '-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "cPerformanceManager.MeasureProcedure"
 
-    Dim Samples()           As Double                'Per-run elapsed seconds
-    Dim K                   As Long                  'Loop counter
     Dim ResolvedMethod      As cPM_TimerMethod       'Validated timer method
-    Dim Worker              As cPerformanceManager   'Isolated worker instance
-    Dim DiscardedElapsedS   As Double                'Throwaway warm-up value
     Dim RunTarget           As String                'Workbook-qualified procedure name
-    Dim FailedReads         As Long                  'Native read failures, warm-up included
-    Dim RejectedSamples     As Long                  'Measured cycles rejected for backend fallback
-    Dim ValidCount          As Long                  'Measured reads that produced a value
-    Dim LastFailure         As cPM_ReadStatus        'Status of the most recent failure or rejection
-    Dim ThisSample          As Double                'Elapsed value for the current iteration
-    Dim StartStatus         As cPM_ReadStatus        'Status of the start transaction
-    Dim StartedMethod       As cPM_TimerMethod       'Backend the start transaction actually bound
-    Dim EndpointStatus      As cPM_ReadStatus        'Status of the endpoint read
     Dim ErrNumber           As Long                  'Captured error number
     Dim ErrSource           As String                'Captured error source
     Dim ErrDescription      As String                'Captured error description
@@ -5076,181 +5063,42 @@ Public Function MeasureProcedure( _
 '-------------------------------------------------------------------------------
 ' PREPARE RUN
 '-------------------------------------------------------------------------------
-    'The outputs stay sentinelled until classification completes. Only the two
-    'publication points below overwrite them: the normal return, and the
-    'aggregate raise which publishes before raising
-        LastFailure = cPM_ReadOK
-
     'Normalize and validate the timer method using the current instance policy
         ResolvedMethod = Method_NormalizeStart(iMethod)
 
     'Resolve the target deterministically rather than leaving it to whichever
     'workbook happens to be active
-        RunTarget = Measure_QualifyProcedureName(ProcedureName)
-
-    'Size the result vector
-        ReDim Samples(1 To Iterations)
-
-'-------------------------------------------------------------------------------
-' INITIALIZE ISOLATED WORKER
-'-------------------------------------------------------------------------------
-    'Create an isolated worker instance
-        Set Worker = New cPerformanceManager
-    'Mirror the current strict-mode policy into the isolated worker
-        Worker.StrictMode = m_StrictMode
-
-'-------------------------------------------------------------------------------
-' WARM UP
-'-------------------------------------------------------------------------------
-    'Run and discard the warm-up iterations
-        For K = 1 To WarmupIterations
-            Worker.StartTimer ResolvedMethod, False
-            Application.Run RunTarget
-            DiscardedElapsedS = Worker.ElapsedSeconds()
-
-            'A warm-up read that fails is still evidence the host cannot be
-            'measured reliably, so it is counted even though its value is
-            'discarded either way
-            If Worker.LastReadStatus <> cPM_ReadOK Then
-                FailedReads = FailedReads + 1
-                LastFailure = Worker.LastReadStatus
-            End If
-        Next K
-
-'-------------------------------------------------------------------------------
-' MEASURE
-'-------------------------------------------------------------------------------
-    'Record one elapsed value per measured iteration
-        For K = 1 To Iterations
-
-            'Arm a forced start failure before the session opens, so the
-            'fallback it produces is the one this cycle is classified on
-            Measure_ArmWorkerStartFault Worker, ResolvedMethod
-
-            Worker.StartTimer ResolvedMethod, False
-
-            'Capture the whole start transaction before anything can overwrite
-            'it. ElapsedSeconds resets LastReadStatus on entry, so reading the
-            'start status afterwards reports the endpoint's outcome and loses
-            'the fallback entirely. That erasure is the v1.3.0 defect
-            StartStatus = Worker.LastReadStatus
-            StartedMethod = Worker.ActiveMethodID
-
-            If StartStatus = cPM_ReadFallbackToMethod2 Then
-
-                'The read succeeded, on the wrong backend. Retaining it would
-                'mix method-2 observations into a vector the caller believes is
-                'homogeneous, so the cycle is rejected rather than failed. No
-                'workload runs: an observation that cannot be kept is not worth
-                'the time or the side effects of producing it
-                RejectedSamples = RejectedSamples + 1
-                LastFailure = StartStatus
-
-            ElseIf StartedMethod <> ResolvedMethod Then
-
-                'Unreachable under the current start transaction, which either
-                'binds the requested backend, falls back and says so, or raises.
-                'If it is ever reached the session is not what it claims to be,
-                'and no cPM_ReadStatus describes that truthfully. Raise rather
-                'than invent a rejection status
-                Err.Raise ERR_CPM_METHOD_MISMATCH, PROC_NAME, _
-                    "Internal invariant violated: StartTimer reported success but " & _
-                    "bound method " & CLng(StartedMethod) & _
-                    " instead of expected method " & CLng(ResolvedMethod) & "."
-
-            Else
-
-                Application.Run RunTarget
-
-                'Arm a forced endpoint failure only after the workload returns,
-                'so the injected fault lands on the measured read
-                Measure_ArmWorkerEndpointFault Worker, ResolvedMethod
-
-                ThisSample = Worker.ElapsedSeconds()
-                EndpointStatus = Worker.LastReadStatus
-
-                'A failed read returns zero in non-strict mode. Storing that
-                'zero would make the failure look like the fastest run in the
-                'set, so the sample is excluded rather than recorded.
-                '
-                'Strict mode never reaches here: the worker mirrors the caller's
-                'policy and raises, which propagates through Err_Handler
-                If EndpointStatus <> cPM_ReadOK Then
-                    FailedReads = FailedReads + 1
-                    LastFailure = EndpointStatus
-                Else
-                    ValidCount = ValidCount + 1
-                    Samples(ValidCount) = ThisSample
-                End If
-
-            End If
-        Next K
-
-    'An empty vector is not a measurement, and every statistic over it would
-    'raise anyway. Fail here, where the reason is still known.
-    '
-    'The outputs are published first. Without that the all-rejected path would
-    'destroy the only evidence explaining it, leaving a caller who traps the
-    'error unable to tell a broken clock from a backend this host cannot start
-        If ValidCount = 0 Then
-            FailedReadsOut = FailedReads
-            LastFailureStatusOut = LastFailure
-            RejectedSamplesOut = RejectedSamples
-            m_TestWorkerStartFailures = 0
-            m_TestWorkerEndpointFailures = 0
-            Err.Raise ERR_CPM_MEASURE_NO_VALID_SAMPLES, PROC_NAME, _
-                Measure_NoValidSamplesText(Iterations, RejectedSamples, _
-                ResolvedMethod, LastFailure)
-        End If
-
-    'Trim to the readings actually obtained
-        If ValidCount < Iterations Then
-            ReDim Preserve Samples(1 To ValidCount)
-        End If
-
-    'The worker is released below, so its outcome has to be surfaced here or it
-    'is lost. The caller's own LastReadStatus is deliberately not touched: it
-    'describes the caller's own reads, not a run delegated to a worker
-        FailedReadsOut = FailedReads
-        LastFailureStatusOut = LastFailure
-        RejectedSamplesOut = RejectedSamples
-        m_TestWorkerStartFailures = 0
-        m_TestWorkerEndpointFailures = 0
+        RunTarget = PM_MS_QualifyProcedureName(ProcedureName)
 
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
-    'Return the full per-run sample vector
-        MeasureProcedure = Samples
+    'Run the shared harness. It publishes the outputs only at a publication
+    'point, consumes and disarms this instance's worker seams, and releases
+    'the worker on every path
+        MeasureProcedure = PM_MS_RunSamples( _
+            RunTarget, Iterations, WarmupIterations, _
+            ResolvedMethod, m_StrictMode, m_TestWorkerStartFailures, _
+            m_TestWorkerEndpointFailures, "iteration", PROC_NAME, _
+            FailedReadsOut, LastFailureStatusOut, RejectedSamplesOut)
 
 '-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '-------------------------------------------------------------------------------
-    'Release the isolated worker instance
-        On Error Resume Next
-        If Not Worker Is Nothing Then Worker.ResetEnvironment
-        Set Worker = Nothing
-        On Error GoTo 0
+    'The harness has already released its worker
         Exit Function
 
 '-------------------------------------------------------------------------------
 ' ERROR HANDLER
 '-------------------------------------------------------------------------------
 Err_Handler:
-    'Capture the original error before cleanup
+    'Capture the original error
         ErrNumber = Err.Number
         ErrSource = Err.Source
         ErrDescription = Err.Description
-    'Cleanup must be best-effort so that we can preserve the original error
-        On Error Resume Next
-        If Not Worker Is Nothing Then Worker.ResetEnvironment
-        Set Worker = Nothing
-        On Error GoTo 0
-    'Disarm on the error path as well, or a forced failure armed for this run
-    'leaks into the next one and produces a result nobody asked for. The
-    'optional outputs are deliberately NOT written here: at this point they hold
-    'nothing the caller could act on, and publishing zeros would say that
-    'nothing failed
+    'Disarm here as well: a raise before delegation, such as a rejected
+    'method, never reaches the harness that would otherwise disarm the seams.
+    'The optional outputs are deliberately NOT written here
         m_TestWorkerStartFailures = 0
         m_TestWorkerEndpointFailures = 0
     'Re-raise the original error with its own source
@@ -5457,9 +5305,9 @@ Public Function MeasureOverhead_Samples( _
 ' BEHAVIOR
 '   - Coerces the loop counts
 '   - Normalizes and validates the requested timer method
-'   - Runs and discards the warm-up cycles, counting any native read failures
-'   - Classifies each measured cycle before recording it
-'   - Always attempts to clean up the isolated worker instance
+'   - Delegates the warm-up, the measured cycles, their classification and
+'     the worker cleanup to PM_MS_RunSamples (M_cPM_MEASUREMENT), with no
+'     workload
 '
 ' ERROR POLICY
 '   Raises validation/runtime errors normally after cleanup has been attempted.
@@ -5468,9 +5316,7 @@ Public Function MeasureOverhead_Samples( _
 '
 ' DEPENDENCIES
 '   - Method_NormalizeStart
-'   - StartTimer
-'   - ElapsedSeconds
-'   - ResetEnvironment
+'   - PM_MS_RunSamples (M_cPM_MEASUREMENT)
 '
 ' NOTES
 '   This is the distribution-aware companion to OverheadMeasurement_Seconds.
@@ -5524,7 +5370,7 @@ Public Function MeasureOverhead_Samples( _
 '   returns a shorter vector, or raises, where v1.3.0 returned method-2 numbers.
 '
 ' Author: Daniele Penza
-' Updated: 2026-10-21
+' Updated: 2026-12-23
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -5532,19 +5378,7 @@ Public Function MeasureOverhead_Samples( _
 '-------------------------------------------------------------------------------
     Const PROC_NAME         As String = "cPerformanceManager.MeasureOverhead_Samples"
 
-    Dim Samples()           As Double                'Per-cycle overhead in seconds
-    Dim K                   As Long                  'Loop counter
     Dim ResolvedMethod      As cPM_TimerMethod       'Validated timer method
-    Dim Worker              As cPerformanceManager   'Isolated worker instance
-    Dim DiscardedElapsedS   As Double                'Throwaway warm-up value
-    Dim ValidCount          As Long                  'Measured cycles that produced a value
-    Dim FailedReads         As Long                  'Native read failures, warm-up included
-    Dim RejectedSamples     As Long                  'Measured cycles rejected for backend fallback
-    Dim LastFailure         As cPM_ReadStatus        'Status of the most recent failure or rejection
-    Dim ThisSample          As Double                'Elapsed value for the current cycle
-    Dim StartStatus         As cPM_ReadStatus        'Status of the start transaction
-    Dim StartedMethod       As cPM_TimerMethod       'Backend the start transaction actually bound
-    Dim EndpointStatus      As cPM_ReadStatus        'Status of the endpoint read
     Dim ErrNumber           As Long                  'Captured error number
     Dim ErrSource           As String                'Captured error source
     Dim ErrDescription      As String                'Captured error description
@@ -5565,167 +5399,44 @@ Public Function MeasureOverhead_Samples( _
         If Iterations < 1 Then Iterations = 1
         If WarmupIterations < 0 Then WarmupIterations = 0
 
-    'Route runtime failures through cleanup
+    'Route runtime failures through seam cleanup
         On Error GoTo Err_Handler
 
+'-------------------------------------------------------------------------------
+' PREPARE RUN
+'-------------------------------------------------------------------------------
     'Normalize and validate the timer method using the current instance policy
         ResolvedMethod = Method_NormalizeStart(iMethod)
-
-    'Size the result vector
-        ReDim Samples(1 To Iterations)
-
-'-------------------------------------------------------------------------------
-' INITIALIZE ISOLATED WORKER
-'-------------------------------------------------------------------------------
-    'Create an isolated worker instance
-        Set Worker = New cPerformanceManager
-    'Mirror the current strict-mode policy into the isolated worker
-        Worker.StrictMode = m_StrictMode
-
-'-------------------------------------------------------------------------------
-' WARM UP
-'-------------------------------------------------------------------------------
-    'Run and discard the warm-up cycles. Neither deterministic seam is armed
-    'here, so a forced failure always lands on a measured cycle
-        For K = 1 To WarmupIterations
-            Worker.StartTimer ResolvedMethod, False
-            DiscardedElapsedS = Worker.ElapsedSeconds()
-
-            'A warm-up read that fails is still evidence the host cannot be
-            'measured reliably, so it is counted even though its value is
-            'discarded either way. A warm-up FALLBACK is not counted: every
-            'measured cycle starts and validates a session of its own, so it
-            'determines no returned observation
-            If Worker.LastReadStatus <> cPM_ReadOK Then
-                FailedReads = FailedReads + 1
-                LastFailure = Worker.LastReadStatus
-            End If
-        Next K
-
-'-------------------------------------------------------------------------------
-' MEASURE
-'-------------------------------------------------------------------------------
-    'Record one elapsed value per measured cycle
-        For K = 1 To Iterations
-
-            'Arm a forced start failure before the session opens, so the
-            'fallback it produces is the one this cycle is classified on
-            Measure_ArmWorkerStartFault Worker, ResolvedMethod
-
-            Worker.StartTimer ResolvedMethod, False
-
-            'Capture the whole start transaction before anything can overwrite
-            'it. ElapsedSeconds resets LastReadStatus on entry, so reading the
-            'start status afterwards reports the endpoint's outcome and loses
-            'the fallback entirely
-            StartStatus = Worker.LastReadStatus
-            StartedMethod = Worker.ActiveMethodID
-
-            If StartStatus = cPM_ReadFallbackToMethod2 Then
-
-                'The read would have succeeded, on the wrong backend. An
-                'overhead figure measured on method 2 does not describe the
-                'cost of the backend that was asked for, so the cycle is
-                'rejected. No endpoint read is taken: there is no workload to
-                'dispatch and a wrong-backend endpoint serves no purpose
-                RejectedSamples = RejectedSamples + 1
-                LastFailure = StartStatus
-
-            ElseIf StartedMethod <> ResolvedMethod Then
-
-                'Unreachable under the current start transaction, which either
-                'binds the requested backend, falls back and says so, or raises.
-                'No cPM_ReadStatus describes this truthfully, so raise rather
-                'than invent a rejection status
-                Err.Raise ERR_CPM_METHOD_MISMATCH, PROC_NAME, _
-                    "Internal invariant violated: StartTimer reported success but " & _
-                    "bound method " & CLng(StartedMethod) & _
-                    " instead of expected method " & CLng(ResolvedMethod) & "."
-
-            Else
-
-                'Arm a forced endpoint failure only after the session is open,
-                'so the injected fault lands on the measured read
-                Measure_ArmWorkerEndpointFault Worker, ResolvedMethod
-
-                ThisSample = Worker.ElapsedSeconds()
-                EndpointStatus = Worker.LastReadStatus
-
-                'Exclude a failed read rather than storing its zero, which would
-                'otherwise become the minimum and be read as the observed
-                'empty-cycle floor
-                If EndpointStatus <> cPM_ReadOK Then
-                    FailedReads = FailedReads + 1
-                    LastFailure = EndpointStatus
-                Else
-                    ValidCount = ValidCount + 1
-                    Samples(ValidCount) = ThisSample
-                End If
-
-            End If
-        Next K
-
-    'An empty vector is not a measurement. The outputs are published first,
-    'without which the all-rejected path would destroy the only evidence
-    'explaining it
-        If ValidCount = 0 Then
-            FailedReadsOut = FailedReads
-            LastFailureStatusOut = LastFailure
-            RejectedSamplesOut = RejectedSamples
-            m_TestWorkerStartFailures = 0
-            m_TestWorkerEndpointFailures = 0
-            Err.Raise ERR_CPM_MEASURE_NO_VALID_SAMPLES, PROC_NAME, _
-                Measure_NoValidSamplesText(Iterations, RejectedSamples, _
-                ResolvedMethod, LastFailure, "cycle")
-        End If
-
-    'Trim to the cycles actually obtained
-        If ValidCount < Iterations Then
-            ReDim Preserve Samples(1 To ValidCount)
-        End If
-
-    'The worker is released below, so its outcome has to be surfaced here or it
-    'is lost. The caller's own LastReadStatus is deliberately not touched: it
-    'describes the caller's own reads, not a run delegated to a worker
-        FailedReadsOut = FailedReads
-        LastFailureStatusOut = LastFailure
-        RejectedSamplesOut = RejectedSamples
-        m_TestWorkerStartFailures = 0
-        m_TestWorkerEndpointFailures = 0
 
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
-    'Return the full per-cycle sample vector
-        MeasureOverhead_Samples = Samples
+    'Run the shared harness. It publishes the outputs only at a publication
+    'point, consumes and disarms this instance's worker seams, and releases
+    'the worker on every path
+        MeasureOverhead_Samples = PM_MS_RunSamples( _
+            vbNullString, Iterations, WarmupIterations, _
+            ResolvedMethod, m_StrictMode, m_TestWorkerStartFailures, _
+            m_TestWorkerEndpointFailures, "cycle", PROC_NAME, _
+            FailedReadsOut, LastFailureStatusOut, RejectedSamplesOut)
 
 '-------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '-------------------------------------------------------------------------------
-    'Release the isolated worker instance
-        On Error Resume Next
-        If Not Worker Is Nothing Then Worker.ResetEnvironment
-        Set Worker = Nothing
-        On Error GoTo 0
+    'The harness has already released its worker
         Exit Function
 
 '-------------------------------------------------------------------------------
 ' ERROR HANDLER
 '-------------------------------------------------------------------------------
 Err_Handler:
-    'Capture the original error before cleanup
+    'Capture the original error
         ErrNumber = Err.Number
         ErrSource = Err.Source
         ErrDescription = Err.Description
-    'Cleanup must be best-effort so that we can preserve the original error
-        On Error Resume Next
-        If Not Worker Is Nothing Then Worker.ResetEnvironment
-        Set Worker = Nothing
-        On Error GoTo 0
-    'Disarm on the error path as well, or a forced failure armed for this run
-    'leaks into the next one. The optional outputs are deliberately NOT written
-    'here: at this point they hold nothing the caller could act on, and
-    'publishing zeros would say that nothing failed
+    'Disarm here as well: a raise before delegation, such as a rejected
+    'method, never reaches the harness that would otherwise disarm the seams.
+    'The optional outputs are deliberately NOT written here
         m_TestWorkerStartFailures = 0
         m_TestWorkerEndpointFailures = 0
     'Re-raise the original error with its own source
@@ -6594,7 +6305,7 @@ Private Function Read_StatusToErrorNumber( _
 
 End Function
 
-Private Function Read_StatusToText( _
+Friend Function Read_StatusToText( _
     ByVal Status As cPM_ReadStatus) _
     As String
 '
@@ -6626,10 +6337,11 @@ Private Function Read_StatusToText( _
 '   - cPM_ReadStatus enumeration
 '
 ' NOTES
-'   None
+'   Friend so that M_cPM_MEASUREMENT words its no-valid-samples message with
+'   the same sentences (#38). It is not a supported entry point
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-23
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -6653,371 +6365,6 @@ Private Function Read_StatusToText( _
             Case Else
                 Read_StatusToText = "The timing read failed."
         End Select
-
-End Function
-
-Private Sub Measure_ArmWorkerStartFault( _
-    ByRef WorkerInstance As cPerformanceManager, _
-    ByVal ExpectedMethod As cPM_TimerMethod)
-'
-'-------------------------------------------------------------------------------
-'                            ARM WORKER START FAULT
-'-------------------------------------------------------------------------------
-' PURPOSE
-'   Arms one forced native read failure on the worker's next start capture, if
-'   any remain armed
-'
-' WHY THIS EXISTS
-'   Rejecting a fallback cycle can only be tested if a fallback can be produced
-'   on demand, and a backend does not fail because a test would like it to
-'
-'   The start and endpoint seams are separate because they arm at different
-'   moments and prove different things. A start failure produces a fallback the
-'   harness must reject; an endpoint failure produces a read the harness must
-'   exclude. One counter could not express both
-'
-' INPUTS
-'   WorkerInstance
-'     The isolated worker whose next start capture should fail
-'   ExpectedMethod
-'     The backend the cycle intends to bind, which selects the fault
-'
-' RETURNS
-'   Nothing
-'
-' BEHAVIOR
-'   Consumes one armed start failure and forwards it to the matching low-level
-'   seam. Method 5 arms a QPC read failure, method 4 a system-time read failure.
-'   Every other backend is a no-op, because backends 1, 2, 3 and 6 have no start
-'   failure mode and so cannot fall back
-'
-' ERROR POLICY
-'   Does not raise
-'
-' NOTES
-'   The low-level seams are one-shot, so the forced failure is consumed by the
-'   requested backend's capture and the method-2 fallback capture then succeeds.
-'   That is exactly the state this seam exists to produce
-'
-' Author: Daniele Penza
-' Updated: 2026-08-30
-'-------------------------------------------------------------------------------
-
-'-------------------------------------------------------------------------------
-' ROUTINE
-'-------------------------------------------------------------------------------
-    'Nothing armed, nothing to do
-        If m_TestWorkerStartFailures <= 0 Then Exit Sub
-
-    'Consume one, whether or not the backend can act on it, so an armed count
-    'against a backend with no start failure mode still drains
-        m_TestWorkerStartFailures = m_TestWorkerStartFailures - 1
-
-    'Select the fault the requested backend can actually suffer
-        Select Case ExpectedMethod ' style-ignore: CaseElse
-            Case cPM_MethodQPC
-                WorkerInstance.Test_ForceNextQPCReadFailure
-            Case cPM_MethodSystemTime
-                WorkerInstance.Test_ForceNextSystemTimeReadFailure
-        End Select
-
-End Sub
-
-Private Sub Measure_ArmWorkerEndpointFault( _
-    ByRef WorkerInstance As cPerformanceManager, _
-    ByVal ExpectedMethod As cPM_TimerMethod)
-'
-'-------------------------------------------------------------------------------
-'                           ARM WORKER ENDPOINT FAULT
-'-------------------------------------------------------------------------------
-' PURPOSE
-'   Arms one forced native read failure on the worker's next endpoint read, if
-'   any remain armed
-'
-' WHY THIS EXISTS
-'   The counterpart to Measure_ArmWorkerStartFault. Kept separate so a test can
-'   target start validation or endpoint handling precisely, rather than arming
-'   something that lands wherever the loop happens to consume it
-'
-' INPUTS
-'   WorkerInstance
-'     The isolated worker whose next endpoint read should fail
-'   ExpectedMethod
-'     The backend bound by this cycle, which selects the fault
-'
-' RETURNS
-'   Nothing
-'
-' BEHAVIOR
-'   Consumes one armed endpoint failure and forwards it to the matching
-'   low-level seam. Method 5 arms a QPC read failure, method 4 a system-time
-'   read failure. Every other backend is a no-op
-'
-' ERROR POLICY
-'   Does not raise
-'
-' NOTES
-'   MeasureProcedure calls it after Application.Run returns, and
-'   MeasureOverhead_Samples after the measured session opens, so the injected
-'   fault cannot land on the workload or on a warm-up cycle
-'
-' Author: Daniele Penza
-' Updated: 2026-10-21
-'-------------------------------------------------------------------------------
-
-'-------------------------------------------------------------------------------
-' ROUTINE
-'-------------------------------------------------------------------------------
-    'Nothing armed, nothing to do
-        If m_TestWorkerEndpointFailures <= 0 Then Exit Sub
-
-    'Consume one, whether or not the backend can act on it
-        m_TestWorkerEndpointFailures = m_TestWorkerEndpointFailures - 1
-
-    'Select the fault the bound backend can actually suffer
-        Select Case ExpectedMethod ' style-ignore: CaseElse
-            Case cPM_MethodQPC
-                WorkerInstance.Test_ForceNextQPCReadFailure
-            Case cPM_MethodSystemTime
-                WorkerInstance.Test_ForceNextSystemTimeReadFailure
-        End Select
-
-End Sub
-
-Private Function Measure_NoValidSamplesText( _
-    ByVal Iterations As Long, _
-    ByVal RejectedSamples As Long, _
-    ByVal ExpectedMethod As cPM_TimerMethod, _
-    ByVal LastFailure As cPM_ReadStatus, _
-    Optional ByVal UnitNoun As String = "iteration") _
-    As String
-'
-'-------------------------------------------------------------------------------
-'                        DESCRIBE MISSING VALID SAMPLES
-'-------------------------------------------------------------------------------
-' PURPOSE
-'   Builds the description for ERR_CPM_MEASURE_NO_VALID_SAMPLES, naming the
-'   reason the vector is empty
-'
-' WHY THIS EXISTS
-'   Two very different conditions produce an empty vector, and one message
-'   cannot describe both honestly. If every cycle fell back, the reads did not
-'   fail at all: the host could not start the requested backend. Telling that
-'   caller "no measured read produced a value" sends them to look at a clock
-'   that is working perfectly
-'
-' INPUTS
-'   Iterations        - measured iterations requested
-'   RejectedSamples   - measured cycles rejected for backend fallback
-'   ExpectedMethod    - backend the caller asked for
-'   LastFailure       - most recent failure or rejection status
-'   UnitNoun          - what one unit of work is called in this API's own
-'                       vocabulary. MeasureProcedure measures iterations;
-'                       MeasureOverhead_Samples measures cycles. Letting the
-'                       wrong noun leak into a diagnostic makes the message read
-'                       as though it came from somewhere else
-'
-' RETURNS
-'   String
-'     A description naming the dominant cause
-'
-' BEHAVIOR
-'   - All cycles rejected: names the fallback and the backend that was requested
-'   - No cycle rejected: reports failed reads, as before
-'   - Mixed: reports both counts, then the most recent status
-'
-' ERROR POLICY
-'   Does not raise
-'
-' DEPENDENCIES
-'   - MethodName
-'   - Read_StatusToText
-'
-' NOTES
-'   The error number is unchanged. At the aggregate level it remains accurate:
-'   there is no valid requested-backend sample to return. Only the explanation
-'   is status-aware
-'
-' Author: Daniele Penza
-' Updated: 2026-08-30
-'-------------------------------------------------------------------------------
-
-'-------------------------------------------------------------------------------
-' ROUTINE
-'-------------------------------------------------------------------------------
-    'Every cycle fell back: the reads worked, the backend did not
-        If RejectedSamples = Iterations Then
-            Measure_NoValidSamplesText = _
-                "No requested-backend sample was retained. All " & _
-                CStr(Iterations) & " measured " & UnitNoun & "(s) fell back from " & _
-                MethodName(ExpectedMethod) & " to " & _
-                MethodName(cPM_MethodTickCount) & _
-                "; mixed-backend observations were rejected."
-            Exit Function
-        End If
-
-    'Nothing was rejected: this is the pre-v1.4.0 condition
-        If RejectedSamples = 0 Then
-            Measure_NoValidSamplesText = _
-                "No measured " & UnitNoun & " produced a value. " & _
-                Read_StatusToText(LastFailure) & _
-                " All " & CStr(Iterations) & " " & UnitNoun & "(s) failed."
-            Exit Function
-        End If
-
-    'Both causes contributed, so report both rather than picking one
-        Measure_NoValidSamplesText = _
-            "No measured sample was retained across " & CStr(Iterations) & _
-            " " & UnitNoun & "(s): " & CStr(RejectedSamples) & _
-            " rejected after falling back from " & MethodName(ExpectedMethod) & _
-            ", " & CStr(Iterations - RejectedSamples) & " failed to read. " & _
-            Read_StatusToText(LastFailure)
-
-End Function
-
-Private Function Measure_BuildQualifiedTarget( _
-    ByVal WorkbookName As String, _
-    ByVal ProcedureName As String) _
-    As String
-'
-'-------------------------------------------------------------------------------
-'                          BUILD QUALIFIED RUN TARGET
-'-------------------------------------------------------------------------------
-' PURPOSE
-'   Builds the string Application.Run should be given, from an explicit
-'   workbook name
-'
-' WHY THIS EXISTS
-'   Measure_QualifyProcedureName reads ThisWorkbook.Name, which a test cannot
-'   substitute. The host workbook has whatever name it has, so the apostrophe
-'   case could only ever be exercised by renaming the project or by trusting a
-'   comment
-'
-'   Separating the decision from the source of the workbook name makes the rule
-'   itself testable with any name, while production still supplies the real one
-'
-' INPUTS
-'   WorkbookName
-'     Name of the workbook to bind an unqualified procedure to
-'   ProcedureName
-'     Name as supplied by the caller, qualified or not
-'
-' RETURNS
-'   String
-'     The name Application.Run should be given
-'
-' BEHAVIOR
-'   - Leading and trailing spaces are removed from ProcedureName first, so
-'     both branches below see the same normalized value
-'   - A normalized name already containing "!" is returned as-is, so an explicit
-'     qualification always wins
-'   - Otherwise the name is bound to WorkbookName, single-quoted so that a name
-'     containing spaces still resolves, with embedded apostrophes doubled so
-'     that a name such as O'Brien.xlsm resolves too
-'
-' ERROR POLICY
-'   Does not raise
-'
-' NOTES
-'   The quoting matters. "PERFORMANCE MANAGER.xlsm!Proc" fails to resolve;
-'   "'PERFORMANCE MANAGER.xlsm'!Proc" succeeds. So does the escaping:
-'   "'O'Brien.xlsm'!Proc" terminates the quoted section at the apostrophe and
-'   resolves to nothing useful, while "'O''Brien.xlsm'!Proc" is correct
-'
-'   Only leading and trailing spaces are removed. Trim$ removes space
-'   characters only, so a tab, carriage return or line feed at either end
-'   survives and reaches Application.Run
-'
-'   That boundary is deliberate. MeasureProcedure rejects a blank name with
-'   Len(Trim$(ProcedureName)) = 0, and using the same function in both places is
-'   what stops validation and qualification drifting apart. A name that passes
-'   the blank check is the same name this function normalizes
-'
-'   Interior spaces are preserved. A caller who supplied them meant something
-'   this function should not silently rewrite
-'
-' Author: Daniele Penza
-' Updated: 2026-08-27
-'-------------------------------------------------------------------------------
-
-'-------------------------------------------------------------------------------
-' DECLARE
-'-------------------------------------------------------------------------------
-    Dim NormalizedName  As String   'Procedure name with outer spaces removed
-    Dim SafeWorkbook    As String   'Workbook name with apostrophes escaped
-
-'-------------------------------------------------------------------------------
-' NORMALIZE
-'-------------------------------------------------------------------------------
-    'Normalize once, so both branches below agree on what the caller asked for
-        NormalizedName = Trim$(ProcedureName)
-
-'-------------------------------------------------------------------------------
-' ROUTINE
-'-------------------------------------------------------------------------------
-    'An explicit qualification always wins; the caller owns its own quoting
-        If InStr(1, NormalizedName, "!", vbBinaryCompare) > 0 Then
-            Measure_BuildQualifiedTarget = NormalizedName
-            Exit Function
-        End If
-
-    'Double any embedded apostrophe so the quoted section is not terminated early
-        SafeWorkbook = Replace(WorkbookName, "'", "''")
-
-    'Bind to the supplied workbook, quoted for names containing spaces
-        Measure_BuildQualifiedTarget = "'" & SafeWorkbook & "'!" & NormalizedName
-
-End Function
-
-Private Function Measure_QualifyProcedureName( _
-    ByVal ProcedureName As String) _
-    As String
-'
-'-------------------------------------------------------------------------------
-'                            QUALIFY PROCEDURE NAME
-'-------------------------------------------------------------------------------
-' PURPOSE
-'   Returns a workbook-qualified name for Application.Run
-'
-' WHY THIS EXISTS
-'   Application.Run resolves an unqualified name against the active workbook
-'   first. When several open workbooks define a procedure of the same name, the
-'   harness could silently measure the wrong one, and which one would depend on
-'   what the user happened to have in front
-'
-'   Qualifying with the workbook that hosts this class makes resolution
-'   deterministic
-'
-' INPUTS
-'   ProcedureName
-'     Name as supplied by the caller, qualified or not
-'
-' RETURNS
-'   String
-'     The name Application.Run should be given
-'
-' BEHAVIOR
-'   Supplies ThisWorkbook.Name to Measure_BuildQualifiedTarget, which holds the
-'   qualification rule. See that function for the spacing, quoting and escaping
-'   contract
-'
-' ERROR POLICY
-'   Does not raise
-'
-' NOTES
-'   To measure a procedure in a different workbook, pass the qualified form
-'   yourself
-'
-' Author: Daniele Penza
-' Updated: 2026-08-27
-'-------------------------------------------------------------------------------
-
-'-------------------------------------------------------------------------------
-' ROUTINE
-'-------------------------------------------------------------------------------
-    'Apply the qualification rule to the workbook that hosts this class
-        Measure_QualifyProcedureName = _
-            Measure_BuildQualifiedTarget(ThisWorkbook.Name, ProcedureName)
 
 End Function
 
@@ -7051,8 +6398,8 @@ Friend Function Test_QualifyProcedureNameFor( _
 '     The name Application.Run would be given for that workbook
 '
 ' BEHAVIOR
-'   Returns Measure_BuildQualifiedTarget unchanged. Holds no state, arms
-'   nothing, and clears nothing
+'   Returns PM_MS_BuildQualifiedTarget (M_cPM_MEASUREMENT) unchanged. Holds
+'   no state, arms nothing, and clears nothing
 '
 ' ERROR POLICY
 '   Does not raise
@@ -7068,7 +6415,7 @@ Friend Function Test_QualifyProcedureNameFor( _
 
     'Expose the rule for inspection with an arbitrary workbook name
         Test_QualifyProcedureNameFor = _
-            Measure_BuildQualifiedTarget(WorkbookName, ProcedureName)
+            PM_MS_BuildQualifiedTarget(WorkbookName, ProcedureName)
 
 End Function
 
