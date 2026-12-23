@@ -49,9 +49,9 @@ the [v1.4.1 evidence record](docs/releases/v1.4.1/EVIDENCE.md) records their
 hashes and the exact tag target.
 
 > [!NOTE]
-> The current source adds a third required file,
-> `src/modules/M_cPM_NATIVE_TIMING.bas`, which the next release will ship
-> (#37). The [production source package](#-production-source-package) below
+> The current source adds two required files,
+> `src/modules/M_cPM_NATIVE_TIMING.bas` (#37) and
+> `src/modules/M_cPM_STATISTICS.bas` (#39), which the next release will ship. The [production source package](#-production-source-package) below
 > lists the current source; to move an existing installation to it, see
 > [Upgrading from v1.4.1 or earlier](#upgrading-from-v141-or-earlier).
 
@@ -113,7 +113,8 @@ under the MIT licence; those assets are unchanged.
 |---:|---|---|---|
 | 1 | `src/modules/M_cPM_TIMEWASTERS.bas` | `M_cPM_TimeWasters` | Shared Excel-state ownership and checkpoint worksheet output |
 | 2 | `src/modules/M_cPM_NATIVE_TIMING.bas` | `M_cPM_NATIVE_TIMING` | Windows API declarations and stateless native-counter helpers |
-| 3 | `src/classes/cPerformanceManager.cls` | `cPerformanceManager` | Timing, measurement, statistics, checkpoints, pause, and execution control |
+| 3 | `src/modules/M_cPM_STATISTICS.bas` | `M_cPM_STATISTICS` | Timing-sample validation and the statistics behind the `Stats_*` wrappers |
+| 4 | `src/classes/cPerformanceManager.cls` | `cPerformanceManager` | Timing, measurement, statistics, checkpoints, pause, and execution control |
 
 Optional material is not part of the normal runtime unless stated otherwise:
 
@@ -129,8 +130,8 @@ Optional material is not part of the normal runtime unless stated otherwise:
 ## 🚀 Fresh installation
 
 1. Back up the macro-enabled host and identify any older installed copy.
-2. Import `M_cPM_TIMEWASTERS.bas` and `M_cPM_NATIVE_TIMING.bas` before
-   `cPerformanceManager.cls`.
+2. Import `M_cPM_TIMEWASTERS.bas`, `M_cPM_NATIVE_TIMING.bas` and
+   `M_cPM_STATISTICS.bas` before `cPerformanceManager.cls`.
 3. Compile the complete VBA project.
 4. Create a manager, run a basic QPC timing session, and inspect elapsed seconds/text.
 5. Exercise shared Excel-state suppression and restoration.
@@ -163,9 +164,9 @@ Run the regression suite in a disposable workbook, not in the production host:
 it writes a results worksheet and needs the demo helper module.
 
 1. In a new macro-enabled workbook, import `src/modules/M_cPM_TIMEWASTERS.bas`,
-   `src/modules/M_cPM_NATIVE_TIMING.bas`, `src/classes/cPerformanceManager.cls`,
-   `demo/M_DEMO_BUILDER.bas` and `test/M_cPM_Test.bas` from the same tag or
-   commit.
+   `src/modules/M_cPM_NATIVE_TIMING.bas`, `src/modules/M_cPM_STATISTICS.bas`,
+   `src/classes/cPerformanceManager.cls`, `demo/M_DEMO_BUILDER.bas` and
+   `test/M_cPM_Test.bas` from the same tag or commit.
 2. Compile, then run `Run_cPerformanceManager_RegressionSuite`.
 
 On Windows with Git and desktop Excel, `tools/Certify-PerformanceManager.cmd`
@@ -225,20 +226,24 @@ claim an upgrade is non-breaking solely because VBA signatures compile.
 
 ### Upgrading from v1.4.1 or earlier
 
-v1.4.1 and earlier had two required files. The current source has three: the
+v1.4.1 and earlier had two required files. The current source has four: the
 Windows API declarations and the native-counter helpers moved out of the class
-into `M_cPM_NATIVE_TIMING` (#37).
+into `M_cPM_NATIVE_TIMING` (#37), and sample validation and the statistics
+behind the `Stats_*` functions moved into `M_cPM_STATISTICS` (#39).
 
 1. Remove the old `M_cPM_TimeWasters` module and `cPerformanceManager` class.
 2. Import `M_cPM_TIMEWASTERS.bas`, then `M_cPM_NATIVE_TIMING.bas`, then
-   `cPerformanceManager.cls`, all from the same version.
+   `M_cPM_STATISTICS.bas`, then `cPerformanceManager.cls`, all from the same
+   version.
 3. Compile and repeat the installation validation.
 
 Replacing only the two earlier files fails to compile with *Sub or Function
-not defined* or *User-defined type not defined* on a `PM_NT_` name. The new
-declarations are renamed with that prefix, so a `Sleep` or `GetTickCount` that
-your own project declares does not clash with them. No public member, result
-or default changed.
+not defined*, *Variable not defined* or *User-defined type not defined* on a
+`PM_NT_` or `PM_ST_` name. The new declarations are renamed with the `PM_NT_`
+prefix, so a `Sleep` or `GetTickCount` that your own project declares does not
+clash with them. No public member, result, error number, error source or
+default changed: the `Stats_*` functions keep their signatures and still
+report `cPerformanceManager.Stats_...` as the error source.
 
 ### Local modifications
 
@@ -254,6 +259,7 @@ the local behavior survived.
 |---|---|
 | Compile error or missing procedure | Confirm every required component was imported from one version and optional dependencies are present. |
 | *Sub or Function not defined* on a `PM_NT_` name | `M_cPM_NATIVE_TIMING.bas` is missing; import it before the class (see [Upgrading from v1.4.1 or earlier](#upgrading-from-v141-or-earlier)). |
+| *Sub or Function not defined* or *Variable not defined* on a `PM_ST_` name | `M_cPM_STATISTICS.bas` is missing; import it before the class (see [Upgrading from v1.4.1 or earlier](#upgrading-from-v141-or-earlier)). |
 | Ambiguous name | Remove duplicate/legacy modules; do not paste new source beside old components. |
 | Behavior differs by workbook | Check caller, active-workbook and locale assumptions. |
 | 32/64-bit failure | Confirm the tested Office bitness and conditional WinAPI declarations. |

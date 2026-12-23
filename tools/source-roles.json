@@ -3,6 +3,7 @@
   "components": {
     "src/modules/M_cPM_TIMEWASTERS.bas": "core",
     "src/modules/M_cPM_NATIVE_TIMING.bas": "core",
+    "src/modules/M_cPM_STATISTICS.bas": "core",
     "src/classes/cPerformanceManager.cls": "core",
     "test/M_cPM_Test.bas": "optional",
     "demo/M_cPM_DEMO.bas": "optional",
@@ -27,6 +28,18 @@
       "PM_NT_TickCountRolloverSeconds": "internal",
       "PM_NT_TickCountSeconds": "internal",
       "PM_NT_UInt32ToDouble": "internal"
+    },
+    "src/modules/M_cPM_STATISTICS.bas": {
+      "PM_ST_CoefficientOfVariation": "internal",
+      "PM_ST_Count": "internal",
+      "PM_ST_IsContaminated": "internal",
+      "PM_ST_Max": "internal",
+      "PM_ST_Mean": "internal",
+      "PM_ST_Median": "internal",
+      "PM_ST_Min": "internal",
+      "PM_ST_Percentile": "internal",
+      "PM_ST_StdDev": "internal",
+      "PM_ST_Text": "internal"
     }
   }
 }

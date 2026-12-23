@@ -41,6 +41,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 $Components = @(
     'src\modules\M_cPM_TIMEWASTERS.bas',
     'src\modules\M_cPM_NATIVE_TIMING.bas',
+    'src\modules\M_cPM_STATISTICS.bas',
     'src\classes\cPerformanceManager.cls',
     'demo\M_DEMO_BUILDER.bas',
     'demo\M_cPM_DEMO.bas',

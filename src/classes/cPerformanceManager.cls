@@ -68,6 +68,8 @@ Option Explicit
 '     GetTickCount64, Sleep, GetSystemTimeAdjustment) and winmm (timeGetTime,
 '     timeBeginPeriod, timeEndPeriod, timeGetSystemTime), each with the PM_NT_
 '     prefix, and the stateless counter helpers (#37)
+'   - M_cPM_STATISTICS: sample validation, the timing domain and every
+'     statistic behind the Stats_* wrappers (PM_ST_ procedures, #39)
 '   - M_cPM_TimeWasters (PM_TW_ procedures, cPM_Report_WriteToRange)
 '   - Excel Application object model (Run, Wait, Calculation)
 '
@@ -164,7 +166,7 @@ Option Explicit
 ' VERSION: 1.4.1
 '
 ' UPDATED
-'   2026-12-20
+'   2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -253,11 +255,6 @@ Option Explicit
     'Finite-loop guard for tick-alignment polling
         Private Const CPM_ALIGN_MAX_SPINS               As Long = 1000000
 
-    'Largest timing magnitude, in seconds, that this class formats exactly
-    '(about 31.7 million years). Every whole second up to it is an exact
-    'Double, so decomposing it never loses a second (#30)
-        Private Const CPM_MAX_TIMING_SECONDS            As Double = 1E+15
-
     'Error numbers raised by this class.
     '
     'Public so callers can trap a specific condition by name rather than by a
@@ -299,9 +296,6 @@ Option Explicit
         ERR_CPM_MEASURE_NO_VALID_SAMPLES = vbObjectError + 1036
         ERR_CPM_STATS_OUT_OF_DOMAIN = vbObjectError + 1037
     End Enum
-
-    'Coefficient-of-variation above which a sample set is reported as noisy
-        Private Const CPM_CV_CONTAMINATION_THRESHOLD    As Double = 0.25
 
 '-------------------------------------------------------------------------------
 ' STATE
@@ -1087,6 +1081,7 @@ Public Function ElapsedTime( _
 '
 ' DEPENDENCIES
 '   - ElapsedSeconds (only when ElapsedSecondsIn is omitted)
+'   - PM_ST_MAX_TIMING_SECONDS (M_cPM_STATISTICS)
 '
 ' NOTES
 '   - Nanosecond output is presentation precision only and does not imply actual
@@ -1096,13 +1091,13 @@ Public Function ElapsedTime( _
 '     2,147,483,647 seconds (about 68 years)
 '
 ' SUPPORTED DOMAIN
-'   0 to CPM_MAX_TIMING_SECONDS (1E+15 seconds, about 31.7 million years),
+'   0 to PM_ST_MAX_TIMING_SECONDS (1E+15 seconds, about 31.7 million years),
 '   formatted exactly with no Long arithmetic. Negative values are clamped to
 '   0 and larger values to 1E+15, so every Double input formats without an
 '   overflow error (#30)
 '
 ' Author: Daniele Penza
-' Updated: 2026-11-10
+' Updated: 2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -1142,7 +1137,7 @@ Public Function ElapsedTime( _
     'Defensively clamp negative elapsed values
         If Sec < 0# Then Sec = 0#
     'Clamp beyond the supported domain, where whole seconds stop being exact
-        If Sec > CPM_MAX_TIMING_SECONDS Then Sec = CPM_MAX_TIMING_SECONDS
+        If Sec > PM_ST_MAX_TIMING_SECONDS Then Sec = PM_ST_MAX_TIMING_SECONDS
 
 '-------------------------------------------------------------------------------
 ' SPLIT WHOLE / FRACTIONAL SECONDS
@@ -5761,34 +5756,28 @@ Public Function Stats_Count( _
 '     Element count, or 0 when the array has never been dimensioned
 '
 ' BEHAVIOR
-'   - Attempts to read the array bounds
-'   - Returns 0 when the bounds read fails
+'   Delegates to PM_ST_Count (M_cPM_STATISTICS) and names this
+'   function as the source of any raised error
 '
 ' ERROR POLICY
 '   Does not raise errors
 '
 ' DEPENDENCIES
-'   None
+'   - PM_ST_Count (M_cPM_STATISTICS)
 '
 ' NOTES
 '   This is the only routine in the statistics set that tolerates an
-'   uninitialized array. All others raise through Stats_RequireSamples
+'   uninitialized array. All others raise through PM_ST_RequireSamples
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
 ' ROUTINE
 '-------------------------------------------------------------------------------
-    'Reading bounds of an uninitialized array raises, so probe defensively
-        On Error Resume Next
-        Stats_Count = UBound(Samples) - LBound(Samples) + 1
-        If Err.Number <> 0 Then
-            Err.Clear
-            Stats_Count = 0
-        End If
-        On Error GoTo 0
+    'Delegate to the statistics module, which tolerates an uninitialized array
+        Stats_Count = PM_ST_Count(Samples)
 
 End Function
 
@@ -5816,20 +5805,20 @@ Public Function Stats_Min( _
 '     Smallest observed value
 '
 ' BEHAVIOR
-'   - Validates the samples through Stats_RequireSamples
-'   - Scans every element and keeps the smallest
+'   Delegates to PM_ST_Min (M_cPM_STATISTICS) and names this
+'   function as the source of any raised error
 '
 ' ERROR POLICY
 '   Raises on an empty sample vector
 '
 ' DEPENDENCIES
-'   - Stats_RequireSamples
+'   - PM_ST_Min (M_cPM_STATISTICS)
 '
 ' NOTES
 '   None
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -5837,31 +5826,11 @@ Public Function Stats_Min( _
 '-------------------------------------------------------------------------------
     Const PROC_NAME As String = "cPerformanceManager.Stats_Min"
 
-    Dim SampleIndex As Long     'Loop index
-    Dim Lo          As Double   'Running minimum
-
-'-------------------------------------------------------------------------------
-' VALIDATE
-'-------------------------------------------------------------------------------
-    'Reject an empty sample vector
-        Stats_RequireSamples Samples, "Stats_Min"
-
-'-------------------------------------------------------------------------------
-' SCAN
-'-------------------------------------------------------------------------------
-    'Seed the running minimum from the first element
-        Lo = Samples(LBound(Samples))
-
-    'Retain the smallest observed value
-        For SampleIndex = LBound(Samples) To UBound(Samples)
-            If Samples(SampleIndex) < Lo Then Lo = Samples(SampleIndex)
-        Next SampleIndex
-
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
-    'Return the smallest observed value
-        Stats_Min = Lo
+    'Delegate to the statistics module, naming this function as the source
+        Stats_Min = PM_ST_Min(Samples, PROC_NAME)
 
 End Function
 
@@ -5888,20 +5857,20 @@ Public Function Stats_Max( _
 '     Largest observed value
 '
 ' BEHAVIOR
-'   - Validates the samples through Stats_RequireSamples
-'   - Scans every element and keeps the largest
+'   Delegates to PM_ST_Max (M_cPM_STATISTICS) and names this
+'   function as the source of any raised error
 '
 ' ERROR POLICY
 '   Raises on an empty sample vector
 '
 ' DEPENDENCIES
-'   - Stats_RequireSamples
+'   - PM_ST_Max (M_cPM_STATISTICS)
 '
 ' NOTES
 '   None
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -5909,31 +5878,11 @@ Public Function Stats_Max( _
 '-------------------------------------------------------------------------------
     Const PROC_NAME As String = "cPerformanceManager.Stats_Max"
 
-    Dim SampleIndex As Long     'Loop index
-    Dim Hi          As Double   'Running maximum
-
-'-------------------------------------------------------------------------------
-' VALIDATE
-'-------------------------------------------------------------------------------
-    'Reject an empty sample vector
-        Stats_RequireSamples Samples, "Stats_Max"
-
-'-------------------------------------------------------------------------------
-' SCAN
-'-------------------------------------------------------------------------------
-    'Seed the running maximum from the first element
-        Hi = Samples(LBound(Samples))
-
-    'Retain the largest observed value
-        For SampleIndex = LBound(Samples) To UBound(Samples)
-            If Samples(SampleIndex) > Hi Then Hi = Samples(SampleIndex)
-        Next SampleIndex
-
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
-    'Return the largest observed value
-        Stats_Max = Hi
+    'Delegate to the statistics module, naming this function as the source
+        Stats_Max = PM_ST_Max(Samples, PROC_NAME)
 
 End Function
 
@@ -5960,21 +5909,21 @@ Public Function Stats_Mean( _
 '     Arithmetic mean
 '
 ' BEHAVIOR
-'   - Validates the samples through Stats_RequireSamples
-'   - Sums every element and divides by Stats_Count
+'   Delegates to PM_ST_Mean (M_cPM_STATISTICS) and names this
+'   function as the source of any raised error
 '
 ' ERROR POLICY
 '   Raises on an empty sample vector
 '
 ' DEPENDENCIES
-'   - Stats_RequireSamples
+'   - PM_ST_Mean (M_cPM_STATISTICS)
 '
 ' NOTES
 '   Prefer Stats_Median for reporting. A single scheduler preemption shifts the
 '   mean materially while barely moving the median
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -5982,28 +5931,11 @@ Public Function Stats_Mean( _
 '-------------------------------------------------------------------------------
     Const PROC_NAME As String = "cPerformanceManager.Stats_Mean"
 
-    Dim SampleIndex As Long     'Loop index
-    Dim Total       As Double   'Accumulated sum
-
-'-------------------------------------------------------------------------------
-' VALIDATE
-'-------------------------------------------------------------------------------
-    'Reject an empty sample vector
-        Stats_RequireSamples Samples, "Stats_Mean"
-
-'-------------------------------------------------------------------------------
-' ACCUMULATE
-'-------------------------------------------------------------------------------
-    'Sum every sample
-        For SampleIndex = LBound(Samples) To UBound(Samples)
-            Total = Total + Samples(SampleIndex)
-        Next SampleIndex
-
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
-    'Return the arithmetic mean
-        Stats_Mean = Total / CDbl(Stats_Count(Samples))
+    'Delegate to the statistics module, naming this function as the source
+        Stats_Mean = PM_ST_Mean(Samples, PROC_NAME)
 
 End Function
 
@@ -6032,21 +5964,20 @@ Public Function Stats_Median( _
 '     For an even element count, the mean of the two central values
 '
 ' BEHAVIOR
-'   - Sorts a private copy of the samples
-'   - Returns the central value, or the mean of the two central values
+'   Delegates to PM_ST_Median (M_cPM_STATISTICS) and names this
+'   function as the source of any raised error
 '
 ' ERROR POLICY
 '   Raises on an empty sample vector
 '
 ' DEPENDENCIES
-'   - Stats_RequireSamples
-'   - Stats_SortedCopy
+'   - PM_ST_Median (M_cPM_STATISTICS)
 '
 ' NOTES
 '   The caller's array is never reordered
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -6054,34 +5985,11 @@ Public Function Stats_Median( _
 '-------------------------------------------------------------------------------
     Const PROC_NAME As String = "cPerformanceManager.Stats_Median"
 
-    Dim Sorted()    As Double   'Sorted working copy
-    Dim N           As Long     'Element count
-    Dim Mid         As Long     'Central index
-
-'-------------------------------------------------------------------------------
-' VALIDATE
-'-------------------------------------------------------------------------------
-    'Reject an empty sample vector
-        Stats_RequireSamples Samples, "Stats_Median"
-
-'-------------------------------------------------------------------------------
-' SORT A PRIVATE COPY
-'-------------------------------------------------------------------------------
-    'Work on a 1-based sorted copy so the caller's array is untouched
-        Sorted = Stats_SortedCopy(Samples)
-        N = UBound(Sorted)
-
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
-    'Odd count returns the central value
-        If (N Mod 2) = 1 Then
-            Stats_Median = Sorted((N + 1) \ 2)
-    'Even count returns the mean of the two central values
-        Else
-            Mid = N \ 2
-            Stats_Median = (Sorted(Mid) + Sorted(Mid + 1)) / 2#
-        End If
+    'Delegate to the statistics module, naming this function as the source
+        Stats_Median = PM_ST_Median(Samples, PROC_NAME)
 
 End Function
 
@@ -6113,24 +6021,22 @@ Public Function Stats_Percentile( _
 '     Sample value at the requested nearest rank
 '
 ' BEHAVIOR
-'   - Sorts a private copy of the samples
-'   - Computes the nearest rank as Ceiling(Percent / 100 * N)
-'   - Clamps the rank into the valid index range
+'   Delegates to PM_ST_Percentile (M_cPM_STATISTICS) and names this
+'   function as the source of any raised error
 '
 ' ERROR POLICY
 '   - Raises on an empty sample vector
 '   - Raises when Percent falls outside 0 to 100
 '
 ' DEPENDENCIES
-'   - Stats_RequireSamples
-'   - Stats_SortedCopy
+'   - PM_ST_Percentile (M_cPM_STATISTICS)
 '
 ' NOTES
 '   Nearest-rank is used rather than interpolation, so every returned value is
 '   an actually observed measurement rather than a synthetic one
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -6138,44 +6044,11 @@ Public Function Stats_Percentile( _
 '-------------------------------------------------------------------------------
     Const PROC_NAME As String = "cPerformanceManager.Stats_Percentile"
 
-    Dim Sorted()    As Double   'Sorted working copy
-    Dim N           As Long     'Element count
-    Dim Rank        As Long     'Nearest rank index
-
-'-------------------------------------------------------------------------------
-' VALIDATE
-'-------------------------------------------------------------------------------
-    'Reject an empty sample vector
-        Stats_RequireSamples Samples, "Stats_Percentile"
-
-    'Reject an out-of-range percentile
-        If (Percent < 0#) Or (Percent > 100#) Then
-            Err.Raise ERR_CPM_STATS_BAD_PERCENTILE, PROC_NAME, _
-                "Percent must be between 0 and 100."
-        End If
-
-'-------------------------------------------------------------------------------
-' SORT A PRIVATE COPY
-'-------------------------------------------------------------------------------
-    'Work on a 1-based sorted copy so the caller's array is untouched
-        Sorted = Stats_SortedCopy(Samples)
-        N = UBound(Sorted)
-
-'-------------------------------------------------------------------------------
-' RESOLVE NEAREST RANK
-'-------------------------------------------------------------------------------
-    'Ceiling of Percent/100 * N, using -Int(-x) because Int floors toward -inf
-        Rank = CLng(-Int(-((Percent / 100#) * CDbl(N))))
-
-    'Clamp the rank into the valid index range
-        If Rank < 1 Then Rank = 1
-        If Rank > N Then Rank = N
-
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
-    'Return the sample at the resolved rank
-        Stats_Percentile = Sorted(Rank)
+    'Delegate to the statistics module, naming this function as the source
+        Stats_Percentile = PM_ST_Percentile(Samples, Percent, PROC_NAME)
 
 End Function
 
@@ -6203,23 +6076,21 @@ Public Function Stats_StdDev( _
 '     Returns 0 when fewer than two samples are present
 '
 ' BEHAVIOR
-'   - Computes the mean
-'   - Accumulates squared deviations
-'   - Divides by N-1 and returns the square root
+'   Delegates to PM_ST_StdDev (M_cPM_STATISTICS) and names this
+'   function as the source of any raised error
 '
 ' ERROR POLICY
 '   Raises on an empty sample vector
 '
 ' DEPENDENCIES
-'   - Stats_RequireSamples
-'   - Stats_Mean
+'   - PM_ST_StdDev (M_cPM_STATISTICS)
 '
 ' NOTES
 '   The N-1 divisor is used because these are samples of a process, not a
 '   complete population
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -6227,42 +6098,11 @@ Public Function Stats_StdDev( _
 '-------------------------------------------------------------------------------
     Const PROC_NAME As String = "cPerformanceManager.Stats_StdDev"
 
-    Dim SampleIndex As Long     'Loop index
-    Dim N           As Long     'Element count
-    Dim Avg         As Double   'Arithmetic mean
-    Dim SumSq       As Double   'Accumulated squared deviations
-    Dim Deviation   As Double   'Deviation of the current sample
-
-'-------------------------------------------------------------------------------
-' VALIDATE
-'-------------------------------------------------------------------------------
-    'Reject an empty sample vector
-        Stats_RequireSamples Samples, "Stats_StdDev"
-
-    'A single sample has no spread
-        N = Stats_Count(Samples)
-        If N < 2 Then
-            Stats_StdDev = 0#
-            Exit Function
-        End If
-
-'-------------------------------------------------------------------------------
-' ACCUMULATE SQUARED DEVIATIONS
-'-------------------------------------------------------------------------------
-    'Resolve the mean once
-        Avg = Stats_Mean(Samples)
-
-    'Sum the squared deviations from the mean
-        For SampleIndex = LBound(Samples) To UBound(Samples)
-            Deviation = Samples(SampleIndex) - Avg
-            SumSq = SumSq + (Deviation * Deviation)
-        Next SampleIndex
-
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
-    'Return the sample standard deviation
-        Stats_StdDev = Sqr(SumSq / CDbl(N - 1))
+    'Delegate to the statistics module, naming this function as the source
+        Stats_StdDev = PM_ST_StdDev(Samples, PROC_NAME)
 
 End Function
 
@@ -6290,20 +6130,19 @@ Public Function Stats_CoefficientOfVariation( _
 '     Coefficient of variation
 '
 ' BEHAVIOR
-'   Delegates the validity decision to Stats_TryCoefficientOfVariation and
-'   raises when the quantity is undefined
+'   Delegates to PM_ST_CoefficientOfVariation (M_cPM_STATISTICS) and names this
+'   function as the source of any raised error
 '
 ' ERROR POLICY
 '   - Raises on an empty sample vector
 '   - Raises ERR_CPM_STATS_UNDEFINED_CV when the mean is not strictly positive
 '
 ' DEPENDENCIES
-'   - Stats_RequireSamples
-'   - Stats_TryCoefficientOfVariation
+'   - PM_ST_CoefficientOfVariation (M_cPM_STATISTICS)
 '
 ' NOTES
 '   As a rough guide: below 0.05 is a clean run, above
-'   CPM_CV_CONTAMINATION_THRESHOLD the result should not be trusted without
+'   PM_ST_CV_CONTAMINATION_THRESHOLD the result should not be trusted without
 '   re-running on a quieter machine
 '
 ' BEHAVIOURAL CORRECTION IN 1.3.0
@@ -6315,7 +6154,7 @@ Public Function Stats_CoefficientOfVariation( _
 '   The quantity is undefined here, so the routine now says so.
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-16
+' Updated: 2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -6323,37 +6162,17 @@ Public Function Stats_CoefficientOfVariation( _
 '-------------------------------------------------------------------------------
     Const PROC_NAME As String = "cPerformanceManager.Stats_CoefficientOfVariation"
 
-    Dim Cv      As Double   'Computed coefficient of variation
-
-'-------------------------------------------------------------------------------
-' VALIDATE
-'-------------------------------------------------------------------------------
-    'Reject an empty sample vector
-        Stats_RequireSamples Samples, "Stats_CoefficientOfVariation"
-
-'-------------------------------------------------------------------------------
-' COMPUTE
-'-------------------------------------------------------------------------------
-    'Reject a sample set for which the quantity is not defined
-        If Not Stats_TryCoefficientOfVariation(Samples, Cv) Then
-            Err.Raise ERR_CPM_STATS_UNDEFINED_CV, PROC_NAME, _
-                "The coefficient of variation is undefined because the sample " & _
-                "mean is not strictly positive. For timing data this means every " & _
-                "observation was zero, which usually indicates failed reads " & _
-                "rather than a fast operation."
-        End If
-
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
-    'Return spread expressed relative to the mean
-        Stats_CoefficientOfVariation = Cv
+    'Delegate to the statistics module, naming this function as the source
+        Stats_CoefficientOfVariation = PM_ST_CoefficientOfVariation(Samples, PROC_NAME)
 
 End Function
 
 Public Function Stats_IsContaminated( _
     ByRef Samples() As Double, _
-    Optional ByVal CvThreshold As Double = CPM_CV_CONTAMINATION_THRESHOLD) _
+    Optional ByVal CvThreshold As Double = PM_ST_CV_CONTAMINATION_THRESHOLD) _
     As Boolean
 '
 '-------------------------------------------------------------------------------
@@ -6373,7 +6192,8 @@ Public Function Stats_IsContaminated( _
 '
 '   CvThreshold (optional)
 '     Coefficient-of-variation threshold above which the run is reported as
-'     contaminated. Must not be negative
+'     contaminated. Must not be negative. Defaults to
+'     PM_ST_CV_CONTAMINATION_THRESHOLD (0.25, M_cPM_STATISTICS)
 '
 ' RETURNS
 '   Boolean
@@ -6381,9 +6201,8 @@ Public Function Stats_IsContaminated( _
 '     FALSE => spread is within the threshold
 '
 ' BEHAVIOR
-'   - Rejects a negative threshold
-'   - Returns TRUE when the coefficient of variation is undefined
-'   - Otherwise compares relative spread against the threshold
+'   Delegates to PM_ST_IsContaminated (M_cPM_STATISTICS) and names this
+'   function as the source of any raised error
 '
 ' ERROR POLICY
 '   - Raises on an empty sample vector
@@ -6391,8 +6210,7 @@ Public Function Stats_IsContaminated( _
 '   - Does NOT raise when the coefficient of variation is undefined
 '
 ' DEPENDENCIES
-'   - Stats_RequireSamples
-'   - Stats_TryCoefficientOfVariation
+'   - PM_ST_IsContaminated (M_cPM_STATISTICS)
 '
 ' NOTES
 '   This is a heuristic, not a statistical test. It flags runs worth repeating;
@@ -6409,7 +6227,7 @@ Public Function Stats_IsContaminated( _
 '   the defect this correction removes.
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-16
+' Updated: 2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -6417,36 +6235,11 @@ Public Function Stats_IsContaminated( _
 '-------------------------------------------------------------------------------
     Const PROC_NAME As String = "cPerformanceManager.Stats_IsContaminated"
 
-    Dim Cv      As Double   'Computed coefficient of variation
-
-'-------------------------------------------------------------------------------
-' VALIDATE
-'-------------------------------------------------------------------------------
-    'Reject an empty sample vector
-        Stats_RequireSamples Samples, "Stats_IsContaminated"
-
-    'Reject a negative threshold. A negative threshold would report every
-    'sample set as contaminated, since the coefficient of variation is never
-    'negative, which is a silently useless answer rather than an error
-        If CvThreshold < 0# Then
-            Err.Raise ERR_CPM_STATS_BAD_CV_THRESHOLD, PROC_NAME, _
-                "CvThreshold cannot be negative."
-        End If
-
-'-------------------------------------------------------------------------------
-' FAIL SAFE WHEN VALIDITY CANNOT BE ESTABLISHED
-'-------------------------------------------------------------------------------
-    'Treat an undefined coefficient of variation as suspect rather than clean
-        If Not Stats_TryCoefficientOfVariation(Samples, Cv) Then
-            Stats_IsContaminated = True
-            Exit Function
-        End If
-
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
-    'Compare relative spread against the supplied threshold
-        Stats_IsContaminated = (Cv > CvThreshold)
+    'Delegate to the statistics module, naming this function as the source
+        Stats_IsContaminated = PM_ST_IsContaminated(Samples, CvThreshold, PROC_NAME)
 
 End Function
 
@@ -6477,21 +6270,21 @@ Public Function Stats_Text( _
 '     Multiline statistics summary
 '
 ' BEHAVIOR
-'   - Reports N, median, min, P95, max, mean, standard deviation and CV
-'   - Appends a warning line when the run looks contaminated
+'   Delegates to PM_ST_Text (M_cPM_STATISTICS) and names this
+'   function as the source of any raised error
 '
 ' ERROR POLICY
 '   Raises on an empty sample vector
 '
 ' DEPENDENCIES
-'   - The Stats_* routines
+'   - PM_ST_Text (M_cPM_STATISTICS)
 '
 ' NOTES
 '   Median and minimum are listed first deliberately. They are the statistics
 '   that should drive conclusions; the mean is reported last for continuity
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-22
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -6499,73 +6292,18 @@ Public Function Stats_Text( _
 '-------------------------------------------------------------------------------
     Const PROC_NAME As String = "cPerformanceManager.Stats_Text"
 
-    Dim S       As String   'Accumulated summary text
-    Dim Cv      As Double   'Computed coefficient of variation
-
-'-------------------------------------------------------------------------------
-' VALIDATE
-'-------------------------------------------------------------------------------
-    'Reject an empty sample vector
-        Stats_RequireSamples Samples, "Stats_Text"
-
-'-------------------------------------------------------------------------------
-' BUILD HEADER
-'-------------------------------------------------------------------------------
-    'Start with the optional caption
-        S = "TIMING STATISTICS"
-        If Len(Caption) > 0 Then
-            S = S & " | " & Caption
-        End If
-        S = S & vbCrLf & "Samples           : " & CStr(Stats_Count(Samples))
-
-'-------------------------------------------------------------------------------
-' BUILD PRIMARY STATISTICS
-'-------------------------------------------------------------------------------
-    'Report the robust statistics first
-        S = S & vbCrLf & "Median            : " & Format$(Stats_Median(Samples), "0.000000000") & " s"
-        S = S & vbCrLf & "Min               : " & Format$(Stats_Min(Samples), "0.000000000") & " s"
-        S = S & vbCrLf & "P95               : " & Format$(Stats_Percentile(Samples, 95#), "0.000000000") & " s"
-        S = S & vbCrLf & "Max               : " & Format$(Stats_Max(Samples), "0.000000000") & " s"
-
-'-------------------------------------------------------------------------------
-' BUILD SPREAD STATISTICS
-'-------------------------------------------------------------------------------
-    'Report the mean and spread afterwards
-        S = S & vbCrLf & "Mean              : " & Format$(Stats_Mean(Samples), "0.000000000") & " s"
-        S = S & vbCrLf & "StdDev            : " & Format$(Stats_StdDev(Samples), "0.000000000") & " s"
-    'Report the coefficient of variation, or say plainly that it is undefined.
-    'Stats_Text is a diagnostic surface and must not raise on the very sample
-    'set a caller is trying to diagnose.
-        If Stats_TryCoefficientOfVariation(Samples, Cv) Then
-            S = S & vbCrLf & "CoeffOfVariation  : " & Format$(Cv, "0.0000")
-        Else
-            S = S & vbCrLf & "CoeffOfVariation  : undefined (mean is not positive)"
-        End If
-
-'-------------------------------------------------------------------------------
-' APPEND CONTAMINATION WARNING
-'-------------------------------------------------------------------------------
-    'Tell the caller explicitly when the run looks too noisy to trust, and
-    'distinguish "noisy" from "not demonstrably valid at all"
-        If Not Stats_TryCoefficientOfVariation(Samples, Cv) Then
-            S = S & vbCrLf & "WARNING           : sample validity cannot be established; " & _
-                "inspect the observations."
-        ElseIf Cv > CPM_CV_CONTAMINATION_THRESHOLD Then
-            S = S & vbCrLf & "WARNING           : high variance; re-run on a quieter machine."
-        End If
-
 '-------------------------------------------------------------------------------
 ' ASSIGN RESULT
 '-------------------------------------------------------------------------------
-    'Return the assembled summary
-        Stats_Text = S
+    'Delegate to the statistics module, naming this function as the source
+        Stats_Text = PM_ST_Text(Samples, Caption, PROC_NAME)
 
 End Function
 
 '
 '-------------------------------------------------------------------------------
 '
-'              PRIVATE: BACKEND READER / STATISTICS HELPERS
+'              PRIVATE: BACKEND READER
 '
 '-------------------------------------------------------------------------------
 '
@@ -6756,378 +6494,6 @@ Private Function Elapsed_ComputeSeconds( _
         Elapsed_ComputeSeconds = Seconds
 
 End Function
-
-Private Sub Stats_RequireSamples( _
-    ByRef Samples() As Double, _
-    ByVal SourceProc As String)
-'
-'-------------------------------------------------------------------------------
-'                               VALIDATE SAMPLES
-'-------------------------------------------------------------------------------
-' PURPOSE
-'   Rejects a sample vector that lies outside the supported domain
-'
-' WHY THIS EXISTS
-'   Every statistics routine needs the same guard, so it lives here once.
-'
-' INPUTS
-'   Samples
-'     Sample vector to validate
-'
-'   SourceProc
-'     Name of the calling procedure, used in the raised error source
-'
-' RETURNS
-'   Nothing
-'
-' BEHAVIOR
-'   - Checks the vector size first, then scans every sample once
-'   - Raises on the first sample outside the domain; the error source is
-'     "cPerformanceManager." & SourceProc, so it names the public statistic
-'
-' ERROR POLICY
-'   - Raises ERR_CPM_STATS_NO_SAMPLES on an empty or uninitialized vector
-'   - Raises ERR_CPM_STATS_OUT_OF_DOMAIN on NaN, a negative value or a value
-'     above CPM_MAX_TIMING_SECONDS, naming the offending index and value.
-'     Infinity is rejected as above the maximum; a large finite value is
-'     never described as non-finite
-'
-' DEPENDENCIES
-'   - Stats_Count
-'
-' NOTES
-'   The scan is O(n) and runs once per public statistics call, so Stats_Text
-'   scans several times over. For a diagnostic surface over sample vectors that
-'   number in the thousands at most, that cost is not worth optimizing away with
-'   a validity cache that could go stale.
-'
-'   VBA raises on arithmetic overflow instead of producing infinities, and offers
-'   no IsFinite, so NaN and Inf can only arrive through deliberate construction
-'   or an API round-trip. NaN is caught by the self-inequality test; infinity
-'   is caught by the upper bound.
-'
-' SUPPORTED DOMAIN
-'   Non-negative timing observations up to CPM_MAX_TIMING_SECONDS (1E+15
-'   seconds, about 31.7 million years).
-'
-'   The bound is what makes every public Stats_* routine safe without special
-'   arithmetic: a sum of n accepted values stays below n * 1E+15, a squared
-'   deviation below 1E+30, and a midpoint below 1E+15, all far from Double
-'   overflow. A larger value used to pass validation and could overflow
-'   Stats_StdDev (#32).
-'
-'   The statistics exist to describe elapsed times, which cannot be negative.
-'   A negative value means the vector is not a timing vector, and every figure
-'   computed from it would then describe something the caller did not intend.
-'
-'   The objection that Stats_Min works perfectly well on negative numbers is
-'   true and beside the point: returning a confident answer over data that
-'   should not have reached the routine is the failure this rejects.
-'
-' Author: Daniele Penza
-' Updated: 2026-11-11
-'-------------------------------------------------------------------------------
-
-'-------------------------------------------------------------------------------
-' DECLARE
-'-------------------------------------------------------------------------------
-    Dim SampleIndex       As Long     'Sample index ' style-ignore: ProcName
-    Dim SampleValue       As Double   'Sample under inspection
-
-'-------------------------------------------------------------------------------
-' VALIDATE SIZE
-'-------------------------------------------------------------------------------
-    'Reject an empty or uninitialized sample vector
-        If Stats_Count(Samples) < 1 Then
-            Err.Raise ERR_CPM_STATS_NO_SAMPLES, _
-                "cPerformanceManager." & SourceProc, _
-                "Statistics require at least one sample."
-        End If
-
-'-------------------------------------------------------------------------------
-' VALIDATE DOMAIN
-'-------------------------------------------------------------------------------
-    'Reject anything that is not a finite, non-negative timing observation
-        For SampleIndex = LBound(Samples) To UBound(Samples)
-            SampleValue = Samples(SampleIndex)
-
-            'NaN is the only value that is not equal to itself
-            If SampleValue <> SampleValue Then
-                Err.Raise ERR_CPM_STATS_OUT_OF_DOMAIN, _
-                    "cPerformanceManager." & SourceProc, _
-                    "Sample " & CStr(SampleIndex) & " is not a number. Statistics " & _
-                    "accept finite, non-negative timing observations."
-            End If
-
-            'A negative elapsed time is not a timing observation
-            If SampleValue < 0# Then
-                Err.Raise ERR_CPM_STATS_OUT_OF_DOMAIN, _
-                    "cPerformanceManager." & SourceProc, _
-                    "Sample " & CStr(SampleIndex) & " is negative (" & CStr(SampleValue) & "). " & _
-                    "Statistics accept finite, non-negative timing observations."
-            End If
-
-            'Above the supported timing magnitude (this also rejects infinity)
-            If SampleValue > CPM_MAX_TIMING_SECONDS Then
-                Err.Raise ERR_CPM_STATS_OUT_OF_DOMAIN, _
-                    "cPerformanceManager." & SourceProc, _
-                    "Sample " & CStr(SampleIndex) & " (" & CStr(SampleValue) & ") exceeds the " & _
-                    "supported maximum of 1E+15 seconds. Statistics accept " & _
-                    "non-negative timing observations up to that bound."
-            End If
-        Next SampleIndex
-
-End Sub
-
-Private Function Stats_TryCoefficientOfVariation( _
-    ByRef Samples() As Double, _
-    ByRef CvOut As Double) _
-    As Boolean
-'
-'-------------------------------------------------------------------------------
-'                     TRY COMPUTE COEFFICIENT OF VARIATION
-'-------------------------------------------------------------------------------
-' PURPOSE
-'   Computes the coefficient of variation and reports whether it is defined
-'
-' WHY THIS EXISTS
-'   Three public members need to know whether the coefficient of variation
-'   exists, and each responds differently: Stats_CoefficientOfVariation raises,
-'   Stats_IsContaminated fails safe, and Stats_Text reports it diagnostically.
-'
-'   Duplicating the validity decision across all three would let those policies
-'   drift apart. This helper is the single definition; the callers hold only the
-'   policy
-'
-' INPUTS
-'   Samples
-'     Sample vector
-'
-'   CvOut
-'     Receives the coefficient of variation. Written ONLY when it is defined,
-'     so a caller cannot consume a value that does not exist
-'
-' RETURNS
-'   Boolean
-'     TRUE  => the mean is strictly positive and CvOut holds StdDev / Mean
-'     FALSE => the mean is not strictly positive and CvOut is untouched
-'
-' BEHAVIOR
-'   - Computes the arithmetic mean
-'   - Reports FALSE when that mean is zero or negative
-'   - Otherwise divides the sample standard deviation by the mean
-'
-' ERROR POLICY
-'   Does not raise. The caller decides what an undefined value means
-'
-' NOTES
-'   For non-negative timing data a mean of zero implies every observation was
-'   zero, which in practice means the reads failed rather than that the work was
-'   instantaneous. A negative mean cannot arise from valid timing data at all;
-'   it is handled here for completeness rather than because it is expected
-'
-' Author: Daniele Penza
-' Updated: 2026-08-16
-'-------------------------------------------------------------------------------
-
-'-------------------------------------------------------------------------------
-' DECLARE
-'-------------------------------------------------------------------------------
-    Dim Avg     As Double   'Arithmetic mean
-
-'-------------------------------------------------------------------------------
-' VALIDATE THE DENOMINATOR
-'-------------------------------------------------------------------------------
-    'The quantity is only defined for a strictly positive mean.
-    '
-    'Only the zero case is reachable through the public API: Stats_RequireSamples
-    'rejects negative samples, so a negative mean cannot arrive. The <= test is
-    'retained as a defensive bound rather than narrowed to = 0
-        Avg = Stats_Mean(Samples)
-
-        If Avg <= 0# Then
-            Stats_TryCoefficientOfVariation = False
-            Exit Function
-        End If
-
-'-------------------------------------------------------------------------------
-' ASSIGN RESULT
-'-------------------------------------------------------------------------------
-    'Publish the value only now that it is known to be defined
-        CvOut = Stats_StdDev(Samples) / Avg
-        Stats_TryCoefficientOfVariation = True
-
-End Function
-
-Private Function Stats_SortedCopy( _
-    ByRef Samples() As Double) _
-    As Double()
-'
-'-------------------------------------------------------------------------------
-'                             COPY AND SORT SAMPLES
-'-------------------------------------------------------------------------------
-' PURPOSE
-'   Returns an ascending-sorted 1-based copy of a sample vector
-'
-' WHY THIS EXISTS
-'   Median and percentile both need sorted data, and neither should reorder the
-'   caller's array. Copying once here keeps that contract in one place
-'
-' INPUTS
-'   Samples
-'     Sample vector to copy and sort
-'
-' RETURNS
-'   Double()
-'     Ascending-sorted 1-based copy
-'
-' BEHAVIOR
-'   - Copies the samples into a fresh 1-based array
-'   - Sorts the copy in place
-'
-' ERROR POLICY
-'   Raises errors normally
-'
-' DEPENDENCIES
-'   - Stats_QuickSort
-'
-' NOTES
-'   The returned array is always 1-based regardless of the input bounds, so
-'   callers can index it directly
-'
-' Author: Daniele Penza
-' Updated: 2026-08-15
-'-------------------------------------------------------------------------------
-
-'-------------------------------------------------------------------------------
-' DECLARE
-'-------------------------------------------------------------------------------
-    Dim Copy()      As Double   'Working copy
-    Dim SampleIndex As Long     'Source index
-    Dim N           As Long     'Element count
-
-'-------------------------------------------------------------------------------
-' COPY
-'-------------------------------------------------------------------------------
-    'Rebase the samples into a fresh 1-based array
-        N = UBound(Samples) - LBound(Samples) + 1
-        ReDim Copy(1 To N)
-
-        For SampleIndex = 1 To N
-            Copy(SampleIndex) = Samples(LBound(Samples) + SampleIndex - 1)
-        Next SampleIndex
-
-'-------------------------------------------------------------------------------
-' SORT
-'-------------------------------------------------------------------------------
-    'Sort the copy ascending
-        If N > 1 Then
-            Stats_QuickSort Copy, 1, N
-        End If
-
-'-------------------------------------------------------------------------------
-' ASSIGN RESULT
-'-------------------------------------------------------------------------------
-    'Return the sorted copy
-        Stats_SortedCopy = Copy
-
-End Function
-
-Private Sub Stats_QuickSort( _
-    ByRef A() As Double, _
-    ByVal FirstIdx As Long, _
-    ByVal LastIdx As Long)
-'
-'-------------------------------------------------------------------------------
-'                             SORT SAMPLES IN PLACE
-'-------------------------------------------------------------------------------
-' PURPOSE
-'   Sorts a Double array ascending, in place, between the supplied bounds
-'
-' WHY THIS EXISTS
-'   Median and percentile need sorted data. A quicksort keeps the cost near
-'   N log N, which matters because overhead sampling routinely produces
-'   thousands of values
-'
-' INPUTS
-'   A
-'     Array to sort in place
-'
-'   FirstIdx
-'     Lower bound of the partition
-'
-'   LastIdx
-'     Upper bound of the partition
-'
-' RETURNS
-'   Nothing
-'
-' BEHAVIOR
-'   - Partitions around the middle element
-'   - Recurses into each partition that still holds more than one element
-'
-' ERROR POLICY
-'   Raises errors normally
-'
-' DEPENDENCIES
-'   None
-'
-' NOTES
-'   Recursion depth stays near log2(N), so even a million samples reaches only
-'   about twenty frames
-'
-' Author: Daniele Penza
-' Updated: 2026-08-15
-'-------------------------------------------------------------------------------
-
-'-------------------------------------------------------------------------------
-' DECLARE
-'-------------------------------------------------------------------------------
-    Const PROC_NAME As String = "cPerformanceManager.Stats_QuickSort"
-
-    Dim LowIndex    As Long     'Ascending scan index
-    Dim HighIndex   As Long     'Descending scan index
-    Dim Pivot       As Double   'Partition pivot value
-    Dim Swap        As Double   'Temporary used during exchange
-
-'-------------------------------------------------------------------------------
-' PARTITION
-'-------------------------------------------------------------------------------
-    'Seed the scan indices and pivot
-        LowIndex = FirstIdx
-        HighIndex = LastIdx
-        Pivot = A((FirstIdx + LastIdx) \ 2)
-
-    'Exchange out-of-place pairs until the scans cross
-        Do While LowIndex <= HighIndex
-            Do While A(LowIndex) < Pivot
-                LowIndex = LowIndex + 1
-            Loop
-            Do While A(HighIndex) > Pivot
-                HighIndex = HighIndex - 1
-            Loop
-            If LowIndex <= HighIndex Then
-                Swap = A(LowIndex)
-                A(LowIndex) = A(HighIndex)
-                A(HighIndex) = Swap
-                LowIndex = LowIndex + 1
-                HighIndex = HighIndex - 1
-            End If
-        Loop
-
-'-------------------------------------------------------------------------------
-' RECURSE
-'-------------------------------------------------------------------------------
-    'Sort the lower partition
-        If FirstIdx < HighIndex Then
-            Stats_QuickSort A, FirstIdx, HighIndex
-        End If
-    'Sort the upper partition
-        If LowIndex < LastIdx Then
-            Stats_QuickSort A, LowIndex, LastIdx
-        End If
-
-End Sub
 
 Public Property Get LastReadStatus() As cPM_ReadStatus
 

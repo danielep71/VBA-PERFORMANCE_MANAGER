@@ -186,6 +186,7 @@ Import these files in this order:
 ```text
 src/modules/M_cPM_TIMEWASTERS.bas
 src/modules/M_cPM_NATIVE_TIMING.bas
+src/modules/M_cPM_STATISTICS.bas
 src/classes/cPerformanceManager.cls
 ```
 
@@ -196,10 +197,10 @@ VBA Editor → Debug → Compile VBAProject
 ```
 
 > [!WARNING]
-> Import `M_cPM_TIMEWASTERS.bas` and `M_cPM_NATIVE_TIMING.bas` **before**
-> `cPerformanceManager.cls`. The class calls project-internal support procedures
-> and native declarations in those modules and is not a complete installation by
-> itself.
+> Import `M_cPM_TIMEWASTERS.bas`, `M_cPM_NATIVE_TIMING.bas` and
+> `M_cPM_STATISTICS.bas` **before** `cPerformanceManager.cls`. The class calls
+> project-internal support procedures, native declarations and the statistics
+> implementation in those modules and is not a complete installation by itself.
 
 For step-by-step installation, validation, upgrade, troubleshooting, and
 removal, see **[INSTALLATION.md](INSTALLATION.md)**.
@@ -766,9 +767,19 @@ call them, but they are not a second supported cross-project consumer facade.
 Only the supported entry points below are meant for callers in the same
 project; the others are plumbing for the class or hooks for the tests.
 
+The statistics follow the same split. The `Stats_*` functions on the class are
+the supported public wrappers: their signatures, defaults, error numbers and
+error sources are the compatibility contract. The `PM_ST_` procedures in
+`M_cPM_STATISTICS` are the numerical implementation helpers behind them, with
+sample validation and the timing domain in one place; call the wrappers, not
+the helpers.
+
 <!-- facts:module-surface -->
 `M_cPM_NATIVE_TIMING` (`Option Private Module`) has **3 Public procedures**: 0
 supported entry points, 3 project-internal helpers and 0 test hooks.
+
+`M_cPM_STATISTICS` (`Option Private Module`) has **10 Public procedures**: 0
+supported entry points, 10 project-internal helpers and 0 test hooks.
 
 `M_cPM_TimeWasters` (`Option Private Module`) has **11 Public procedures**: 1
 supported entry point (`cPM_Report_WriteToRange`), 7 project-internal helpers
@@ -848,6 +859,7 @@ flowchart TD
     HOST[Workbook or add-in]
     CLASS[cPerformanceManager facade]
     NT["M_cPM_NATIVE_TIMING"]
+    ST["M_cPM_STATISTICS"]
     WIN[Windows timing APIs]
     RUN["Trusted Application.Run target"]
     TW["M_cPM_TimeWasters"]
@@ -856,6 +868,7 @@ flowchart TD
 
     HOST --> CLASS
     CLASS --> NT
+    CLASS --> ST
     NT --> WIN
     CLASS --> RUN
     CLASS --> TW
@@ -868,6 +881,7 @@ flowchart TD
 | `cPerformanceManager.cls` | Public facade: timing, measurement, statistics, checkpoints, pauses, diagnostics, and per-instance state |
 | `M_cPM_TIMEWASTERS.bas` | Shared Excel Application-state ownership and project-internal worksheet report support |
 | `M_cPM_NATIVE_TIMING.bas` | Windows API declarations and stateless native-counter helpers used by the timing backends |
+| `M_cPM_STATISTICS.bas` | Timing-sample domain, validation, sorting and the numerical implementation behind the public `Stats_*` wrappers |
 | `M_cPM_Test.bas` | Interactive regression harness |
 | `M_DEMO_BUILDER.bas` | Worksheet/status-bar helpers required by the current regression runner |
 | `M_cPM_DEMO.bas` | Demo workbook construction and presentation |
@@ -889,6 +903,7 @@ Import the optional regression dependencies:
 ```text
 src/modules/M_cPM_TIMEWASTERS.bas
 src/modules/M_cPM_NATIVE_TIMING.bas
+src/modules/M_cPM_STATISTICS.bas
 src/classes/cPerformanceManager.cls
 demo/M_DEMO_BUILDER.bas
 test/M_cPM_Test.bas
@@ -1371,6 +1386,7 @@ VBA-PERFORMANCE_MANAGER/
 │  │  └─ cPerformanceManager.cls
 │  └─ modules/
 │     ├─ M_cPM_NATIVE_TIMING.bas
+│     ├─ M_cPM_STATISTICS.bas
 │     └─ M_cPM_TIMEWASTERS.bas
 ├─ test/
 │  └─ M_cPM_Test.bas
