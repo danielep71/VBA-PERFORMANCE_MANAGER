@@ -118,6 +118,7 @@ Update every applicable surface in one reviewable change:
 - `src/modules/M_cPM_TIMEWASTERS.bas`
 - `src/modules/M_cPM_NATIVE_TIMING.bas`
 - `src/modules/M_cPM_STATISTICS.bas`
+- `src/modules/M_cPM_MEASUREMENT.bas`
 - test and demo version stamps
 - README release examples, and the README facts blocks rendered by
   `python3 tools/readme_facts.py --write` (the Version badge follows `VERSION`)
@@ -137,7 +138,8 @@ order:
    `Current` badge and the `<!-- release-state -->` blocks on Home, Testing
    and Validation, and Version History name `vX.Y.Z`. When the required
    production source changed since the previous release (v1.5.0 adds
-   `M_cPM_NATIVE_TIMING.bas`, #37, and `M_cPM_STATISTICS.bas`, #39), also update the wiki's installation
+   `M_cPM_NATIVE_TIMING.bas`, #37, `M_cPM_STATISTICS.bas`, #39, and
+   `M_cPM_MEASUREMENT.bas`, #38), also update the wiki's installation
    guidance in the same edit: Installation and Import's required-file table,
    badge and import steps, and Home's start list, repository map and import
    warning. Until the tag exists the wiki describes the published release.

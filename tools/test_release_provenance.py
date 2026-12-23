@@ -27,6 +27,7 @@ SOURCES = [
     "src/modules/M_cPM_TIMEWASTERS.bas",
     "src/modules/M_cPM_NATIVE_TIMING.bas",
     "src/modules/M_cPM_STATISTICS.bas",
+    "src/modules/M_cPM_MEASUREMENT.bas",
     "src/classes/cPerformanceManager.cls",
     "test/M_cPM_Test.bas",
     "demo/M_cPM_DEMO.bas",
@@ -596,7 +597,7 @@ def _manifest_problems(manifest_path: Path) -> list[str]:
         inventory = data.get("source_inventory", {})
         roles_digest = hashlib.sha256((manifest_path.parent / "tools" / ROLES).read_bytes()).hexdigest()
         if inventory != {"roles": f"tools/{ROLES}", "roles_sha256": roles_digest,
-                         "required": SOURCES[:4], "optional": SOURCES[4:],
+                         "required": SOURCES[:5], "optional": SOURCES[5:],
                          "generator": "tools/source_inventory.py", "commit": head}:
             problems.append(f"source_inventory is {inventory!r}")
         if "TODO" in manifest_path.read_text(encoding="utf-8"):

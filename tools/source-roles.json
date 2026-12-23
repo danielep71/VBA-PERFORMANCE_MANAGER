@@ -4,6 +4,7 @@
     "src/modules/M_cPM_TIMEWASTERS.bas": "core",
     "src/modules/M_cPM_NATIVE_TIMING.bas": "core",
     "src/modules/M_cPM_STATISTICS.bas": "core",
+    "src/modules/M_cPM_MEASUREMENT.bas": "core",
     "src/classes/cPerformanceManager.cls": "core",
     "test/M_cPM_Test.bas": "optional",
     "demo/M_cPM_DEMO.bas": "optional",
@@ -40,6 +41,11 @@
       "PM_ST_Percentile": "internal",
       "PM_ST_StdDev": "internal",
       "PM_ST_Text": "internal"
+    },
+    "src/modules/M_cPM_MEASUREMENT.bas": {
+      "PM_MS_BuildQualifiedTarget": "internal",
+      "PM_MS_QualifyProcedureName": "internal",
+      "PM_MS_RunSamples": "internal"
     }
   }
 }
