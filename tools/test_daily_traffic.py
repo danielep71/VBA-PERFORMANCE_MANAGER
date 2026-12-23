@@ -39,7 +39,8 @@ def jobs() -> dict[str, Any]:
 
 
 def step(name: str) -> dict[str, Any]:
-    return next(s for s in jobs()["traffic"]["steps"] if s["name"] == name)
+    found: dict[str, Any] = next(s for s in jobs()["traffic"]["steps"] if s["name"] == name)
+    return found
 
 
 def script(name: str) -> str:
