@@ -29,6 +29,7 @@ SOURCES = [
     "src/modules/M_cPM_STATISTICS.bas",
     "src/modules/M_cPM_MEASUREMENT.bas",
     "src/classes/cPerformanceManager.cls",
+    "src/modules/M_cPM_REPORTING.bas",
     "test/M_cPM_Test.bas",
     "demo/M_cPM_DEMO.bas",
     "demo/M_cPM_USAGE_EXAMPLES.bas",

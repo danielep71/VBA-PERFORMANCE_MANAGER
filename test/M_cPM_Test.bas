@@ -54,6 +54,7 @@ Option Explicit     'Force explicit declaration of all variables
 ' DEPENDENCIES
 '   - cPerformanceManager
 '   - M_cPM_TimeWasters
+'   - M_cPM_REPORTING, for the worksheet report case (cPM_Report_WriteToRange)
 '   - M_DEMO_BUILDER, for the worksheet and status-bar presentation helpers:
 '       DEMO_Build_DemoTemplate, DEMO_Begin_FastMode, DEMO_End_FastMode,
 '       DEMO_Write_BandHeader, DEMO_Set_RangeBorder, Demo_SB_SetProgress,
@@ -97,19 +98,20 @@ Option Explicit     'Force explicit declaration of all variables
 '   Daniele Penza
 '
 ' HISTORY
+'   2026-12-24 - Added the worksheet report output regression (#40)
 '   2026-10-21 - Comment accuracy pass
 '   2026-10-07 - Added the sticky Calculation-exemption regression (#33)
 '   2026-08-30
 '
 ' UPDATED
-'   2026-10-21
+'   2026-12-24
 '===============================================================================
 
 '-------------------------------------------------------------------------------
 ' PRIVATE CONSTANTS
 '-------------------------------------------------------------------------------
     Private Const cPM_SHEET_LOG     As String = "REGRESSION_cPM"    'Worksheet that holds the regression log ' style-ignore: ConstCase
-    Private Const TotalSteps        As Long = 93                    'Total number of executed regression cases ' style-ignore: ConstCase
+    Private Const TotalSteps        As Long = 94                    'Total number of executed regression cases ' style-ignore: ConstCase
 
 '-------------------------------------------------------------------------------
 ' PRIVATE TYPES
@@ -752,6 +754,11 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "Statistics compute at the 1E+15 s bound and reject values above it"
         Test_Stats_TimingDomainLimit
+
+    'Validate worksheet report output in the optional reporting module (#40)
+        CurrentStep = CurrentStep + 1
+        Demo_SB_SetProgress CurrentStep, TotalSteps, "cPM_Report_WriteToRange worksheet output"
+        Test_Report_WriteToRange
 
 '-------------------------------------------------------------------------------
 ' FINALIZE
@@ -6743,6 +6750,222 @@ CleanExit:
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_ReportAsArray_Empty_Direct" ' style-ignore: ErrorCapture
+    'Continue through centralized cleanup
+        Resume CleanExit
+
+End Sub
+
+Private Sub Test_Report_WriteToRange()
+
+'
+'-------------------------------------------------------------------------------
+'                          TEST REPORT WRITE TO RANGE
+'-------------------------------------------------------------------------------
+' PURPOSE
+'   Validates worksheet report output through cPM_Report_WriteToRange
+'
+' WHY THIS EXISTS
+'   Worksheet rendering lives in the optional M_cPM_REPORTING module (#40).
+'   The unqualified call, its error numbers, the written values, the timing
+'   formats and the ClearOutputArea switch must stay what earlier releases
+'   delivered
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Opens the case with Case_Begin, enables the CleanFail handler and runs
+'   these sections in order:
+'     - ASSERT MISSING ARGUMENTS
+'     - CAPTURE CHECKPOINTS
+'     - WRITE REPORT
+'     - ASSERT VALUES
+'     - ASSERT FORMATS
+'     - ASSERT CLEAR SWITCH
+'   At CleanExit it deletes the scratch worksheet with alerts off, restores
+'   DisplayAlerts and the previously active sheet, resets and releases
+'   PerfManager on a best-effort basis (On Error Resume Next), then calls
+'   Case_Finalize
+'
+' ERROR POLICY
+'   An unexpected error jumps to CleanFail, is recorded as one failure by
+'   RecordUnexpectedError, and resumes at CleanExit, so the clean-up and
+'   Case_Finalize still run. The case does not re-raise the error
+'
+' DEPENDENCIES
+'   - cPerformanceManager
+'   - M_cPM_REPORTING (cPM_Report_WriteToRange)
+'   - Case_Begin, Case_Finalize, RecordUnexpectedError
+'   - Test_Assert_EqualLong, Test_Assert_EqualString, Test_Assert_EqualBoolean,
+'     Test_Assert_ApproxDouble, Test_Assert_True
+'
+' NOTES
+'   The scratch worksheet is added to the workbook that hosts the suite and
+'   deleted before the case ends
+'
+' Author: Daniele Penza
+' Updated: 2026-12-24
+'-------------------------------------------------------------------------------
+
+'-------------------------------------------------------------------------------
+' DECLARE
+'-------------------------------------------------------------------------------
+    Const PROC_NAME         As String = "M_cPM_Test.Test_Report_WriteToRange"
+    Const TIMING_FORMAT     As String = "0.000000000"
+
+    Dim PerfManager         As cPerformanceManager    'Class under test
+    Dim WS                  As Worksheet              'Scratch output worksheet
+    Dim Arr                 As Variant                'Structured report export
+    Dim AlertsBefore        As Boolean                'DisplayAlerts to restore
+    Dim SheetBefore         As Object                 'Sheet active before the case
+
+'-------------------------------------------------------------------------------
+' INITIALIZE
+'-------------------------------------------------------------------------------
+    'Start the regression case
+        Case_Begin "cPM_Report_WriteToRange worksheet output"
+    'Enable case-level unexpected-error handling
+        On Error GoTo CleanFail
+    'Remember the alert setting the scratch-sheet deletion changes
+        AlertsBefore = Application.DisplayAlerts
+    'Remember the sheet that adding the scratch worksheet deactivates
+        Set SheetBefore = ActiveSheet
+    'Create a fresh class instance
+        Set PerfManager = New cPerformanceManager
+    'Add the scratch output worksheet
+        Set WS = ThisWorkbook.Worksheets.Add( _
+            After:=ThisWorkbook.Worksheets(ThisWorkbook.Worksheets.Count))
+
+'-------------------------------------------------------------------------------
+' ASSERT MISSING ARGUMENTS
+'-------------------------------------------------------------------------------
+    'Switch to local expected-error handling
+        On Error Resume Next
+    'Attempt output without a class instance
+        cPM_Report_WriteToRange Nothing, WS.Range("B2")
+    'Assert the unchanged error number and the owning module as source
+        Test_Assert_EqualLong ERR_TW_REPORT_NO_INSTANCE, Err.Number, _
+            "cPM_Report_WriteToRange raises ERR_TW_REPORT_NO_INSTANCE"
+        Test_Assert_EqualString "M_cPM_REPORTING.cPM_Report_WriteToRange", _
+            Err.Source, "cPM_Report_WriteToRange names M_cPM_REPORTING as source"
+        Err.Clear
+    'Attempt output without a target cell
+        cPM_Report_WriteToRange PerfManager, Nothing
+    'Assert the unchanged error number
+        Test_Assert_EqualLong ERR_TW_REPORT_NO_TARGET, Err.Number, _
+            "cPM_Report_WriteToRange raises ERR_TW_REPORT_NO_TARGET"
+        Err.Clear
+    'Restore case-level unexpected-error handling
+        On Error GoTo CleanFail
+
+'-------------------------------------------------------------------------------
+' CAPTURE CHECKPOINTS
+'-------------------------------------------------------------------------------
+    'Capture two labelled checkpoints
+        PerfManager.StartTimer cPM_MethodQPC, , "WriteToRange"
+        PerfManager.Checkpoint "First", "Note one"
+        PerfManager.Checkpoint "Second"
+    'Read the structured report the worksheet must mirror
+        Arr = PerfManager.ReportAsArray
+
+'-------------------------------------------------------------------------------
+' WRITE REPORT
+'-------------------------------------------------------------------------------
+    'Write the report with the unqualified call earlier releases documented
+        cPM_Report_WriteToRange PerfManager, WS.Range("B2")
+
+'-------------------------------------------------------------------------------
+' ASSERT VALUES
+'-------------------------------------------------------------------------------
+    'Assert the header row corners
+        Test_Assert_EqualString "RunLabel", CStr(WS.Range("B2").Value), _
+            "Worksheet header starts at the target cell"
+        Test_Assert_EqualString "CumulativeSeconds", CStr(WS.Range("I2").Value), _
+            "Worksheet header ends in the eighth column"
+    'Assert the data rows
+        Test_Assert_EqualString "WriteToRange", CStr(WS.Range("B3").Value), _
+            "Worksheet row 1 carries the run label"
+        Test_Assert_EqualString "First", CStr(WS.Range("D3").Value), _
+            "Worksheet row 1 carries the first checkpoint name"
+        Test_Assert_EqualString "Note one", CStr(WS.Range("E3").Value), _
+            "Worksheet row 1 carries the checkpoint note"
+        Test_Assert_EqualString "Second", CStr(WS.Range("D4").Value), _
+            "Worksheet row 2 carries the second checkpoint name"
+        Test_Assert_ApproxDouble CDbl(Arr(3, 8)), CDbl(WS.Range("I4").Value), _
+            1E-12, "Worksheet cumulative seconds equal ReportAsArray"
+    'Assert that nothing is written past the report block
+        Test_Assert_True IsEmpty(WS.Range("B5").Value) And _
+            IsEmpty(WS.Range("J2").Value), _
+            "Worksheet output stays inside the report block"
+
+'-------------------------------------------------------------------------------
+' ASSERT FORMATS
+'-------------------------------------------------------------------------------
+    'Assert the bold header row
+        Test_Assert_EqualBoolean True, CBool(WS.Range("B2").Font.Bold), _
+            "Worksheet header row is bold"
+    'Assert the timing formats on the delta and cumulative columns only
+        Test_Assert_EqualString TIMING_FORMAT, CStr(WS.Range("H3").NumberFormat), _
+            "Delta column uses the nine-decimal timing format"
+        Test_Assert_EqualString TIMING_FORMAT, CStr(WS.Range("I4").NumberFormat), _
+            "Cumulative column uses the nine-decimal timing format"
+        Test_Assert_True CStr(WS.Range("G3").NumberFormat) <> TIMING_FORMAT, _
+            "MethodName column keeps its own format"
+
+'-------------------------------------------------------------------------------
+' ASSERT CLEAR SWITCH
+'-------------------------------------------------------------------------------
+    'Place a sentinel that touches the report block
+        WS.Range("B5").Value = "Sentinel"
+    'Rewrite without clearing: the sentinel must survive
+        cPM_Report_WriteToRange PerfManager, WS.Range("B2")
+        Test_Assert_EqualString "Sentinel", CStr(WS.Range("B5").Value), _
+            "ClearOutputArea FALSE leaves cells outside the report block"
+    'Rewrite with clearing: the current region goes first
+        cPM_Report_WriteToRange PerfManager, WS.Range("B2"), True
+        Test_Assert_True IsEmpty(WS.Range("B5").Value), _
+            "ClearOutputArea TRUE clears the current region first"
+        Test_Assert_EqualString "RunLabel", CStr(WS.Range("B2").Value), _
+            "ClearOutputArea TRUE still writes the report"
+
+'-------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'-------------------------------------------------------------------------------
+CleanExit:
+    'Delete the scratch worksheet and restore alerts on a best-effort basis
+        On Error Resume Next
+        If Not WS Is Nothing Then
+            Application.DisplayAlerts = False
+            WS.Delete
+            Application.DisplayAlerts = AlertsBefore
+            Set WS = Nothing
+        End If
+    'Reactivate the sheet that was active before the case
+        If Not SheetBefore Is Nothing Then
+            SheetBefore.Activate
+            Set SheetBefore = Nothing
+        End If
+    'Release any environment changes held by the instance
+        If Not PerfManager Is Nothing Then
+            PerfManager.ResetEnvironment
+            Set PerfManager = Nothing
+        End If
+        On Error GoTo 0
+
+    'Finalize the current case
+        Case_Finalize
+    'Exit before the error handler
+        Exit Sub
+
+'-------------------------------------------------------------------------------
+' ERROR HANDLER
+'-------------------------------------------------------------------------------
+CleanFail:
+    'Record the unexpected case-level error
+        RecordUnexpectedError "Test_Report_WriteToRange" ' style-ignore: ErrorCapture
     'Continue through centralized cleanup
         Resume CleanExit
 

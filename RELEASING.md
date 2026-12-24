@@ -119,6 +119,7 @@ Update every applicable surface in one reviewable change:
 - `src/modules/M_cPM_NATIVE_TIMING.bas`
 - `src/modules/M_cPM_STATISTICS.bas`
 - `src/modules/M_cPM_MEASUREMENT.bas`
+- `src/modules/M_cPM_REPORTING.bas`
 - test and demo version stamps
 - README release examples, and the README facts blocks rendered by
   `python3 tools/readme_facts.py --write` (the Version badge follows `VERSION`)
@@ -142,7 +143,10 @@ order:
    `M_cPM_MEASUREMENT.bas`, #38), also update the wiki's installation
    guidance in the same edit: Installation and Import's required-file table,
    badge and import steps, and Home's start list, repository map and import
-   warning. Until the tag exists the wiki describes the published release.
+   warning. v1.5.0 also moves `cPM_Report_WriteToRange` into the optional
+   `M_cPM_REPORTING.bas` (#40): name it on Installation and Import's optional
+   list and on Checkpoint and Reporting, which says where the procedure lives.
+   Until the tag exists the wiki describes the published release.
 2. Put the resulting full wiki commit in `tools/release-state.json`.
 3. In the source, make README's latest-release note
    ("The latest tagged release is **vX.Y.Z**"), its

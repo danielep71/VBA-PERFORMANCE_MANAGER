@@ -205,6 +205,10 @@ VBA Editor → Debug → Compile VBAProject
 > measurement harness in those modules and is not a complete installation by
 > itself.
 
+Worksheet report output is optional: if your code calls
+`cPM_Report_WriteToRange`, also import `src/modules/M_cPM_REPORTING.bas`. The
+core compiles without it.
+
 For step-by-step installation, validation, upgrade, troubleshooting, and
 removal, see **[INSTALLATION.md](INSTALLATION.md)**.
 
@@ -787,12 +791,15 @@ supported entry points, 3 project-internal helpers and 0 test hooks.
 `M_cPM_NATIVE_TIMING` (`Option Private Module`) has **3 Public procedures**: 0
 supported entry points, 3 project-internal helpers and 0 test hooks.
 
+`M_cPM_REPORTING` (`Option Private Module`) has **1 Public procedure**: 1
+supported entry point (`cPM_Report_WriteToRange`), 0 project-internal helpers
+and 0 test hooks.
+
 `M_cPM_STATISTICS` (`Option Private Module`) has **10 Public procedures**: 0
 supported entry points, 10 project-internal helpers and 0 test hooks.
 
-`M_cPM_TimeWasters` (`Option Private Module`) has **11 Public procedures**: 1
-supported entry point (`cPM_Report_WriteToRange`), 7 project-internal helpers
-and 3 test hooks.
+`M_cPM_TimeWasters` (`Option Private Module`) has **10 Public procedures**: 0
+supported entry points, 7 project-internal helpers and 3 test hooks.
 <!-- /facts:module-surface -->
 
 `tools/source-roles.json` records each procedure's exposure, and the static
@@ -874,7 +881,8 @@ flowchart TD
     RUN["Trusted Application.Run target"]
     TW["M_cPM_TimeWasters"]
     EXCEL[Excel Application state]
-    REPORT[Worksheet report output]
+    REPORT["M_cPM_REPORTING (optional)"]
+    SHEET[Worksheet report output]
 
     HOST --> CLASS
     CLASS --> NT
@@ -885,16 +893,18 @@ flowchart TD
     NT --> WIN
     CLASS --> TW
     TW --> EXCEL
-    TW --> REPORT
+    REPORT -->|ReportAsArray| CLASS
+    REPORT --> SHEET
 ```
 
 | Component | Responsibility |
 |---|---|
 | `cPerformanceManager.cls` | Public facade: timing, measurement, statistics, checkpoints, pauses, diagnostics, and per-instance state |
-| `M_cPM_TIMEWASTERS.bas` | Shared Excel Application-state ownership and project-internal worksheet report support |
+| `M_cPM_TIMEWASTERS.bas` | Shared Excel Application-state ownership |
 | `M_cPM_NATIVE_TIMING.bas` | Windows API declarations and stateless native-counter helpers used by the timing backends |
 | `M_cPM_STATISTICS.bas` | Timing-sample domain, validation, sorting and the numerical implementation behind the public `Stats_*` wrappers |
 | `M_cPM_MEASUREMENT.bas` | Measurement harness behind the public `Measure*` functions: procedure qualification, isolated worker, warm-up, cycle classification and cleanup |
+| `M_cPM_REPORTING.bas` | Optional worksheet report output (`cPM_Report_WriteToRange`) built on `ReportAsArray` |
 | `M_cPM_Test.bas` | Interactive regression harness |
 | `M_DEMO_BUILDER.bas` | Worksheet/status-bar helpers required by the current regression runner |
 | `M_cPM_DEMO.bas` | Demo workbook construction and presentation |
@@ -913,6 +923,10 @@ seams stay in the calling instance and are passed in. The worker is
 early-bound because a late-bound call would add dispatch cost inside the
 measured window.
 
+`M_cPM_REPORTING` sits outside the core: it calls `ReportAsArray` on the class
+and no core component calls it, so a core-only project compiles without it.
+The static gate fails if a core file calls a `cPM_Report_` procedure.
+
 ---
 
 <a id="regression-testing"></a>
@@ -927,6 +941,7 @@ src/modules/M_cPM_NATIVE_TIMING.bas
 src/modules/M_cPM_STATISTICS.bas
 src/modules/M_cPM_MEASUREMENT.bas
 src/classes/cPerformanceManager.cls
+src/modules/M_cPM_REPORTING.bas
 demo/M_DEMO_BUILDER.bas
 test/M_cPM_Test.bas
 ```
@@ -938,7 +953,7 @@ Run_cPerformanceManager_RegressionSuite
 ```
 
 On Windows with desktop Excel, `tools/Invoke-ExcelRegression.ps1` runs the same
-steps from an exact, clean checkout. It imports the four files into a new
+steps from an exact, clean checkout. It imports these files into a new
 workbook, compiles, runs the suite, reads every case from the log worksheet,
 and closes Excel without saving:
 
@@ -995,7 +1010,7 @@ See [local Excel tools](docs/LOCAL_EXCEL_TOOLS.md) and
 [Excel certification with a double click](docs/EXCEL_CERTIFICATION.md).
 
 <!-- facts:source-cases -->
-The regression module in the current source invokes **93 cases**, and
+The regression module in the current source invokes **94 cases**, and
 `TotalSteps` must equal that count. Assertion counts are not derived from the
 source: they come from an Excel run, recorded below for each published tag.
 <!-- /facts:source-cases -->
@@ -1409,6 +1424,7 @@ VBA-PERFORMANCE_MANAGER/
 │  └─ modules/
 │     ├─ M_cPM_MEASUREMENT.bas
 │     ├─ M_cPM_NATIVE_TIMING.bas
+│     ├─ M_cPM_REPORTING.bas
 │     ├─ M_cPM_STATISTICS.bas
 │     └─ M_cPM_TIMEWASTERS.bas
 ├─ test/

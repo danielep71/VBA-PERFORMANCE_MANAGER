@@ -52,7 +52,9 @@ hashes and the exact tag target.
 > The current source adds three required files,
 > `src/modules/M_cPM_NATIVE_TIMING.bas` (#37),
 > `src/modules/M_cPM_STATISTICS.bas` (#39) and
-> `src/modules/M_cPM_MEASUREMENT.bas` (#38), which the next release will ship. The [production source package](#-production-source-package) below
+> `src/modules/M_cPM_MEASUREMENT.bas` (#38), which the next release will ship.
+> Worksheet report output moved from `M_cPM_TIMEWASTERS.bas` into the optional
+> `src/modules/M_cPM_REPORTING.bas` (#40). The [production source package](#-production-source-package) below
 > lists the current source; to move an existing installation to it, see
 > [Upgrading from v1.4.1 or earlier](#upgrading-from-v141-or-earlier).
 
@@ -112,7 +114,7 @@ under the MIT licence; those assets are unchanged.
 
 | Order | Repository source | VBE component | Responsibility |
 |---:|---|---|---|
-| 1 | `src/modules/M_cPM_TIMEWASTERS.bas` | `M_cPM_TimeWasters` | Shared Excel-state ownership and checkpoint worksheet output |
+| 1 | `src/modules/M_cPM_TIMEWASTERS.bas` | `M_cPM_TimeWasters` | Shared Excel-state ownership |
 | 2 | `src/modules/M_cPM_NATIVE_TIMING.bas` | `M_cPM_NATIVE_TIMING` | Windows API declarations and stateless native-counter helpers |
 | 3 | `src/modules/M_cPM_STATISTICS.bas` | `M_cPM_STATISTICS` | Timing-sample validation and the statistics behind the `Stats_*` wrappers |
 | 4 | `src/modules/M_cPM_MEASUREMENT.bas` | `M_cPM_MEASUREMENT` | Measurement harness behind the `Measure*` functions |
@@ -122,6 +124,7 @@ Optional material is not part of the normal runtime unless stated otherwise:
 
 | Source | Purpose |
 |---|---|
+| `src/modules/M_cPM_REPORTING.bas` | Worksheet report output (`cPM_Report_WriteToRange`); import it after the class when your code calls that procedure |
 | `test/M_cPM_Test.bas` | Regression harness |
 | `demo/M_DEMO_BUILDER.bas` | Helpers required by the interactive harness |
 | `demo/M_cPM_DEMO.bas` | Demonstration construction |
@@ -134,7 +137,9 @@ Optional material is not part of the normal runtime unless stated otherwise:
 1. Back up the macro-enabled host and identify any older installed copy.
 2. Import `M_cPM_TIMEWASTERS.bas`, `M_cPM_NATIVE_TIMING.bas`,
    `M_cPM_STATISTICS.bas` and `M_cPM_MEASUREMENT.bas` before
-   `cPerformanceManager.cls`.
+   `cPerformanceManager.cls`. If your code writes checkpoint reports to a
+   worksheet with `cPM_Report_WriteToRange`, also import
+   `M_cPM_REPORTING.bas`; the core compiles without it.
 3. Compile the complete VBA project.
 4. Create a manager, run a basic QPC timing session, and inspect elapsed seconds/text.
 5. Exercise shared Excel-state suppression and restoration.
@@ -169,8 +174,8 @@ it writes a results worksheet and needs the demo helper module.
 1. In a new macro-enabled workbook, import `src/modules/M_cPM_TIMEWASTERS.bas`,
    `src/modules/M_cPM_NATIVE_TIMING.bas`, `src/modules/M_cPM_STATISTICS.bas`,
    `src/modules/M_cPM_MEASUREMENT.bas`, `src/classes/cPerformanceManager.cls`,
-   `demo/M_DEMO_BUILDER.bas` and `test/M_cPM_Test.bas` from the same tag or
-   commit.
+   `src/modules/M_cPM_REPORTING.bas`, `demo/M_DEMO_BUILDER.bas` and
+   `test/M_cPM_Test.bas` from the same tag or commit.
 2. Compile, then run `Run_cPerformanceManager_RegressionSuite`.
 
 On Windows with Git and desktop Excel, `tools/Certify-PerformanceManager.cmd`
@@ -241,7 +246,9 @@ measurement harness behind the `Measure*` functions moved into
 2. Import `M_cPM_TIMEWASTERS.bas`, then `M_cPM_NATIVE_TIMING.bas`, then
    `M_cPM_STATISTICS.bas`, then `M_cPM_MEASUREMENT.bas`, then
    `cPerformanceManager.cls`, all from the same version.
-3. Compile and repeat the installation validation.
+3. If your code calls `cPM_Report_WriteToRange`, also import
+   `M_cPM_REPORTING.bas` from the same version.
+4. Compile and repeat the installation validation.
 
 Replacing only the two earlier files fails to compile with *Sub or Function
 not defined*, *Variable not defined* or *User-defined type not defined* on a
@@ -251,6 +258,17 @@ clash with them. No public member, result, error number, error source or
 default changed: the `Stats_*` and `Measure*` functions keep their signatures
 and still report `cPerformanceManager.Stats_...` or
 `cPerformanceManager.Measure...` as the error source.
+
+Worksheet report output moved out of `M_cPM_TimeWasters` into the optional
+`M_cPM_REPORTING` module (#40). The call `cPM_Report_WriteToRange cPM,
+Target[, ClearOutputArea]` is unchanged, and so are the written values, the
+formats and the error numbers `ERR_TW_REPORT_NO_INSTANCE` and
+`ERR_TW_REPORT_NO_TARGET`, which stay in the `cPM_TWError` enum. Two things
+differ: the error source now reads `M_cPM_REPORTING.cPM_Report_WriteToRange`,
+and a call qualified with the old module name
+(`M_cPM_TimeWasters.cPM_Report_WriteToRange`), which was never documented,
+no longer compiles; drop the qualifier. Without the module, a call fails to
+compile with *Sub or Function not defined*.
 
 ### Local modifications
 

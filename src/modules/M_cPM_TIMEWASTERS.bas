@@ -11,9 +11,6 @@ Option Private Module
 '   Shared, process-wide manager for Excel "time-waster" suppression used by
 '   cPerformanceManager
 '
-'   The module also hosts a worksheet-output helper for structured checkpoint
-'   reports (cPM_Report_WriteToRange)
-'
 ' WHY THIS EXISTS
 '   The Excel Application properties controlled here are global process state,
 '   not instance-local state:
@@ -87,9 +84,10 @@ Option Private Module
 '     - PM_TW_IsInstanceActive
 '     - PM_TW_EndAllSessions
 '
-'   Worksheet-output helper exposed here:
-'
-'     - cPM_Report_WriteToRange
+'   Error numbers kept here for compatibility (#40): ERR_TW_REPORT_NO_INSTANCE
+'   and ERR_TW_REPORT_NO_TARGET belong to cPM_Report_WriteToRange, which now
+'   lives in the optional M_cPM_REPORTING module. Names and numbers are
+'   unchanged, so code that traps them by name keeps compiling
 '
 '   Regression seams exposed here (test infrastructure, not supported API):
 '
@@ -147,6 +145,7 @@ Option Private Module
 '   1.4.1
 '
 ' HISTORY
+'   2026-12-24 - Worksheet report output moved to M_cPM_REPORTING (#40)
 '   2026-10-21 - Comment accuracy pass (contract list, banners, headers)
 '   2026-10-07 - Calculation exemption is sticky for the whole scope (#33)
 '   2026-08-30
@@ -155,7 +154,7 @@ Option Private Module
 '   Daniele Penza
 '
 ' UPDATED
-'   2026-10-21
+'   2026-12-24
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -174,14 +173,6 @@ Option Private Module
     'ERR_TW_KEY_SPACE_EXHAUSTED; the seed never wraps
     Private Const PM_TW_MAX_KEY_SEED            As Double = 1E+15           'Last key seed that may be issued
 
-    'Structured report column positions. These must track the column order
-    'built by cPerformanceManager.ReportAsArray
-    Private Const PM_RPT_COL_DELTA              As Long = 7                 'Delta timing column
-    Private Const PM_RPT_COL_CUMULATIVE         As Long = 8                 'Cumulative timing column
-
-    'Number format applied to the numeric timing columns
-    Private Const PM_RPT_TIMING_FORMAT          As String = "0.000000000"   'Nine decimal places
-
 '-------------------------------------------------------------------------------
 ' PUBLIC ENUMS
 '-------------------------------------------------------------------------------
@@ -196,7 +187,7 @@ Option Private Module
         ERR_TW_CALCULATION_UNAVAILABLE = vbObjectError + 2203
         ERR_TW_KEY_SPACE_EXHAUSTED = vbObjectError + 2204
 
-        'Structured report output
+        'Structured report output, raised by M_cPM_REPORTING (#40)
         ERR_TW_REPORT_NO_INSTANCE = vbObjectError + 2600
         ERR_TW_REPORT_NO_TARGET = vbObjectError + 2601
     End Enum
@@ -1360,140 +1351,6 @@ Private Sub PM_TW_ApplyEffectiveState(ByVal DisableMask As Long)
                 .Cursor = g_TW_CURSOR
             End If
         End With
-
-End Sub
-
-'
-'-------------------------------------------------------------------------------
-'
-'                       HELPERS FOR WORKSHEET OUTPUT
-'
-'-------------------------------------------------------------------------------
-'
-
-Public Sub cPM_Report_WriteToRange( _
-    ByVal cPM As cPerformanceManager, _
-    ByVal TargetTopLeft As Range, _
-    Optional ByVal ClearOutputArea As Boolean = False)
-'
-'-------------------------------------------------------------------------------
-'                             WRITE REPORT TO RANGE
-'-------------------------------------------------------------------------------
-' PURPOSE
-'   Writes the structured checkpoint report to a worksheet range
-'
-' WHY THIS EXISTS
-'   The class should own timing and structured capture, while worksheet output
-'   belongs more naturally in a standard helper module
-'
-' INPUTS
-'   cPM
-'     Source cPerformanceManager instance
-'
-'   TargetTopLeft
-'     Top-left output cell for the report
-'
-'   ClearOutputArea (optional)
-'     TRUE  => clears the CurrentRegion of TargetTopLeft first
-'     FALSE => writes only into the resized target report block
-'
-' RETURNS
-'   Nothing
-'
-' BEHAVIOR
-'   - Reads the report as a 2D array
-'   - Writes it to the target worksheet
-'   - Applies lightweight formatting to headers and numeric columns
-'
-' ERROR POLICY
-'   Raises errors normally
-'
-' DEPENDENCIES
-'   - cPerformanceManager.ReportAsArray
-'   - Excel Range object model
-'
-' NOTES
-'   PM_RPT_COL_DELTA and PM_RPT_COL_CUMULATIVE must track the column order
-'   produced by cPerformanceManager.ReportAsArray. Changing that column order
-'   without updating these constants would format the wrong columns silently
-'
-' Author: Daniele Penza
-' Updated: 2026-08-15
-'-------------------------------------------------------------------------------
-
-'-------------------------------------------------------------------------------
-' DECLARE
-'-------------------------------------------------------------------------------
-    Const PROC_NAME         As String = "M_cPM_TimeWasters.cPM_Report_WriteToRange"
-
-    Dim Data                As Variant              'Structured report array
-    Dim RowCount            As Long                 'Report row count
-    Dim ColCount            As Long                 'Report column count
-    Dim OutputRange         As Range                'Resolved output range
-
-'-------------------------------------------------------------------------------
-' VALIDATE
-'-------------------------------------------------------------------------------
-    'Reject a missing class instance
-        If cPM Is Nothing Then
-            Err.Raise ERR_TW_REPORT_NO_INSTANCE, PROC_NAME, _
-                "cPerformanceManager instance cannot be Nothing."
-        End If
-    'Reject a missing output anchor cell
-        If TargetTopLeft Is Nothing Then
-            Err.Raise ERR_TW_REPORT_NO_TARGET, PROC_NAME, _
-                "TargetTopLeft cannot be Nothing."
-        End If
-
-'-------------------------------------------------------------------------------
-' READ REPORT ARRAY
-'-------------------------------------------------------------------------------
-    'Read the structured checkpoint report as a 2D array
-        Data = cPM.ReportAsArray
-    'Resolve the report dimensions
-        RowCount = UBound(Data, 1)
-        ColCount = UBound(Data, 2)
-
-'-------------------------------------------------------------------------------
-' RESOLVE OUTPUT RANGE
-'-------------------------------------------------------------------------------
-    'Resolve the resized output range
-        Set OutputRange = TargetTopLeft.Resize(RowCount, ColCount)
-
-'-------------------------------------------------------------------------------
-' OPTIONAL CLEAR
-'-------------------------------------------------------------------------------
-    'Clear the surrounding output area when requested
-        If ClearOutputArea Then
-            TargetTopLeft.CurrentRegion.Clear
-        End If
-
-'-------------------------------------------------------------------------------
-' WRITE REPORT
-'-------------------------------------------------------------------------------
-    'Write the structured report array into the worksheet
-        OutputRange.Value = Data
-
-'-------------------------------------------------------------------------------
-' FORMAT OUTPUT
-'-------------------------------------------------------------------------------
-    'Format the header row
-        With OutputRange.Rows(1)
-            .Font.Bold = True
-            .HorizontalAlignment = xlCenter
-            .VerticalAlignment = xlCenter
-        End With
-    'Format numeric timing columns
-        OutputRange.Columns(PM_RPT_COL_DELTA).NumberFormat = PM_RPT_TIMING_FORMAT
-        OutputRange.Columns(PM_RPT_COL_CUMULATIVE).NumberFormat = PM_RPT_TIMING_FORMAT
-    'Apply lightweight autofit
-        OutputRange.EntireColumn.AutoFit
-
-'-------------------------------------------------------------------------------
-' RELEASE REFERENCES
-'-------------------------------------------------------------------------------
-    'Release the output range
-        Set OutputRange = Nothing
 
 End Sub
 
