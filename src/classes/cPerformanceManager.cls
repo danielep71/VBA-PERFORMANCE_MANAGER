@@ -72,7 +72,9 @@ Option Explicit
 '     statistic behind the Stats_* wrappers (PM_ST_ procedures, #39)
 '   - M_cPM_MEASUREMENT: procedure qualification, the isolated worker and the
 '     measured loop behind the Measure* functions (PM_MS_ procedures, #38)
-'   - M_cPM_TimeWasters (PM_TW_ procedures, cPM_Report_WriteToRange)
+'   - M_cPM_TimeWasters (PM_TW_ procedures)
+'   - Not M_cPM_REPORTING: that optional module calls ReportAsArray, never the
+'     reverse, so the class compiles without it (#40)
 '   - Excel Application object model (Run, Wait, Calculation)
 '
 ' NOTES
@@ -168,7 +170,7 @@ Option Explicit
 ' VERSION: 1.4.1
 '
 ' UPDATED
-'   2026-12-23
+'   2026-12-24
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -3043,7 +3045,7 @@ Public Function ReportAsArray() As Variant
 '   - m_Checkpoints / m_CheckpointCount
 '
 ' NOTES
-'   M_cPM_TimeWasters.cPM_Report_WriteToRange formats columns 7 and 8 through
+'   M_cPM_REPORTING.cPM_Report_WriteToRange formats columns 7 and 8 through
 '   its own PM_RPT_COL_* constants. Changing the column order here requires
 '   updating those constants as well.
 '

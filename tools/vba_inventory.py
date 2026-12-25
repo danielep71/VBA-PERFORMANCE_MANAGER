@@ -31,10 +31,11 @@ ROLES = {
     "native": "src/modules/M_cPM_NATIVE_TIMING.bas",
     "statistics": "src/modules/M_cPM_STATISTICS.bas",
     "measurement": "src/modules/M_cPM_MEASUREMENT.bas",
+    "reporting": "src/modules/M_cPM_REPORTING.bas",
     "test": "test/M_cPM_Test.bas",
 }
 ROLE_SUFFIX = {"class": ".cls", "module": ".bas", "native": ".bas", "statistics": ".bas",
-               "measurement": ".bas", "test": ".bas"}
+               "measurement": ".bas", "reporting": ".bas", "test": ".bas"}
 TEST_MODULE = ROLES["test"]
 ROLES_FILE = "tools/source-roles.json"
 

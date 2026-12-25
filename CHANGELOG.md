@@ -178,6 +178,19 @@ Use only the categories needed by a release.
   which adds a few nanoseconds to each empty cycle. The installation
   documents, the import lists of the local Excel tools and the static checks
   name the new module (#38).
+- Worksheet report output moves out of `M_cPM_TimeWasters` into a new optional
+  module, `src/modules/M_cPM_REPORTING.bas`, which also holds the report
+  column positions and timing format. No core component calls it, so a
+  core-only project compiles without it; import it after
+  `cPerformanceManager.cls` when your code calls `cPM_Report_WriteToRange`.
+  The unqualified call, the written values, the formats and the error numbers
+  `ERR_TW_REPORT_NO_INSTANCE` and `ERR_TW_REPORT_NO_TARGET` (still in the
+  `cPM_TWError` enum) are unchanged. The error source now reads
+  `M_cPM_REPORTING.cPM_Report_WriteToRange`, and a call qualified with the old
+  module name, which was never documented, must drop the qualifier. A new
+  regression case covers worksheet output; the static gate fails if a core
+  file calls a `cPM_Report_` procedure, and the local Excel tools import the
+  module with the test suite (#40).
 - CodeQL runs from `.github/workflows/codeql.yml` instead of GitHub's default
   setup, on every pull request, on pushes to `main` and the release branches,
   and weekly. Pull requests into a release branch are now scanned; default
