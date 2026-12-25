@@ -751,7 +751,7 @@ shape still compiles. v1.4.1 changes no public member or signature.
 | `TW_Enum` | 6 | Bitmask values for Application-state exemptions |
 | `cPM_TimerMethod` | 7 | Session sentinel plus six timing backends |
 | `cPM_PauseMethod` | 4 | Pause strategy names |
-| `cPM_ReadStatus` | 6 | Timing-read and fallback outcomes |
+| `cPM_ReadStatus` | 7 | Timing-read and fallback outcomes |
 | `cPM_Error` | 24 | Named class error values |
 | `cPM_TWError` | 7 | Named shared-state/reporting error values |
 
@@ -822,7 +822,7 @@ the tag being installed.
 |---|---|---|
 | Invalid `StartTimer` method | Raises | Falls back to QPC |
 | QPC unavailable or unreadable at start | Raises | Attempts backend 2 before committing |
-| Elapsed read before the first `StartTimer` | Raises | Returns `0` with `LastReadStatus = cPM_ReadOK`; check `HasActiveSession` (known v1.4.x limitation, [#66](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/66)) |
+| Elapsed read before the first `StartTimer` | Raises | Returns `0` with `LastReadStatus = cPM_ReadNoSession` |
 | Requested elapsed method differs from session | Raises | Uses the session backend |
 | Naturally negative elapsed delta after correction: backend 2 on Win64, or backend 6 | Raises | Returns `0`; status is invalid |
 | QPC or system-time endpoint read fails | Raises | Returns `0`; cache remains unchanged |
@@ -840,10 +840,9 @@ previously valid session with a partial one.
 ## `LastReadStatus`
 
 A numeric zero is not self-describing. Check the status when using non-strict
-mode. Before the first successful `StartTimer`, also check `HasActiveSession`:
-in v1.4.x the no-session path returns zero with `cPM_ReadOK`. That is a known
-limitation, not evidence of a valid zero-duration read. A dedicated no-session
-status is tracked in [#66](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER/issues/66) for v1.5.0.
+mode. An elapsed read before the first successful `StartTimer` returns zero
+with `cPM_ReadNoSession`; in v1.4.x it returned zero with `cPM_ReadOK`, so code
+that must also run on v1.4.x should check `HasActiveSession` as well.
 
 | Value | Meaning |
 |---|---|
@@ -853,6 +852,7 @@ status is tracked in [#66](https://github.com/danielep71/VBA-PERFORMANCE_MANAGER
 | `cPM_ReadSystemTimeFormatInvalid` | `timeGetSystemTime` returned an unexpected format |
 | `cPM_ReadFallbackToMethod2` | Requested start backend failed; backend 2 was bound |
 | `cPM_ReadElapsedInvalid` | Corrected elapsed value was still negative |
+| `cPM_ReadNoSession` | Non-strict elapsed read before the first `StartTimer` |
 
 `LastReadStatus` describes the current instance's own most recent read. The
 `MeasureProcedure` worker is released before its vector is returned, so its
@@ -1010,7 +1010,7 @@ See [local Excel tools](docs/LOCAL_EXCEL_TOOLS.md) and
 [Excel certification with a double click](docs/EXCEL_CERTIFICATION.md).
 
 <!-- facts:source-cases -->
-The regression module in the current source invokes **94 cases**, and
+The regression module in the current source invokes **95 cases**, and
 `TotalSteps` must equal that count. Assertion counts are not derived from the
 source: they come from an Excel run, recorded below for each published tag.
 <!-- /facts:source-cases -->

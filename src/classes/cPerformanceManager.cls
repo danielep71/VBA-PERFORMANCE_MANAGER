@@ -228,7 +228,9 @@ Option Explicit
     '
     'The name says "read" because most failures are native read failures, but
     'cPM_ReadElapsedInvalid covers the arithmetic validation that follows a
-    'successful read. Both make the returned zero meaningless in the same way.
+    'successful read, and cPM_ReadNoSession a non-strict elapsed read before the
+    'first StartTimer (#66). All make the returned zero meaningless in the same
+    'way.
     Public Enum cPM_ReadStatus
         cPM_ReadOK = 0
         cPM_ReadQpcFailed = 1
@@ -236,6 +238,7 @@ Option Explicit
         cPM_ReadSystemTimeFormatInvalid = 3
         cPM_ReadFallbackToMethod2 = 4
         cPM_ReadElapsedInvalid = 5
+        cPM_ReadNoSession = 6
     End Enum
 
 '-------------------------------------------------------------------------------
@@ -936,17 +939,20 @@ Public Property Get ElapsedSeconds(Optional ByVal iMethod As cPM_TimerMethod = c
 '
 ' RETURNS
 '   Double
-'     Elapsed seconds since StartTimer, or 0 when a read failed in non-strict
-'     mode.
+'     Elapsed seconds since StartTimer, or 0 when a read failed or no session
+'     exists in non-strict mode.
 '
 ' BEHAVIOR
 '   - Resets LastReadStatus, so it always describes this read.
 '   - Resolves and validates the method against the active session.
+'   - Without an active session (non-strict mode), publishes cPM_ReadNoSession
+'     and returns 0 without reading a timer or touching the cache.
 '   - Delegates the arithmetic to Elapsed_ComputeSeconds.
 '   - Caches m_T2, m_qpcEnd and m_ET ONLY when the read succeeded.
 '
 ' ERROR POLICY
-'   - Session and method validation is delegated to Method_ResolveElapsed.
+'   - Session and method validation is delegated to Method_ResolveElapsed;
+'     before StartTimer, strict mode raises ERR_CPM_NO_ACTIVE_SESSION there.
 '   - A failed read publishes LastReadStatus first, then raises in strict mode
 '     or returns 0 in non-strict mode.
 '
@@ -967,8 +973,11 @@ Public Property Get ElapsedSeconds(Optional ByVal iMethod As cPM_TimerMethod = c
 '   On a failed read the cached T2 and ET are deliberately left untouched, so a
 '   failure cannot destroy the last known good measurement.
 '
+'   Before #66 the no-session path returned 0 with cPM_ReadOK, which looked
+'   like a valid zero-duration read.
+'
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-25
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -995,6 +1004,17 @@ Public Property Get ElapsedSeconds(Optional ByVal iMethod As cPM_TimerMethod = c
 '-------------------------------------------------------------------------------
     'Resolve and validate the method against the active session
         ResolvedMethod = Method_ResolveElapsed(iMethod)
+
+'-------------------------------------------------------------------------------
+' HANDLE A MISSING SESSION
+'-------------------------------------------------------------------------------
+    'Strict mode has already raised; non-strict mode reports that no session
+    'exists, so the zero is not mistaken for a measurement
+        If Not m_HasActiveSession Then
+            m_LastReadStatus = cPM_ReadNoSession
+            ElapsedSeconds = 0#
+            Exit Property
+        End If
 
 '-------------------------------------------------------------------------------
 ' MEASURE
@@ -3634,7 +3654,8 @@ Private Function Method_ResolveElapsed( _
 '   - Raises when ElapsedSeconds is called before StartTimer if m_StrictMode = True
 '   - Raises on invalid explicit method values if m_StrictMode = True
 '   - Raises on explicit method/session mismatch if m_StrictMode = True
-'   - In non-strict mode, returns the active method when possible; otherwise 0
+'   - In non-strict mode, returns the active method when possible; otherwise 0,
+'     and ElapsedSeconds reports cPM_ReadNoSession
 '
 ' DEPENDENCIES
 '   - m_HasActiveSession
@@ -3646,7 +3667,7 @@ Private Function Method_ResolveElapsed( _
 '   timer wrapper into a real timing-session manager.
 '
 ' Author: Daniele Penza
-' Updated: 2026-10-21
+' Updated: 2026-12-25
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -6234,6 +6255,8 @@ Public Property Get LastReadStatus() As cPM_ReadStatus
 '     cPM_ReadFallbackToMethod2       - the requested backend was unreadable and
 '                                       method 2 was bound instead
 '     cPM_ReadElapsedInvalid         - corrected elapsed value remained negative
+'     cPM_ReadNoSession               - non-strict ElapsedSeconds before the
+'                                       first StartTimer
 '
 ' BEHAVIOR
 '   Reset to cPM_ReadOK at the start of StartTimer, ElapsedSeconds and
@@ -6250,7 +6273,7 @@ Public Property Get LastReadStatus() As cPM_ReadStatus
 '   reports the backend that was actually bound.
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-25
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -6285,7 +6308,7 @@ Private Function Read_StatusToErrorNumber( _
 '   Does not raise.
 '
 ' Author: Daniele Penza
-' Updated: 2026-08-15
+' Updated: 2026-12-25
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -6301,6 +6324,8 @@ Private Function Read_StatusToErrorNumber( _
                 Read_StatusToErrorNumber = ERR_CPM_TIMEGETSYSTEMTIME_FORMAT
             Case cPM_ReadElapsedInvalid
                 Read_StatusToErrorNumber = ERR_CPM_NEGATIVE_ELAPSED
+            Case cPM_ReadNoSession
+                Read_StatusToErrorNumber = ERR_CPM_NO_ACTIVE_SESSION
             Case Else
                 Read_StatusToErrorNumber = ERR_CPM_START_CAPTURE_FAILED
         End Select
@@ -6343,7 +6368,7 @@ Friend Function Read_StatusToText( _
 '   the same sentences (#38). It is not a supported entry point
 '
 ' Author: Daniele Penza
-' Updated: 2026-12-23
+' Updated: 2026-12-25
 '-------------------------------------------------------------------------------
 
 '-------------------------------------------------------------------------------
@@ -6364,6 +6389,8 @@ Friend Function Read_StatusToText( _
             Case cPM_ReadElapsedInvalid
                 Read_StatusToText = "Elapsed time was negative after rollover correction; " & _
                     "the timing source moved backwards."
+            Case cPM_ReadNoSession
+                Read_StatusToText = "No timing session is active; call StartTimer first."
             Case Else
                 Read_StatusToText = "The timing read failed."
         End Select

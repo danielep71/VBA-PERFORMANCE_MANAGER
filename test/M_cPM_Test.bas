@@ -111,7 +111,7 @@ Option Explicit     'Force explicit declaration of all variables
 ' PRIVATE CONSTANTS
 '-------------------------------------------------------------------------------
     Private Const cPM_SHEET_LOG     As String = "REGRESSION_cPM"    'Worksheet that holds the regression log ' style-ignore: ConstCase
-    Private Const TotalSteps        As Long = 94                    'Total number of executed regression cases ' style-ignore: ConstCase
+    Private Const TotalSteps        As Long = 95                    'Total number of executed regression cases ' style-ignore: ConstCase
 
 '-------------------------------------------------------------------------------
 ' PRIVATE TYPES
@@ -317,6 +317,11 @@ Public Sub Run_cPerformanceManager_RegressionSuite()
         CurrentStep = CurrentStep + 1
         Demo_SB_SetProgress CurrentStep, TotalSteps, "StrictMode: ElapsedSeconds before StartTimer"
         Test_StrictMode_ElapsedBeforeStart
+
+    'Validate the non-strict no-session read status
+        CurrentStep = CurrentStep + 1
+        Demo_SB_SetProgress CurrentStep, TotalSteps, "NonStrictMode: ElapsedSeconds before StartTimer"
+        Test_NonStrictMode_ElapsedBeforeStart
 
     'Validate strict-mode behavior for explicit method mismatch
         CurrentStep = CurrentStep + 1
@@ -3338,6 +3343,148 @@ CleanExit:
 CleanFail:
     'Record the unexpected case-level error
         RecordUnexpectedError "Test_StrictMode_ElapsedBeforeStart" ' style-ignore: ErrorCapture
+    'Continue through centralized cleanup
+        Resume CleanExit
+
+End Sub
+
+Private Sub Test_NonStrictMode_ElapsedBeforeStart()
+
+'
+'-------------------------------------------------------------------------------
+'                    TEST NONSTRICTMODE ELAPSED BEFORE START
+'-------------------------------------------------------------------------------
+' PURPOSE
+'   Validates the non-strict read status when elapsed time is requested before
+'   StartTimer
+'
+' WHY THIS EXISTS
+'   Without a session there is no measurement. Non-strict mode returns 0 and
+'   must say so through cPM_ReadNoSession, so the zero is not mistaken for a
+'   valid zero-duration read (#66)
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Opens the case with Case_Begin, enables the CleanFail handler and runs
+'   these sections in order:
+'     - READ WITHOUT A SESSION
+'     - ASSERT NO-SESSION STATUS
+'     - ASSERT STATUS AFTER STARTTIMER
+'   At CleanExit it resets and releases PerfManager on a best-effort basis (On
+'   Error Resume Next), then calls Case_Finalize
+'
+' ERROR POLICY
+'   An unexpected error jumps to CleanFail, is recorded as one failure by
+'   RecordUnexpectedError, and resumes at CleanExit, so the clean-up and
+'   Case_Finalize still run. The case does not re-raise the error
+'
+' DEPENDENCIES
+'   - cPerformanceManager
+'   - Case_Begin, Case_Finalize, RecordUnexpectedError
+'   - Test_Assert_True, Test_Assert_EqualLong, Test_Assert_EqualBoolean,
+'     Test_Assert_ContainsString
+'
+' NOTES
+'   Read_StatusToErrorNumber is private, so its mapping of cPM_ReadNoSession to
+'   ERR_CPM_NO_ACTIVE_SESSION is not asserted here; the strict case covers the
+'   error number actually raised
+'
+' Author: Daniele Penza
+' Updated: 2026-12-25
+'-------------------------------------------------------------------------------
+
+'-------------------------------------------------------------------------------
+' DECLARE
+'-------------------------------------------------------------------------------
+    Const PROC_NAME         As String = "M_cPM_Test.Test_NonStrictMode_ElapsedBeforeStart"
+
+    Dim PerfManager         As cPerformanceManager    'Class under test
+    Dim ElapsedS            As Double                 'Elapsed seconds returned
+    Dim ElapsedText         As String                 'Formatted elapsed time
+
+'-------------------------------------------------------------------------------
+' INITIALIZE
+'-------------------------------------------------------------------------------
+    'Start the regression case
+        Case_Begin "NonStrictMode: ElapsedSeconds before StartTimer"
+    'Enable case-level unexpected-error handling
+        On Error GoTo CleanFail
+    'Create a fresh class instance
+        Set PerfManager = New cPerformanceManager
+    'Force non-strict mode
+        PerfManager.StrictMode = False
+
+'-------------------------------------------------------------------------------
+' READ WITHOUT A SESSION
+'-------------------------------------------------------------------------------
+    'Request elapsed seconds before any StartTimer
+        ElapsedS = PerfManager.ElapsedSeconds
+
+'-------------------------------------------------------------------------------
+' ASSERT NO-SESSION STATUS
+'-------------------------------------------------------------------------------
+    'Assert that no value is reported
+        Test_Assert_True ElapsedS = 0#, _
+            "Non-strict ElapsedSeconds before StartTimer returns 0"
+    'Assert that the status says no session exists
+        Test_Assert_EqualLong cPM_ReadNoSession, PerfManager.LastReadStatus, _
+            "Non-strict ElapsedSeconds before StartTimer reports cPM_ReadNoSession"
+    'Assert that no session was created by the read
+        Test_Assert_EqualBoolean False, PerfManager.HasActiveSession, _
+            "The no-session read does not create a session"
+    'Assert that no endpoint was cached as a measurement
+        Test_Assert_True PerfManager.T2 = 0#, _
+            "The no-session read does not publish a T2 endpoint"
+    'Assert that no elapsed value was cached as a measurement
+        Test_Assert_True PerfManager.ET = 0#, _
+            "The no-session read does not publish an ET value"
+    'Measure through ElapsedTime, which delegates to ElapsedSeconds
+        ElapsedText = PerfManager.ElapsedTime
+    'Assert that the measuring ElapsedTime keeps the same status
+        Test_Assert_EqualLong cPM_ReadNoSession, PerfManager.LastReadStatus, _
+            "Measuring ElapsedTime before StartTimer reports cPM_ReadNoSession"
+    'Assert that the status has its own description
+        Test_Assert_ContainsString PerfManager.Read_StatusToText(cPM_ReadNoSession), "StartTimer", _
+            "cPM_ReadNoSession has its own description naming StartTimer"
+
+'-------------------------------------------------------------------------------
+' ASSERT STATUS AFTER STARTTIMER
+'-------------------------------------------------------------------------------
+    'Start a session and read it
+        PerfManager.StartTimer 5, False
+        ElapsedS = PerfManager.ElapsedSeconds
+    'Assert that a read within a session no longer reports the missing session
+        Test_Assert_EqualLong cPM_ReadOK, PerfManager.LastReadStatus, _
+            "ElapsedSeconds after StartTimer reports cPM_ReadOK"
+
+'-------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'-------------------------------------------------------------------------------
+CleanExit:
+    'Release any environment changes held by the instance on a best-effort basis
+        On Error Resume Next
+        If Not PerfManager Is Nothing Then
+            PerfManager.ResetEnvironment
+            Set PerfManager = Nothing
+        End If
+        On Error GoTo 0
+
+    'Finalize the current case
+        Case_Finalize
+    'Exit before the error handler
+        Exit Sub
+
+'-------------------------------------------------------------------------------
+' ERROR HANDLER
+'-------------------------------------------------------------------------------
+CleanFail:
+    'Record the unexpected case-level error
+        RecordUnexpectedError "Test_NonStrictMode_ElapsedBeforeStart" ' style-ignore: ErrorCapture
     'Continue through centralized cleanup
         Resume CleanExit
 
