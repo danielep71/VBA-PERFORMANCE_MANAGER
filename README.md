@@ -1309,7 +1309,12 @@ differences, `--apply` applies them through the maintainer's authenticated
 GitHub CLI, `--verify` fails on any difference, and `--evidence DIR` writes a
 dated JSON record of the run. GitHub enables Dependabot security updates
 asynchronously, through their own endpoint, so `--apply` re-reads the settings
-up to five times, three seconds apart, before it reports a difference.
+up to five times, three seconds apart, before it reports a difference. The
+Actions settings are read and compared, never written: a difference there is
+set in Settings → Actions → General. A daily settings-drift workflow runs
+`--verify --token-scope workflow` with its read-only token: it fails on drift in
+what that token can read and lists the rest as not checked in the job summary,
+never as a match.
 
 The two compile-safety checks (15 and 16) scan production, regression and demo
 exports with separate Windows conditional-compilation profiles and
@@ -1399,7 +1404,8 @@ VBA-PERFORMANCE_MANAGER/
 │  ├─ dependabot.yml
 │  └─ workflows/              # static checks, CodeQL, issue triage, labels
 │                             # sync and drift, pull-request milestones, link
-│                             # check, Scorecard, daily traffic export
+│                             # check, Scorecard, daily traffic export,
+│                             # settings drift
 ├─ demo/
 │  ├─ M_DEMO_BUILDER.bas
 │  ├─ M_cPM_DEMO.bas

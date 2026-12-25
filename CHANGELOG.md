@@ -98,6 +98,19 @@ Use only the categories needed by a release.
 
 ### Added
 
+- A daily settings-drift workflow compares the live repository settings with
+  `tools/repository-settings.json`, using its read-only token
+  (`python tools/repository_settings.py --verify --token-scope workflow`). It
+  fails on drift in what that token can read, and lists the rest as not checked
+  in the job summary: the merge options the token is not shown, the security
+  features, the Actions settings and the ruleset bypass lists. It never writes a
+  setting (#250).
+- `tools/repository-settings.json` (schema 2) records the Actions settings
+  (SHA-pinned actions, read-only workflow token, no pull-request approval by
+  Actions, approval for all external contributors' fork workflows, 90-day
+  retention). `repository_settings.py` reads and compares them, and never writes
+  them: `--apply` lists a difference there as one to set in Settings → Actions
+  → General (#250).
 - `tools/maintenance_audit.py`, run by the issue-triage workflow, audits the
   tracking state against evidence. Closed issues of an open milestone need a
   closure reason and, when completed, ticked acceptance criteria and closing
@@ -141,6 +154,11 @@ Use only the categories needed by a release.
 
 ### Changed
 
+- The settings baseline now records the live rulesets: "Protect main" allows
+  merge commits only, needs resolved review threads and an up-to-date
+  `VBA source consistency` check; "Protect release branches" needs the same for
+  `release/**`, with squash or merge; "Protect release tags" and "Protect
+  traffic history" block deletion and force pushes. Projects is off (#250).
 - The Windows API declarations and the stateless native-counter helpers move
   out of `cPerformanceManager` into a new core module,
   `src/modules/M_cPM_NATIVE_TIMING.bas`. Import it after

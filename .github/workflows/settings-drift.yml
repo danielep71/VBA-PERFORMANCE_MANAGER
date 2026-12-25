@@ -1,0 +1,51 @@
+name: Settings drift
+
+# Read-only: compares the live repository settings with
+# tools/repository-settings.json (#250), using the job's own token
+# (python tools/repository_settings.py --verify --token-scope workflow).
+# It fails on drift in what that token can read: the general settings GitHub
+# reports to it and each ruleset without its bypass list. What it cannot read
+# (the merge options it is not shown, the security features, the Actions
+# settings and the bypass lists) is listed as not checked in the job summary,
+# never as a match. A full --verify with an administrator's token checks
+# everything. It never writes a setting.
+
+on:
+  schedule:
+    # Daily, off the hour.
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: settings-drift
+  cancel-in-progress: true
+
+jobs:
+  drift:
+    name: Compare live settings with tools/repository-settings.json
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: Check for drift
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          python tools/repository_settings.py
+          --verify
+          --token-scope workflow
+          --summary "$GITHUB_STEP_SUMMARY"
