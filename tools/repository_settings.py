@@ -20,6 +20,19 @@ Dependabot security updates go through their own endpoint,
 ``--evidence DIR`` writes a dated JSON record of the run, with the live
 snapshot, the differences and the result, for the maintainer to keep. A
 setting the token cannot read is a difference, never a pass.
+
+The Actions settings (#250) are read and compared, never written: GitHub
+offers no write for some of them to a repository token, and a change there is
+a deliberate maintainer action in Settings -> Actions -> General.
+
+``--verify --token-scope workflow`` is the read-only check of the
+settings-drift workflow (#250). A workflow GITHUB_TOKEN with contents: read
+cannot read the security features, the Actions settings, a ruleset's bypass
+list or, possibly, the merge options, and some of those endpoints answer it
+in a way that would look like "off". That scope never reads the endpoints
+that need Administration: read, compares everything else, and lists each
+setting it could not read as not checked: never a match, never a failure.
+``--summary FILE`` appends a Markdown summary, for the job summary.
 """
 from __future__ import annotations
 
@@ -43,6 +56,19 @@ DEPENDABOT = "dependabot_security_updates"
 ATTEMPTS = 5          # reads after an apply before a difference is reported
 PAUSE = 3.0           # seconds between those reads
 UNREADABLE = "unreadable"
+SCHEMA_VERSION = 2
+TOKEN_SCOPES = ("full", "workflow")
+# Each Actions setting: the endpoint under actions/permissions and its field.
+ACTIONS_SOURCES = {
+    "sha_pinning_required": ("", "sha_pinning_required"),
+    "default_workflow_permissions": ("/workflow", "default_workflow_permissions"),
+    "can_approve_pull_request_reviews": ("/workflow", "can_approve_pull_request_reviews"),
+    "fork_pr_approval_policy": ("/fork-pr-contributor-approval", "approval_policy"),
+    "retention_days": ("/artifact-and-log-retention", "days"),
+}
+FORK_POLICIES = ("first_time_contributors_new_to_github", "first_time_contributors",
+                 "all_external_contributors")
+ACTIONS_PAGE = "Settings -> Actions -> General"
 
 # call(method, endpoint, payload) -> (HTTP status, parsed body or None)
 Call = Callable[[str, str, "Any"], "tuple[int, Any]"]
@@ -74,11 +100,24 @@ def load_baseline(text: str) -> tuple[dict[str, Any], list[str]]:
     except json.JSONDecodeError as exc:
         return {}, [f"repository-settings.json: invalid JSON: {exc}"]
     problems = []
-    if not isinstance(data, dict) or data.get("schema_version") != 1:
-        return {}, ['repository-settings.json: expected "schema_version": 1']
-    for key, kind in (("repository", str), ("general", dict), ("security", dict), ("rulesets", list)):
+    if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION:
+        return {}, [f'repository-settings.json: expected "schema_version": {SCHEMA_VERSION}']
+    for key, kind in (("repository", str), ("general", dict), ("security", dict),
+                      ("actions", dict), ("rulesets", list)):
         if not isinstance(data.get(key), kind):
             problems.append(f"repository-settings.json: {key} must be a {kind.__name__}")
+    actions = data.get("actions")
+    if isinstance(actions, dict):
+        days = actions.get("retention_days")
+        if (set(actions) != set(ACTIONS_SOURCES)
+                or type(actions.get("sha_pinning_required")) is not bool
+                or type(actions.get("can_approve_pull_request_reviews")) is not bool
+                or actions.get("default_workflow_permissions") not in ("read", "write")
+                or actions.get("fork_pr_approval_policy") not in FORK_POLICIES
+                or type(days) is not int or days < 1):
+            problems.append("repository-settings.json: actions needs exactly "
+                            + ", ".join(ACTIONS_SOURCES) + " (two booleans, read or write, "
+                            "a fork approval policy and a positive number of days)")
     for ruleset in data.get("rulesets") or []:
         if not isinstance(ruleset, dict) or set(ruleset) != set(RULESET_KEYS):
             problems.append("repository-settings.json: each ruleset needs exactly "
@@ -91,16 +130,41 @@ def _normal_rules(rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
                                           else {})} for r in rules), key=lambda r: str(r["type"]))
 
 
-def snapshot(call: Call, repo: str) -> dict[str, Any]:
-    """Read the live settings the baseline covers."""
+def _actions(call: Call, repo: str) -> dict[str, Any]:
+    """Each Actions setting as read, or UNREADABLE."""
+    answers: dict[str, tuple[int, Any]] = {}
+    found: dict[str, Any] = {}
+    for setting, (suffix, field) in ACTIONS_SOURCES.items():
+        endpoint = f"repos/{repo}/actions/permissions{suffix}"
+        if endpoint not in answers:
+            answers[endpoint] = call("GET", endpoint, None)
+        status, body = answers[endpoint]
+        found[setting] = (body[field] if status == 200 and isinstance(body, dict)
+                          and field in body else UNREADABLE)
+    return found
+
+
+def snapshot(call: Call, repo: str, scope: str = "full") -> dict[str, Any]:
+    """Read the live settings the baseline covers.
+
+    The workflow scope never calls an endpoint that needs Administration: read,
+    and records what it did not read as UNREADABLE.
+    """
     status, info = call("GET", f"repos/{repo}", None)
     if status != 200 or not isinstance(info, dict):
         raise RuntimeError(f"cannot read repos/{repo}: HTTP {status}")
-    live: dict[str, Any] = {"general": info, "security": {}, "rulesets": {}}
+    live: dict[str, Any] = {"general": info, "security": {}, "actions": {}, "rulesets": {}}
     analysis = info.get("security_and_analysis") or {}
     for key in ANALYSIS:
         state = (analysis.get(key) or {}).get("status")
         live["security"][key] = UNREADABLE if state is None else state == "enabled"
+    if scope == "workflow":
+        for key in (DEPENDABOT, "vulnerability_alerts", "private_vulnerability_reporting"):
+            live["security"][key] = UNREADABLE
+        live["actions"] = {key: UNREADABLE for key in ACTIONS_SOURCES}
+        _rulesets(call, repo, live)
+        return live
+    live["actions"] = _actions(call, repo)
     # Dependabot security updates: the dedicated endpoint, then the summary in
     # security_and_analysis, else unreadable (#103).
     status, fixes = call("GET", f"repos/{repo}/automated-security-fixes", None)
@@ -114,26 +178,35 @@ def snapshot(call: Call, repo: str) -> dict[str, Any]:
     status, body = call("GET", f"repos/{repo}/private-vulnerability-reporting", None)
     live["security"]["private_vulnerability_reporting"] = (
         bool(body.get("enabled")) if status == 200 and isinstance(body, dict) else UNREADABLE)
+    _rulesets(call, repo, live)
+    return live
+
+
+def _rulesets(call: Call, repo: str, live: dict[str, Any]) -> None:
+    """Add each live ruleset; a key GitHub does not report is UNREADABLE."""
     status, listing = call("GET", f"repos/{repo}/rulesets", None)
     if status != 200 or not isinstance(listing, list):
         raise RuntimeError(f"cannot list rulesets: HTTP {status}")
     for item in listing:
         status, ruleset = call("GET", f"repos/{repo}/rulesets/{item['id']}", None)
         if status == 200 and isinstance(ruleset, dict):
-            live["rulesets"][ruleset["name"]] = {"id": ruleset["id"],
-                                                  **{k: ruleset.get(k) for k in RULESET_KEYS}}
-    return live
+            live["rulesets"][ruleset["name"]] = {
+                "id": ruleset["id"],
+                **{k: ruleset[k] if k in ruleset else UNREADABLE for k in RULESET_KEYS}}
 
 
 def differences(baseline: dict[str, Any], live: dict[str, Any]) -> list[tuple[str, Any, Any]]:
     """(setting, expected, actual) for every setting that does not match."""
     found: list[tuple[str, Any, Any]] = []
     for key, expected in baseline["general"].items():
-        if live["general"].get(key) != expected:
-            found.append((f"general.{key}", expected, live["general"].get(key)))
-    for key, expected in baseline["security"].items():
-        if live["security"].get(key) != expected:
-            found.append((f"security.{key}", expected, live["security"].get(key)))
+        actual = live["general"].get(key, UNREADABLE)
+        if actual != expected:
+            found.append((f"general.{key}", expected, actual))
+    for group in ("security", "actions"):
+        for key, expected in baseline[group].items():
+            actual = live[group].get(key, UNREADABLE)
+            if actual != expected:
+                found.append((f"{group}.{key}", expected, actual))
     for ruleset in baseline["rulesets"]:
         current = live["rulesets"].get(ruleset["name"])
         if current is None:
@@ -141,7 +214,7 @@ def differences(baseline: dict[str, Any], live: dict[str, Any]) -> list[tuple[st
             continue
         for key in RULESET_KEYS:
             want, have = ruleset[key], current.get(key)
-            if key == "rules":
+            if key == "rules" and have != UNREADABLE:
                 want, have = _normal_rules(want), _normal_rules(have or [])
             if want != have:
                 found.append((f"ruleset {ruleset['name']}.{key}", want, have))
