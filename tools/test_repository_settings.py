@@ -1,7 +1,9 @@
-"""Fixtures for the repository settings baseline (#86)."""
+"""Fixtures for the repository settings baseline (#86) and its drift check (#250)."""
 from __future__ import annotations
 
+import contextlib
 import copy
+import io
 import json
 import tempfile
 import unittest
@@ -13,13 +15,17 @@ import repository_settings as rs
 
 REPO = "danielep71/VBA-PERFORMANCE_MANAGER"
 BASELINE = rs.BASELINE.read_text(encoding="utf-8")
+MERGE_KEYS = ("allow_squash_merge", "allow_merge_commit", "allow_rebase_merge",
+              "allow_auto_merge", "allow_update_branch", "delete_branch_on_merge",
+              "squash_merge_commit_title", "squash_merge_commit_message")
 
 
 class FakeGitHub:
     """A repository whose settings start as today's and change through the API."""
 
     def __init__(self, *, readable_alerts: bool = True, readable_fixes: bool = True,
-                 fixes_delay: int = 0, summary_fixes: bool = True) -> None:
+                 fixes_delay: int = 0, summary_fixes: bool = True,
+                 workflow_token: bool = False) -> None:
         baseline = json.loads(BASELINE)
         self.general = dict(baseline["general"])
         self.analysis = {key: "disabled" for key in rs.ANALYSIS}
@@ -30,20 +36,35 @@ class FakeGitHub:
         self.readable_alerts = readable_alerts
         self.readable_fixes = readable_fixes
         self.summary_fixes = summary_fixes  # whether security_and_analysis reports them
-        self.rulesets = {7: {"id": 7, **copy.deepcopy(baseline["rulesets"][0])}}
+        self.rulesets = {7 + n: {"id": 7 + n, **copy.deepcopy(ruleset)}
+                         for n, ruleset in enumerate(baseline["rulesets"])}
+        self.next_id = 99
+        self.actions = dict(baseline["actions"])
+        # What GitHub shows a workflow GITHUB_TOKEN with contents: read: no merge
+        # options, no security_and_analysis, no bypass lists, and refusals that
+        # can look like "off" on the endpoints that need Administration: read.
+        self.workflow_token = workflow_token
         self.writes: list[tuple[str, str, Any]] = []
+        self.reads: list[str] = []
 
     def call(self, method: str, endpoint: str, payload: Any = None) -> tuple[int, Any]:
         base = f"repos/{REPO}"
         if method != "GET":
             self.writes.append((method, endpoint, copy.deepcopy(payload)))
+        else:
+            self.reads.append(endpoint)
         payload = copy.deepcopy(payload)
         if endpoint == base and method == "GET":
+            if self.workflow_token:
+                return 200, {k: v for k, v in self.general.items() if k not in MERGE_KEYS}
             summary = {key: {"status": value} for key, value in self.analysis.items()}
             if self.summary_fixes:
                 summary[rs.DEPENDABOT] = {"status": "enabled" if self.fixes_visible(consume=False)
                                           else "disabled"}
             return 200, {**self.general, "security_and_analysis": summary}
+        answer = self.admin_read(method, endpoint)
+        if answer is not None:
+            return answer
         if endpoint == f"{base}/automated-security-fixes":
             if method == "GET":
                 return (200, {"enabled": self.fixes_visible(), "paused": False}) \
@@ -65,19 +86,42 @@ class FakeGitHub:
                 return 200, {"enabled": self.reporting}
             self.reporting = method == "PUT"
             return 204, None
-        if endpoint == f"{base}/rulesets" and method == "GET":
-            return 200, [{"id": key} for key in self.rulesets]
-        if endpoint == f"{base}/rulesets" and method == "POST":
-            self.rulesets[99] = {"id": 99, **payload}
-            return 201, {}
-        if endpoint.startswith(f"{base}/rulesets/"):
-            number = int(endpoint.rsplit("/", 1)[1])
-            if method == "GET":
-                return 200, copy.deepcopy(self.rulesets[number])
-            self.rulesets[number] = {"id": number, **payload}
-            return 200, {}
+        if endpoint.startswith(f"{base}/rulesets"):
+            return self.ruleset_call(method, endpoint, payload)
         return 404, {"message": "not found"}
 
+    def ruleset_call(self, method: str, endpoint: str, payload: Any) -> tuple[int, Any]:
+        """List, read, create or replace a ruleset."""
+        if endpoint == f"repos/{REPO}/rulesets":
+            if method == "GET":
+                return 200, [{"id": key} for key in self.rulesets]
+            self.rulesets[self.next_id] = {"id": self.next_id, **payload}
+            self.next_id += 1
+            return 201, {}
+        number = int(endpoint.rsplit("/", 1)[1])
+        if method == "GET":
+            ruleset = copy.deepcopy(self.rulesets[number])
+            if self.workflow_token:
+                ruleset.pop("bypass_actors", None)
+            return 200, ruleset
+        self.rulesets[number] = {"id": number, **payload}
+        return 200, {}
+
+
+    def admin_read(self, method: str, endpoint: str) -> tuple[int, Any] | None:
+        """The workflow token's refusals, and the Actions settings; else None."""
+        base = f"repos/{REPO}"
+        if method != "GET":
+            return None
+        if self.workflow_token and (endpoint.startswith(f"{base}/actions/") or endpoint in (
+                f"{base}/vulnerability-alerts", f"{base}/automated-security-fixes",
+                f"{base}/private-vulnerability-reporting")):
+            return 404, {"message": "Not Found"}
+        if endpoint.startswith(f"{base}/actions/permissions"):
+            suffix = endpoint[len(f"{base}/actions/permissions"):]
+            return 200, {field: self.actions[key] for key, (source, field)
+                         in rs.ACTIONS_SOURCES.items() if source == suffix}
+        return None
 
     def fixes_visible(self, consume: bool = True) -> bool:
         """GitHub turns security updates on asynchronously: the first snapshots lag.
@@ -106,7 +150,14 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(baseline["repository"], REPO)
         self.assertTrue(all(baseline["security"].values()))
-        self.assertEqual([r["name"] for r in baseline["rulesets"]], ["Protect main"])
+        self.assertEqual([r["name"] for r in baseline["rulesets"]], [
+            "Protect main", "Protect release branches", "Protect release tags",
+            "Protect traffic history"])
+        self.assertFalse(baseline["general"]["has_projects"])
+        self.assertEqual(baseline["actions"], {
+            "sha_pinning_required": True, "default_workflow_permissions": "read",
+            "can_approve_pull_request_reviews": False,
+            "fork_pr_approval_policy": "all_external_contributors", "retention_days": 90})
 
     def test_preview_lists_differences_and_changes_nothing(self) -> None:
         github = FakeGitHub()
@@ -217,6 +268,106 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual([w[:2] for w in github.writes[:2]], [
             ("DELETE", f"repos/{REPO}/automated-security-fixes"),
             ("DELETE", f"repos/{REPO}/vulnerability-alerts")])
+
+    def test_actions_drift_is_reported_and_never_written(self) -> None:
+        github = FakeGitHub()
+        apply(github)
+        github.actions["default_workflow_permissions"] = "write"
+        github.writes.clear()
+        status, out = apply(github)
+        self.assertEqual(status, 1)
+        self.assertEqual(github.writes, [])
+        self.assertIn("not applied: actions.default_workflow_permissions: set it in "
+                      f"{rs.ACTIONS_PAGE}", out)
+        status, out = rs.run("verify", github.call)
+        self.assertEqual(status, 1)
+        self.assertIn('differs: actions.default_workflow_permissions: expected "read", '
+                      'live "write"', out)
+
+    def test_unreadable_actions_setting_is_a_difference_in_full_scope(self) -> None:
+        github = FakeGitHub()
+        apply(github)
+        original = github.call
+
+        def refuse_retention(method: str, endpoint: str, payload: Any = None) -> tuple[int, Any]:
+            if endpoint.endswith("/artifact-and-log-retention"):
+                return 403, {"message": "forbidden"}
+            return original(method, endpoint, payload)
+
+        status, out = rs.run("verify", refuse_retention)
+        self.assertEqual(status, 1)
+        self.assertIn('differs: actions.retention_days: expected 90, live "unreadable"', out)
+
+    def test_workflow_scope_matches_and_lists_what_it_cannot_read(self) -> None:
+        github = FakeGitHub(workflow_token=True)
+        with tempfile.TemporaryDirectory() as td:
+            summary = Path(td) / "summary.md"
+            status, out = rs.run("verify", github.call, scope="workflow", summary=summary)
+            text = summary.read_text(encoding="utf-8")
+        self.assertEqual(status, 0, out)
+        unread = [line for line in out if line.startswith("not checked: ")]
+        expected = ([f"general.{key}" for key in json.loads(BASELINE)["general"]
+                     if key in MERGE_KEYS]
+                    + [f"security.{key}" for key in json.loads(BASELINE)["security"]]
+                    + [f"actions.{key}" for key in rs.ACTIONS_SOURCES]
+                    + [f"ruleset {r['name']}.bypass_actors" for r in json.loads(BASELINE)["rulesets"]])
+        self.assertEqual(sorted(line.split(": ")[1] for line in unread), sorted(expected))
+        self.assertFalse(any(line.startswith("differs") for line in out))
+        self.assertIn("**PARTIAL** (no drift in what was read)", text)
+        self.assertIn("- `actions.retention_days`", text)
+
+    def test_workflow_scope_never_reads_admin_endpoints(self) -> None:
+        github = FakeGitHub(workflow_token=True)
+        rs.run("verify", github.call, scope="workflow")
+        self.assertEqual(github.writes, [])
+        self.assertFalse([e for e in github.reads if e.endswith((
+            "/vulnerability-alerts", "/automated-security-fixes",
+            "/private-vulnerability-reporting")) or "/actions/" in e])
+
+    def test_workflow_scope_fails_on_drift_in_what_it_reads(self) -> None:
+        github = FakeGitHub(workflow_token=True)
+        github.general["has_projects"] = True
+        github.rulesets[8]["enforcement"] = "disabled"
+        with tempfile.TemporaryDirectory() as td:
+            summary = Path(td) / "summary.md"
+            status, out = rs.run("verify", github.call, scope="workflow", summary=summary)
+            text = summary.read_text(encoding="utf-8")
+        self.assertEqual(status, 1)
+        self.assertIn("differs: general.has_projects: expected false, live true", out)
+        self.assertIn('differs: ruleset Protect release branches.enforcement: expected "active", '
+                      'live "disabled"', out)
+        self.assertIn("**DRIFT**", text)
+
+    def test_workflow_scope_reports_a_missing_ruleset(self) -> None:
+        github = FakeGitHub(workflow_token=True)
+        del github.rulesets[9]
+        status, out = rs.run("verify", github.call, scope="workflow")
+        self.assertEqual(status, 1)
+        self.assertIn('differs: ruleset Protect release tags: expected "present", live "missing"', out)
+
+    def test_workflow_scope_is_only_for_verify(self) -> None:
+        github = FakeGitHub(workflow_token=True)
+        self.assertEqual(rs.run("apply", github.call, scope="workflow")[0], 1)
+        self.assertEqual(rs.run("preview", github.call, scope="workflow")[0], 1)
+        with tempfile.TemporaryDirectory() as td:
+            self.assertEqual(rs.run("verify", github.call, scope="workflow",
+                                    evidence=Path(td))[0], 1)
+        self.assertEqual(github.writes, [])
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                rs.main(["--apply", "--token-scope", "workflow"])
+            with self.assertRaises(SystemExit):
+                rs.main(["--verify", "--summary", "x.md"])
+
+    def test_invalid_actions_block_fails(self) -> None:
+        broken = json.loads(BASELINE)
+        broken["actions"]["retention_days"] = 0
+        status, out = rs.run("verify", FakeGitHub().call, baseline_text=json.dumps(broken))
+        self.assertEqual(status, 1)
+        self.assertIn("actions needs exactly", out[0])
+        broken = json.loads(BASELINE)
+        broken["schema_version"] = 1
+        self.assertEqual(rs.run("verify", FakeGitHub().call, baseline_text=json.dumps(broken))[0], 1)
 
     def test_invalid_baseline_fails(self) -> None:
         self.assertEqual(rs.run("verify", FakeGitHub().call, baseline_text="{")[0], 1)

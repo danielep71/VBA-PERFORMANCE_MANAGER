@@ -110,6 +110,18 @@ class GovernanceWorkflowTests(unittest.TestCase):
         self.assertEqual(drift["jobs"]["drift"]["permissions"], {"contents": "read", "issues": "read"})
         self.assertIn("--check", drift["jobs"]["drift"]["steps"][-1]["run"])
 
+    def test_settings_drift_is_read_only_and_scheduled(self) -> None:
+        drift = load(ROOT / ".github/workflows/settings-drift.yml")
+        self.assertEqual(set(drift["on"]), {"schedule", "workflow_dispatch"})
+        self.assertEqual(drift["permissions"], {"contents": "read"})
+        job = drift["jobs"]["drift"]
+        self.assertEqual(job["permissions"], {"contents": "read"})
+        command = job["steps"][-1]["run"]
+        for part in ("tools/repository_settings.py", "--verify", "--token-scope workflow",
+                     '--summary "$GITHUB_STEP_SUMMARY"'):
+            self.assertIn(part, command)
+        self.assertNotIn("--apply", command)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -269,19 +269,66 @@ def write_evidence(directory: Path, record: dict[str, Any]) -> Path:
     return path
 
 
+def split_unread(found: list[tuple[str, Any, Any]]) -> tuple[list[tuple[str, Any, Any]], list[str]]:
+    """The workflow scope: (differences in what was read, settings not checked)."""
+    unread = [setting for setting, _, actual in found if actual == UNREADABLE]
+    return [item for item in found if item[2] != UNREADABLE], unread
+
+
+def markdown_summary(repo: str, found: list[tuple[str, Any, Any]], unread: list[str]) -> str:
+    """A short Markdown summary of a workflow-scope check, for a job summary."""
+    lines = ["## Repository settings drift", "",
+             f"- Repository: `{repo}`",
+             "- Token scope: workflow (contents: read); what it cannot read is not checked",
+             "- Result: " + ("**DRIFT**" if found else "**PARTIAL** (no drift in what was read)"
+                             if unread else "**MATCH**"), ""]
+    if found:
+        lines += ["### Differences", ""]
+        lines += [f"- `{s}`: expected `{json.dumps(e)}`, live `{json.dumps(a)}`" for s, e, a in found]
+        lines.append("")
+    if unread:
+        lines += ["### Not checked", "",
+                  "Not readable with this token: neither a match nor a failure. "
+                  "`python tools/repository_settings.py --verify` with the maintainer's "
+                  "authentication checks them.", ""]
+        lines += [f"- `{setting}`" for setting in unread]
+        lines.append("")
+    return "\n".join(lines)
+
+
 def run(mode: str, call: Call = gh_call, baseline_text: str | None = None,
         evidence: Path | None = None, now: datetime | None = None,
         attempts: int = ATTEMPTS, pause: float = PAUSE,
-        wait: Callable[[float], None] = time.sleep) -> tuple[int, list[str]]:
-    """Run one mode; return (exit status, output lines)."""
+        wait: Callable[[float], None] = time.sleep, scope: str = "full",
+        summary: Path | None = None) -> tuple[int, list[str]]:
+    """Run one mode; return (exit status, output lines).
+
+    The workflow scope works only with verify, without evidence.
+    """
+    if scope not in TOKEN_SCOPES:
+        return 1, [f"unknown token scope: {scope}"]
+    if scope == "workflow" and (mode != "verify" or evidence is not None):
+        return 1, ["--token-scope workflow works only with --verify, without --evidence"]
     text = baseline_text if baseline_text is not None else BASELINE.read_text(encoding="utf-8")
     baseline, problems = load_baseline(text)
     if problems:
         return 1, problems
     repo = baseline["repository"]
     out: list[str] = []
-    live = snapshot(call, repo)
+    live = snapshot(call, repo, scope)
     found = differences(baseline, live)
+    if scope == "workflow":
+        found, unread = split_unread(found)
+        out += [f"differs: {s}: expected {json.dumps(e)}, live {json.dumps(a)}"
+                for s, e, a in found]
+        out += [f"not checked: {setting}: not readable with this token" for setting in unread]
+        out.append(f"{len(found)} setting(s) differ from the baseline" if found else
+                   f"no drift in what this token can read; {len(unread)} setting(s) not checked"
+                   if unread else "settings match the baseline")
+        if summary is not None:
+            with summary.open("a", encoding="utf-8") as handle:
+                handle.write(markdown_summary(repo, found, unread) + "\n")
+        return (1 if found else 0), out
     calls = planned_calls(baseline, live, found)
     for setting, expected, actual in found:
         out.append(f"differs: {setting}: expected {json.dumps(expected)}, live {json.dumps(actual)}")
@@ -304,6 +351,8 @@ def run(mode: str, call: Call = gh_call, baseline_text: str | None = None,
         out.append(f"verified with {attempt} read(s)")
         out += [f"still differs: {s}: expected {json.dumps(e)}, live {json.dumps(a)}"
                 for s, e, a in found]
+    out += [f"not applied: {s}: set it in {ACTIONS_PAGE}"
+            for s, _, _ in found if s.startswith("actions.") and mode != "verify"]
     status = 1 if (found and mode in ("apply", "verify")) else 0
     out.append("settings match the baseline" if not found else
                f"{len(found)} setting(s) differ from the baseline")
@@ -315,7 +364,8 @@ def run(mode: str, call: Call = gh_call, baseline_text: str | None = None,
             "differences": [{"setting": s, "expected": e, "live": a} for s, e, a in found],
             "result": "match" if not found else "differs",
             "live": {"general": {k: live["general"].get(k) for k in baseline["general"]},
-                     "security": live["security"], "rulesets": live["rulesets"]},
+                     "security": live["security"], "actions": live["actions"],
+                     "rulesets": live["rulesets"]},
         }
         out.append(f"evidence written to {write_evidence(evidence, record)}")
     return status, out
@@ -328,10 +378,20 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--apply", action="store_true", help="apply the baseline, then verify")
     mode.add_argument("--verify", action="store_true", help="exit 1 on any difference")
     parser.add_argument("--evidence", type=Path, metavar="DIR", help="write a dated JSON record")
+    parser.add_argument("--token-scope", choices=TOKEN_SCOPES, default="full",
+                        help="workflow: with --verify, compare only what a workflow token with "
+                             "contents: read can read and list the rest as not checked")
+    parser.add_argument("--summary", type=Path, metavar="FILE",
+                        help="with --token-scope workflow, append a Markdown summary to FILE")
     args = parser.parse_args(argv)
     selected = "apply" if args.apply else "verify" if args.verify else "preview"
+    if args.token_scope == "workflow" and (selected != "verify" or args.evidence):
+        parser.error("--token-scope workflow requires --verify and takes no --evidence")
+    if args.summary and args.token_scope != "workflow":
+        parser.error("--summary requires --token-scope workflow")
     try:
-        status, out = run(selected, evidence=args.evidence)
+        status, out = run(selected, evidence=args.evidence, scope=args.token_scope,
+                          summary=args.summary)
     except RuntimeError as exc:
         print(f"error: {exc}")
         return 1
