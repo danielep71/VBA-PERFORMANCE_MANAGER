@@ -248,6 +248,13 @@ Use only the categories needed by a release.
 
 ### Fixed
 
+- A non-strict `ElapsedSeconds`, or the measuring form of `ElapsedTime`, before
+  the first `StartTimer` now returns `0` with the new read status
+  `cPM_ReadNoSession = 6`, instead of `cPM_ReadOK`, which looked like a valid
+  zero-duration read. No endpoint or elapsed value is cached. Strict mode still
+  raises `ERR_CPM_NO_ACTIVE_SESSION`. Code that tests `LastReadStatus` against
+  `cPM_ReadOK` now sees this path as a failure, as documented; a `Select Case`
+  over the status should handle the new value (#66).
 - The Pull request milestones workflow runs again on pull request events.
   GitHub now restricts `pull_request_target` on public repositories by
   default, so every such run had failed at start-up since 2026-12-04. The
