@@ -98,6 +98,16 @@ Use only the categories needed by a release.
 
 ### Added
 
+- `tools/build_workbook.py` builds the workbook under test from the exact
+  commit, without Excel: `tools/vba_project.py` writes `vbaProject.bin` from
+  the [MS-OVBA] and [MS-CFB] specifications with compressed source and no
+  p-code, so Excel compiles the project from source when it opens it, and the
+  build needs no Trust access to the VBA project object model. The workbook
+  holds every component that `tools/source-roles.json` lists, in import order,
+  including the class module, and names its commit on its Build sheet. A
+  manifest records the SHA-256 of each module's Git blob and embedded text and
+  of the workbook; `tools/verify_workbook.py` checks the binding and that a
+  rebuild from the commit gives the same bytes (#87).
 - A daily settings-drift workflow compares the live repository settings with
   `tools/repository-settings.json`, using its read-only token
   (`python tools/repository_settings.py --verify --token-scope workflow`). It
