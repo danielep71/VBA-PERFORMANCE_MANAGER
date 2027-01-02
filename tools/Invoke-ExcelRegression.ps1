@@ -34,12 +34,29 @@
     puts back the previous value afterwards, even on failure. Without the
     switch it changes no setting.
 
+    With -BuiltWorkbook the script runs the suite in a workbook that
+    tools/build_workbook.py built from the checkout (#87) instead of importing
+    the components. Before starting Excel it runs tools/verify_workbook.py,
+    which must report the workbook VERIFIED for the checked-out commit: its
+    manifest (beside the workbook) binds every module to the commit, and a
+    rebuild gives the same bytes. It then opens the workbook read-only and
+    checks that its build_commit stamp names the commit. Excel compiles the
+    project from source; the explicit compile step runs only when Excel allows
+    access to the VBA project, and the evidence records which. -BuiltWorkbook does
+    not take -RedFile.
+
     The script never saves a workbook, never pushes, and changes nothing in
     the repository.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File tools\Invoke-ExcelRegression.ps1 `
         -ExpectedSha <full commit SHA> -AllowVbomAccess -OutDir ..\excel-evidence
+
+.EXAMPLE
+    python tools\build_workbook.py ..\workbook-build\cpm-regression.xlsm
+    powershell -ExecutionPolicy Bypass -File tools\Invoke-ExcelRegression.ps1 `
+        -ExpectedSha <full commit SHA> -OutDir ..\excel-evidence `
+        -BuiltWorkbook ..\workbook-build\cpm-regression.xlsm
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File tools\Invoke-ExcelRegression.ps1 `
@@ -55,7 +72,8 @@ param(
     [string] $RedComponent = 'src\modules\M_cPM_TIMEWASTERS.bas',
     [int] $RedExpectedCase = 0,
     [switch] $MeasurementExamples,
-    [switch] $AllowVbomAccess
+    [switch] $AllowVbomAccess,
+    [string] $BuiltWorkbook
 )
 
 Set-StrictMode -Version 2
@@ -79,6 +97,7 @@ $FirstSummaryRow = 6            # the suite writes one row per case from row 6
 $CompileControlId = 578         # Debug > Compile VBAProject
 $ExitWaitSeconds = 15           # how long Excel may take to exit after Quit
 $VbomKey = 'HKCU:\Software\Microsoft\Office\16.0\Excel\Security'
+$StampName = 'build_commit'     # the defined name tools/build_workbook.py stamps
 
 if (-not $Repo) { $Repo = Split-Path -Parent $PSScriptRoot }
 $Repo = (Resolve-Path $Repo).Path
@@ -87,6 +106,14 @@ if (-not $OutDir) { throw '-OutDir is required: a folder outside the repository 
 $OutDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir)
 if (($OutDir.TrimEnd('\') + '\').StartsWith($Repo.TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
     throw "-OutDir must be outside the repository ($Repo), or the evidence would dirty the checkout."
+}
+$Manifest = $null
+if ($BuiltWorkbook) {
+    if ($RedFile) { throw '-RedFile imports a replacement component, so it cannot be used with -BuiltWorkbook.' }
+    $BuiltWorkbook = (Resolve-Path $BuiltWorkbook).Path
+    $Manifest = Join-Path (Split-Path -Parent $BuiltWorkbook) (
+        [System.IO.Path]::GetFileNameWithoutExtension($BuiltWorkbook) + '.manifest.json')
+    if (-not (Test-Path $Manifest)) { throw "No manifest beside the workbook: $Manifest" }
 }
 if ($RedFile) {
     $RedFile = (Resolve-Path $RedFile).Path
@@ -155,7 +182,7 @@ function Test-ExampleTranscript([string] $Transcript) {
 function Invoke-Suite([string] $Label, [string] $ReplacedComponent, [string] $ReplacementFile) {
     $result = [ordered]@{
         run = $Label; started = (Get-Date).ToUniversalTime().ToString('o')
-        state = 'not started'; imported = @(); compiled = $false
+        state = 'not started'; imported = @(); workbook = $null; compiled = $false
         excel = $null; cases = 0; assertions = 0; failures = 0
         examples = $null
         failed_cases = @(); cleanup = $null; error = $null
@@ -174,15 +201,32 @@ function Invoke-Suite([string] $Label, [string] $ReplacedComponent, [string] $Re
             version_to_report = Get-OfficeBuild; bitness = Get-Bitness $exePath; path = $exePath
         }
 
-        $workbook = $excel.Workbooks.Add()
-        try { $project = $workbook.VBProject; [void]$project.VBComponents.Count }
-        catch {
-            throw ("Excel refused access to the VBA project. Run again with -AllowVbomAccess, " +
-                   "or check whether a policy disables 'Trust access to the VBA project object model'.")
+        if ($BuiltWorkbook) {
+            $result.state = 'opening'
+            $workbook = $excel.Workbooks.Open($BuiltWorkbook, 0, $true)
+            $stampRef = $workbook.Names.Item($StampName)
+            try { $stampValue = [string]$stampRef.RefersToRange.Value2 } finally { Release-Com $stampRef; $stampRef = $null }
+            if ($stampValue -ne $sha) { throw "The workbook's $StampName names '$stampValue', not $sha." }
+            $result.workbook = [ordered]@{
+                file = $BuiltWorkbook; build_commit = $stampValue
+                sha256 = (Get-FileHash -Path $BuiltWorkbook -Algorithm SHA256).Hash.ToLower()
+                manifest = $Manifest
+                manifest_sha256 = (Get-FileHash -Path $Manifest -Algorithm SHA256).Hash.ToLower()
+            }
+            # Without access to the VBA project, Excel compiles on demand when the suite starts.
+            try { $project = $workbook.VBProject; [void]$project.VBComponents.Count }
+            catch { Release-Com $project; $project = $null }
+        } else {
+            $workbook = $excel.Workbooks.Add()
+            try { $project = $workbook.VBProject; [void]$project.VBComponents.Count }
+            catch {
+                throw ("Excel refused access to the VBA project. Run again with -AllowVbomAccess, " +
+                       "or check whether a policy disables 'Trust access to the VBA project object model'.")
+            }
         }
 
         $result.state = 'importing'
-        foreach ($relative in $Components) {
+        foreach ($relative in $(if ($BuiltWorkbook) { @() } else { $Components })) {
             $file = Join-Path $Repo $relative
             if ($ReplacementFile -and $relative -eq $ReplacedComponent) { $file = $ReplacementFile }
             [void]$project.VBComponents.Import($file)
@@ -193,12 +237,16 @@ function Invoke-Suite([string] $Label, [string] $ReplacedComponent, [string] $Re
         }
 
         $result.state = 'compiling'
-        $control = $excel.VBE.CommandBars.FindControl([System.Reflection.Missing]::Value, $CompileControlId)
-        if ($null -eq $control) { throw 'Could not find the Compile VBAProject command.' }
-        if ($control.Enabled) { $control.Execute() }
-        # The command stays enabled while the project does not compile.
-        if ($control.Enabled) { throw 'The VBA project did not compile.' }
-        $result.compiled = $true
+        if ($null -ne $project) {
+            $control = $excel.VBE.CommandBars.FindControl([System.Reflection.Missing]::Value, $CompileControlId)
+            if ($null -eq $control) { throw 'Could not find the Compile VBAProject command.' }
+            if ($control.Enabled) { $control.Execute() }
+            # The command stays enabled while the project does not compile.
+            if ($control.Enabled) { throw 'The VBA project did not compile.' }
+            $result.compiled = $true
+        } else {
+            $result.compiled = 'on demand: no access to the VBA project'
+        }
 
         $result.state = 'running'
         [void]$excel.Run("'$($workbook.Name)'!$EntryPoint")
@@ -273,6 +321,12 @@ $branch = Invoke-Git @('rev-parse', '--abbrev-ref', 'HEAD')
 $dirty = Invoke-Git @('status', '--porcelain')
 if (-not $sha.StartsWith($ExpectedSha.ToLower())) { throw "The checkout is at $sha, not $ExpectedSha." }
 if ($dirty) { throw "The checkout has local changes:`n$dirty" }
+if ($BuiltWorkbook) {
+    # The binding check runs before Excel starts; it needs Python 3.11 or later.
+    & python (Join-Path $Repo 'tools\verify_workbook.py') $Manifest --workbook $BuiltWorkbook `
+        --commit $sha --require-verified --root $Repo
+    if ($LASTEXITCODE -ne 0) { throw "tools/verify_workbook.py did not report the workbook VERIFIED for $sha." }
+}
 if (Get-Process -Name EXCEL -ErrorAction SilentlyContinue) {
     throw 'Excel is already running. Save your work, close every Excel window, then run again.'
 }
@@ -293,7 +347,8 @@ if ($AllowVbomAccess) {
 }
 $runs = @()
 try {
-    Write-Host "Run 1 of $(if ($RedFile) { 2 } else { 1 }): source at $sha"
+    $what = $(if ($BuiltWorkbook) { "built workbook $BuiltWorkbook" } else { 'imported source' })
+    Write-Host "Run 1 of $(if ($RedFile) { 2 } else { 1 }): $what at $sha"
     $runs += Invoke-Suite -Label 'source' -ReplacedComponent '' -ReplacementFile ''
     if ($RedFile) {
         Write-Host "Run 2 of 2: red check with $RedFile in place of $RedComponent"
@@ -344,6 +399,7 @@ $record = [ordered]@{
     details = [ordered]@{
         tool = 'tools/Invoke-ExcelRegression.ps1'; branch = $branch; clean = $true
         measurement_examples = [bool]$MeasurementExamples
+        built_workbook = [bool]$BuiltWorkbook
         expected_cases = $expectedCases; vbom_changed = [bool]$AllowVbomAccess
         verdicts = $verdicts; runs = $runs
     }

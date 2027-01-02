@@ -108,6 +108,18 @@ Use only the categories needed by a release.
   manifest records the SHA-256 of each module's Git blob and embedded text and
   of the workbook; `tools/verify_workbook.py` checks the binding and that a
   rebuild from the commit gives the same bytes (#87).
+- `tools/Invoke-ExcelRegression.ps1 -BuiltWorkbook` runs the regression suite
+  in a workbook built by `tools/build_workbook.py` instead of importing the
+  components. It first requires `tools/verify_workbook.py` to report the
+  workbook VERIFIED for the checked-out commit and its `build_commit` stamp to
+  name that commit, and records the workbook and manifest digests in the
+  evidence (#87).
+- `tools/release_provenance.py` 3.4.0 claims that the packaged workbook was
+  built from the tagged source only when it is byte-identical to
+  `tools/build_workbook.py`'s rebuild of the tag; the manifest records the
+  rebuild in `workbook_build`. Any other workbook keeps the warning that its
+  digest does not prove its source. `RELEASING.md` documents when the claim
+  applies (#87).
 - A daily settings-drift workflow compares the live repository settings with
   `tools/repository-settings.json`, using its read-only token
   (`python tools/repository_settings.py --verify --token-scope workflow`). It

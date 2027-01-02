@@ -157,6 +157,21 @@ class RunnerContractTests(unittest.TestCase):
         self.assertRegex(text, r"(?s)\} finally \{\s*if \(\$AllowVbomAccess\)")  # ... on every path
         self.assertIn("-OutDir must be outside the repository", text)
 
+    def test_a_built_workbook_is_verified_and_stamp_checked_before_the_suite(self) -> None:
+        """-BuiltWorkbook runs only on a workbook bound to the checked-out commit (#87)."""
+        text = runner()
+        verify = text.index("tools\\verify_workbook.py")
+        self.assertIn("--commit $sha --require-verified", text[verify:verify + 200])
+        self.assertLess(verify, text.index("Invoke-Suite -Label 'source'"))
+        self.assertIn("$excel.Workbooks.Open($BuiltWorkbook, 0, $true)", text)  # read-only
+        self.assertIn("$StampName = 'build_commit'", text)
+        self.assertIn("if ($stampValue -ne $sha) { throw", text)
+        self.assertIn("cannot be used with -BuiltWorkbook", text)
+        self.assertIn("if ($BuiltWorkbook) { @() } else { $Components }", text)  # no import
+        # PowerShell names are case-insensitive: a $Workbook parameter would be
+        # shadowed by the function's $workbook variable.
+        self.assertNotRegex(text, r"\$Workbook\b")
+
     def test_cleanup_releases_every_com_reference_and_waits(self) -> None:
         """A held reference keeps Excel alive after Quit, which forced cleanup once."""
         text = runner()

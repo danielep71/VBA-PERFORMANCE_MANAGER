@@ -36,7 +36,7 @@ SOURCES = [
     "demo/M_DEMO_BUILDER.bas",
 ]
 # The modules release_provenance.py imports, and the role manifest it reads.
-HELPERS = ("vba_inventory.py",)
+HELPERS = ("vba_inventory.py", "build_workbook.py", "vba_project.py")
 ROLES = "source-roles.json"
 WORKBOOK = "PERFORMANCE MANAGER.xlsm"
 CORE_NS = "http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
@@ -94,6 +94,12 @@ def _git(repo: Path, *args: str) -> None:
     )
 
 
+def fixture_module(rel: str) -> str:
+    """A minimal module that tools/build_workbook.py accepts."""
+    header = "VERSION 1.0 CLASS\nBEGIN\n  MultiUse = -1  'True\nEND\n" if rel.endswith(".cls") else ""
+    return f'{header}Attribute VB_Name = "{Path(rel).stem}"\n\' fixture content for {rel}\n'
+
+
 def make_repo(
     tmp: Path,
     tag: str = "v1.4.0",
@@ -115,7 +121,7 @@ def make_repo(
     for rel in SOURCES:
         path = repo / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(f"' fixture content for {rel}\n", encoding="utf-8")
+        path.write_text(fixture_module(rel), encoding="utf-8")
     if include_version:
         (repo / "VERSION").write_text(version + "\n", encoding="utf-8")
     # A tracked file outside the hashed source set, which only the complete
@@ -601,6 +607,11 @@ def _manifest_problems(manifest_path: Path) -> list[str]:
                          "required": SOURCES[:5], "optional": SOURCES[5:],
                          "generator": "tools/source_inventory.py", "commit": head}:
             problems.append(f"source_inventory is {inventory!r}")
+        build = data.get("workbook_build", {})
+        if (scope.get("workbook_built_from_source"), scope.get("workbook_build_is_manual"),
+                build.get("matches"), build.get("reason")) != (
+                False, True, False, "differs from the rebuild of the tagged source"):
+            problems.append(f"an unbuilt workbook is not reported as such: {build!r}")
         if "TODO" in manifest_path.read_text(encoding="utf-8"):
             problems.append("the manifest contains TODO")
     return problems
@@ -652,6 +663,33 @@ def _success_cases(m: Matrix, tmp: Path) -> None:
         proc.returncode == 0 and PROVENANCE_MARKER in proc.stdout,
         f"exit {proc.returncode}",
     )
+
+    # A workbook that tools/build_workbook.py builds from the tag is proven to
+    # come from it (#87); any other workbook is not.
+    built = make_repo(tmp / "built-from-tag")
+    target = tmp / "built-from-tag-output" / WORKBOOK
+    build = subprocess.run([sys.executable, str(built / "tools" / "build_workbook.py"),
+                            str(target), "--root", str(built)], capture_output=True, text=True)
+    problems = [] if build.returncode == 0 else [f"build failed: {build.stdout}{build.stderr}"]
+    if not problems:
+        write_package(built, members=[(WORKBOOK, target.read_bytes()), ("LICENSE", LICENSE_TEXT),
+                                      ("NOTICE", NOTICE_TEXT)])
+        proc = run(built, *valid_args(), "--out", out_name)
+        if proc.returncode != 0:
+            problems.append(f"exit {proc.returncode}: {proc.stderr.strip()[:300]}")
+        else:
+            data = json.loads((built / out_name).read_text(encoding="utf-8"))
+            digest = hashlib.sha256(target.read_bytes()).hexdigest()
+            if (data["scope"]["workbook_built_from_source"], data["scope"]["workbook_build_is_manual"],
+                    data["workbook_build"]["rebuild_sha256"]) != (True, False, digest):
+                problems.append(f"the built workbook is not proven: {data['workbook_build']!r}")
+            for text in ("| The workbook was built from the tagged source |", digest):
+                if text not in proc.stdout:
+                    problems.append(f"output lacks {text!r}")
+            if "does not prove" in proc.stdout:
+                problems.append("output still denies the build")
+    m.case("a workbook rebuilt identically from the tag is proven built from it",
+           not problems, "; ".join(problems))
 
     prerelease = make_repo(
         tmp / "n", tag="v1.4.1-rc.1", version="1.4.1-rc.1", annotated=True,

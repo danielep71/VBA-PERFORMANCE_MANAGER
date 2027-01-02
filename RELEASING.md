@@ -374,7 +374,8 @@ hash as final release evidence.
 
 Retain evidence in one directory per certified full SHA. Freeze that final
 source and workbook before step 9. Provenance generation hashes an existing
-asset; it does not prove that the asset was built from the tagged checkout.
+asset; it proves that the asset was built from the tagged checkout only in the
+case described in [Built-from-tag claim](#built-from-tag-claim).
 
 ## 9. Create the annotated tag
 
@@ -431,6 +432,37 @@ python tools/release_provenance.py ... > provenance.md
 ```
 
 `tools/vba_lint.py` runs the tool's fixture matrix as the `release provenance strict fixtures` check, so a regression in this contract fails the ordinary static gate.
+
+<a id="built-from-tag-claim"></a>
+### Built-from-tag claim
+
+The manifest claims that the packaged workbook was built from the tagged source
+only when the tool proves it: it rebuilds the workbook with
+`tools/build_workbook.py` from the tag's Git blobs and the packaged `.xlsm` is
+byte-identical to that rebuild. The builder writes the VBA project without
+Excel and its output depends only on the commit, so anyone can repeat the check
+at the tag. Then `scope.workbook_built_from_source` is `true`, `workbook_build`
+records the rebuild's SHA-256, and the Markdown block lists the claim.
+
+Any other workbook, including the demo workbook that `tools/Build-DemoWorkbook.ps1`
+builds and saves through Excel, is reported as not built from the tag
+(`workbook_build_is_manual` is `true`), and the block keeps its warning that
+the digest does not prove the source. A tag the builder cannot rebuild proves
+nothing and is not an error.
+
+Before relying on a built workbook as evidence, run the regression suite in it
+at the exact SHA:
+
+```powershell
+python tools\build_workbook.py ..\workbook-build\cpm-regression.xlsm
+powershell -ExecutionPolicy Bypass -File tools\Invoke-ExcelRegression.ps1 `
+    -ExpectedSha <full commit SHA> -OutDir ..\excel-evidence `
+    -BuiltWorkbook ..\workbook-build\cpm-regression.xlsm
+```
+
+The runner refuses a workbook that `tools/verify_workbook.py` does not report
+VERIFIED for the checked-out commit, or whose `build_commit` stamp names
+another commit.
 
 <a id="evidence-record"></a>
 ## 🧾 Evidence record

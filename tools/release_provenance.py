@@ -15,6 +15,9 @@ This emits a markdown block recording:
     shipped sources into required (core, in import order) and optional, and
     the generator of the source inventory the commit determines (#42)
   * the environment the regression suite was certified on
+  * whether the packaged workbook is byte-identical to the workbook that
+    tools/build_workbook.py builds from the tagged commit, which is the only
+    case in which the manifest claims it was built from the tagged source (#87)
 
 The Release asset is one ZIP package, VBA-Performance-Manager-vX.Y.Z.zip,
 holding exactly the workbook, LICENSE and NOTICE at its root. The package is
@@ -53,6 +56,7 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import io
 import json
@@ -67,9 +71,10 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+import build_workbook
 from vba_inventory import ROLES_FILE, source_roles
 
-TOOL_VERSION = "3.3.0"
+TOOL_VERSION = "3.4.0"
 ROOT = Path(__file__).resolve().parent.parent
 
 # The hashed sources come from tools/source-roles.json (#42): the core
@@ -397,6 +402,34 @@ def package_members(asset: Path) -> dict[str, str]:
                 for info in package.infolist()}
 
 
+@functools.lru_cache(maxsize=None)
+def workbook_rebuild(asset: Path, commit: str) -> dict[str, Any]:
+    """Compare the packaged workbook with tools/build_workbook.py's build of the
+    commit. Only a byte-identical workbook is proven to be built from it; a
+    commit the builder cannot rebuild proves nothing, and is not an error."""
+    with zipfile.ZipFile(asset) as package:
+        name = next(n for n in package.namelist()
+                    if n.lower().endswith(WORKBOOK_SUFFIX) and "/" not in n)
+        data = package.read(name)
+    record: dict[str, Any] = {"builder": build_workbook.TOOL, "workbook": name,
+                              "rebuild_sha256": None, "matches": False}
+    try:
+        policy = json.loads(build_workbook.git_bytes(
+            ROOT, "show", f"{commit}:{build_workbook.POLICY}").decode("utf-8"))
+        sources = build_workbook.sources_at(ROOT, commit,
+                                            build_workbook.listed_components(policy))
+        time = build_workbook.git(ROOT, "show", "-s", "--format=%cI", commit)
+        rebuilt = build_workbook.render(sources, commit, time, True)
+    except (build_workbook.BuildError, ValueError) as error:
+        record["reason"] = f"the tagged source cannot be rebuilt: {error}"
+        return record
+    record["rebuild_sha256"] = hashlib.sha256(rebuilt).hexdigest()
+    record["matches"] = rebuilt == data
+    record["reason"] = ("byte-identical to the rebuild of the tagged source" if record["matches"]
+                        else "differs from the rebuild of the tagged source")
+    return record
+
+
 GIT_MISSING_HINT = (
     "Common causes:\n"
     "  - git is not on PATH. GitHub Desktop ships its own copy: open a shell\n"
@@ -684,6 +717,17 @@ def build_markdown(args: argparse.Namespace, commit: str) -> str:
     out.append("| A downloaded file is the one published here | its SHA-256 |")
     out.append("| The package carries the tagged LICENSE and NOTICE | package verification against the tag |")
     out.append("| The suite passed in the stated environment | the certification block, asserted by the releaser |")
+    rebuild = workbook_rebuild(asset_path, commit)
+    if rebuild["matches"]:
+        out.append(f"| The workbook was built from the tagged source | byte-identical rebuild with `{build_workbook.TOOL}` |")
+        out.append("")
+        out.append("> [!NOTE]")
+        out.append(f"> **The workbook is proven to be built from this source.** `{build_workbook.TOOL}`")
+        out.append("> writes it from the tagged exports without Excel, and the same tag always")
+        out.append("> gives the same bytes: running it at the tag reproduces")
+        out.append(f"> `{rebuild['rebuild_sha256']}`, the digest of the packaged `{rebuild['workbook']}`.")
+        out.append("> Excel compiles its VBA project from source when it opens it.")
+        return "\n".join(out + [""] + verification_details(asset_path))
     out.append("")
     out.append("> [!IMPORTANT]")
     out.append("> **The workbook digest does not prove the workbook was built from this")
@@ -697,7 +741,15 @@ def build_markdown(args: argparse.Namespace, commit: str) -> str:
     out.append(">")
     out.append("> **The source files in this tag are authoritative.** The workbook is a")
     out.append("> convenience copy. Where they disagree, the source is right.")
+    out.append(f"> It is not byte-identical to `{build_workbook.TOOL}`'s build of the tag")
+    out.append(f"> ({rebuild['reason']}).")
     out.append("")
+    return "\n".join(out + verification_details(asset_path))
+
+
+def verification_details(asset_path: Path) -> list[str]:
+    """The collapsible section on checking a download."""
+    out: list[str] = []
     out.append("<details>")
     out.append("<summary><strong>Verifying a download</strong></summary>")
     out.append("")
@@ -719,7 +771,7 @@ def build_markdown(args: argparse.Namespace, commit: str) -> str:
     out.append("published here.")
     out.append("")
     out.append("</details>")
-    return "\n".join(out)
+    return out
 
 
 def build_manifest(args: argparse.Namespace, commit: str, tag_target: str) -> dict[str, Any]:
@@ -756,11 +808,13 @@ def build_manifest(args: argparse.Namespace, commit: str, tag_target: str) -> di
             "version_matches_tagged_source": True,
             "tracked_files_unmodified": True,
             "package_contents_verified": True,
-            "workbook_built_from_source": False,
-            "workbook_build_is_manual": True,
         },
     }
     asset_path = rooted_path(args.asset)
+    rebuild = workbook_rebuild(asset_path, commit)
+    manifest["scope"]["workbook_built_from_source"] = rebuild["matches"]
+    manifest["scope"]["workbook_build_is_manual"] = not rebuild["matches"]
+    manifest["workbook_build"] = rebuild
     manifest["sha256"][asset_path.name] = sha256(asset_path)
     manifest["package"] = {"name": asset_path.name, "members": package_members(asset_path)}
     return manifest
